@@ -2734,6 +2734,7 @@ let with_key_misused(n:int64):bool {
 // says it before it asks a declaration's type (#789); the call's C is
 // written aside and dropped
 let gen_method_of(n:int64)    // a prototype
+let cstr_math_said(v:int64):bool    // and needs_type asks it (#796)
 let owner_method_missing(v:int64):bool {
     let k:nkind = nodes[v].kind
     if k == N_BIN { return owner_method_missing(nodes[v].a) || owner_method_missing(nodes[v].b) }
@@ -2755,6 +2756,7 @@ let owner_method_missing(v:int64):bool {
 // kelvinc's words of a variable whose type is not seen: 'x' needs a type
 let needs_type(n:int64) {
     if nodes[n].kind == S_VAR && nodes[n].a >= 0 && owner_method_missing(nodes[n].a) { return }
+    if nodes[n].kind == S_VAR && nodes[n].a >= 0 && cstr_math_said(nodes[n].a) { return }   // var n = s - s of a cstr: a cstr is no cursor, as kelvinc says it first (#796)
     var m = $"'"
     m += tok_text(nodes[n].t)
     m += "' needs a type: write '"
@@ -3740,6 +3742,15 @@ let reject_cstr_math(n:int64) {
     } else if ta || (plus && tb) {
         gen_error(n, "a cstr is text, not a cursor (#52): walk it with 'for c in s', index it, or step a 'var p:u8^ := s'")
     }
+}
+
+// whether v is + or - of a cstr, which kelvinc refuses where it reads
+// it, before it checks the value against a type: its sentence then
+// (#796), where kc said the type's first, this is cstr, where (i64):i64
+// goes
+let cstr_math_said(v:int64):bool {
+    if nodes[v].kind == N_BIN { reject_cstr_math(v) }
+    return failed
 }
 
 let gen_expr(n:int64)
@@ -10490,6 +10501,7 @@ let gen_array_add(y:int64, v:int64, what:cstr) {
     if types[ey].kind != Y_FN && brace_no_value(v) { return }   // xs.append({ 1 }) and insert's: a list is not a value here, as kelvinc says it
     let vy:int64 = type_of(v)
     if failed { return }
+    if cstr_math_said(v) { return }                      // a += s + 1 of a cstr: a cstr is no cursor, as kelvinc says it first (#796)
     if is_owner(ey) && nodes[v].kind == N_ADDR && type_of(nodes[v].a) == ey {   // a borrow, copied in
         put_owner_prefix(ey)
         put("_copy(")
@@ -18884,6 +18896,7 @@ let gen_fn_value(n:int64, y:int64) {
     if k == N_ANON && nodes[n].flag == 0 && nodes[n].ty < 0 && given >= 0 && given != y && types[given].kind == Y_FN && types[y].kind == Y_FN && types[given].name == types[y].name && types[y].elem >= 0 {
         given = y                                        // { (a:i64) in a * 2 } where (i64):i64 goes: a written signature with no result takes the context's, as kelvinc's (#730)
     }
+    if given != y && cstr_math_said(n) { return }        // take(s + 1) of a cstr: a cstr is no cursor, as kelvinc says it first (#796)
     if given != y {
         var m = $""
         if k == N_ID && var_type(nodes[n].t) < 0 && fn_named(nodes[n].t) >= 0 {   // as kelvinc says it
@@ -22141,6 +22154,7 @@ let value_mismatch_text(v:int64, vy:int64):String {
     let k:nkind = nodes[v].kind
     let vk:ykind = types[vy].kind
     let number = k == N_NUM || k == N_CHAR || k == N_BOOL || (k == N_UNARY && tok_is(nodes[v].t, "-") && nodes[nodes[v].a].kind == N_NUM)
+    if cstr_math_said(v) { return $"" }                 // s + 1 of a cstr: its own sentence, said, as kelvinc says it first (#796)
     if is_case_word(v) { return $"" }                   // none, ok(v), err(e): gen_value reads them by the type (#343)
     if k == N_NULL && (vk == Y_PTR || vk == Y_CSTR || vk == Y_FN) { return $"" }   // nowhere where a pointer goes, an i64^?'s some too (#729)
     if k == N_NULL && tok_is(nodes[v].t, "nowhere") && wrap_type(vy) < 0 { return $"any^" }   // nowhere where no pointer goes, as kelvinc names it (#764)

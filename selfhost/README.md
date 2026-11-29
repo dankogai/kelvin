@@ -2268,6 +2268,14 @@ kc reads what it is written in, and little more.
     pointer_sum_where_number.k, number_plus_pointer_where_string.k and
     pointer_where_cstr.k, and tests/run's
     pointer_difference_as_number.k have them.
+- **A cstr's arithmetic says its own sentence first** (#796), as
+  kelvinc says it where it reads `s + 1`: cstr_math_said asks
+  reject_cstr_math of a binary and tells whether it said one.
+  - gen_fn_value, value_mismatch_text and gen_array_add ask it before
+    they say a type's sentence, and needs_type before `'n' needs a
+    type`.
+  - tests/error's cstr_cursor_where_function.k, cstr_cursor_element.k,
+    cstr_cursor_untyped.k and cstr_joined_where_function.k have them.
 - **uchr is no more** (#528), as kelvinc's: kc's lexer says so at the
   word, `uchr`, `n.uchr` or `for c:uchr in s`, naming the `u32`, and
   `.utf32` or `.codepoint` of a number is an error that says it is one.

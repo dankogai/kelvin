@@ -39,7 +39,7 @@ known, not what is planned.
     KELVIN_VERSION and the VS Code package's; Design.md's status; the
     README's line of the release notes; and, on the user's word after
     it, the tag v0.4.1 and the release Kelvin 0.4.1.
-  - The next CHANGELOG entry is from #751 on: #751 to #795 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #796 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
@@ -59,7 +59,7 @@ known, not what is planned.
     u8^ or i8^ is no cstr, `'c' is a cstr, and this is i64^`, as
     kelvinc's, which kc built, a u8^ a cstr's element and case (#795).
   With it kelvinc's one of this order is done; kc's is the cstr's
-  sentence where a function goes.
+  sentence where a function goes, done with #796: the two are done.
 
 - The user's choice after #793, the one left listed, pushed when
   clean:
@@ -281,6 +281,17 @@ known, not what is planned.
   #663), and so is a constant shift past its width (#665).
 
 ## kc
+
+- The user's order after #794, kc's of the two found, after kelvinc's
+  one (#795), pushed when clean (#796):
+  - `+` and `-` of a cstr say their own sentences before a typed
+    value's: `take(s + 1)` is `a cstr is text, not a cursor (#52):
+    ...`, as kelvinc says it where it reads the arithmetic, where kc
+    said `this is cstr, where (i64):i64 goes`; an element's, a value's,
+    an entry's and a case's too, `var a:$[i64] = $[s + 1]`, where kc
+    said `an element of Array<i64> is an i64, and this is cstr`; `var
+    n = s - s`, where kc said `'n' needs a type`; and `s + "x"` is `'+'
+    joins Strings, and a cstr is not one (#282)`.
 
 - The user's order after #790, kc's of the two the review listed and
   what they found, after kelvinc's one (#791), pushed when clean
@@ -505,10 +516,10 @@ known, not what is planned.
     Array's and a Dictionary's.
   With it both are done; what was found on the way is listed below.
 
-- kc says each of the 1210 programs kelvinc refuses in kelvinc's words:
+- kc says each of the 1214 programs kelvinc refuses in kelvinc's words:
   the 990 of #652 to #656, and those of #659 to #678, #702, #705, #724,
   #725, #727, #733, #736, #740, #741, #742, #743, #744, #748, #749,
-  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791, #792, #794 and #795 alike.
+  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791, #792, #794, #795 and #796 alike.
 - kc places each of those errors at kelvinc's line and column, matched
   in batches as the user ordered after #680 (#681 to #689), and
   selfhost/errors.sh compares them (#690), but one, listed in
@@ -684,9 +695,9 @@ known, not what is planned.
     declaration's, `var s:String = p + 1`, is C's error of both: each
     kc's sentence in both since #795.
   - `take(s + 1)` of a cstr `s` is kelvinc's `a cstr is text, not a
-    cursor (#52): ...` and kc's `this is cstr, where (i64):i64 goes`;
-    a declaration's, `var t:cstr := s + 1`, is kelvinc's sentence in
-    both.
+    cursor (#52): ...` and was kc's `this is cstr, where (i64):i64
+    goes`; a declaration's, `var t:cstr := s + 1`, is kelvinc's
+    sentence in both: kelvinc's in both since #796, an element's too.
 - Found while #791 was made, not changed:
   - `take(p + 1)` of a `p:i64^`, pointer arithmetic where a function
     goes, was built by kelvinc, which saw no type of it, C warning,
@@ -1124,7 +1135,7 @@ known, not what is planned.
 
 ## Provisional rows
 
-- P799 and P800, the details of #794 and #795, until reviewed; the
+- P799 to P801, the details of #794 to #796, until reviewed; the
   reviews confirmed every row to P798, and a review's own detail row is
   confirmed by that review (#675).
 

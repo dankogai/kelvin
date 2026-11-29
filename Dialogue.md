@@ -15263,3 +15263,18 @@ it, which kc built.
 Details are provisional P800.
 
 There are 1777 tests, and all pass with clang and with gcc 15.
+
+### 843. kc's of the order after #794
+
+**Claude** wrote #795, its battery run and pushed when clean,
+kelvinc's one of the order done.
+
+**Claude** made kc's #796: `take(s + 1)` of a cstr is `a cstr is
+text, not a cursor (#52)`, as kelvinc says it where it reads the
+arithmetic, where kc said the type's sentence first; an element's, a
+case's and a declaration's of no type written too. kelvinc is as it
+was.
+
+Details are provisional P801.
+
+There are 1781 tests, and all pass with clang and with gcc 15.
