@@ -15210,3 +15210,21 @@ kc left to C. kelvinc is as it was.
 Details are provisional P797.
 
 There are 1768 tests, and all pass with clang and with gcc 15.
+
+### 840. The review, batch 34
+
+**Claude** wrote #792, its battery run and pushed when clean, its CI
+all green, the two of the order done, and asked what next.
+
+**User:** review P796 and P797 (recommended)
+
+**Claude** read each row against the code and the batteries'
+summaries, gave 40 statements to both compilers again, ran kc over
+every program, and found nothing to amend and nothing new; the one
+statement that differed is the pointer arithmetic #791 listed. It
+made the review #793: P796 and P797 marked confirmed, as later
+numbers amend them, and P798, #793's own row, confirmed by #793.
+
+Details are P798, confirmed by #793 itself.
+
+There are 1768 tests, and all pass with clang and with gcc 15.
