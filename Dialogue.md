@@ -15244,3 +15244,22 @@ and of an array read, [i64](2), are put right with it.
 Details are provisional P799.
 
 There are 1772 tests, and all pass with clang and with gcc 15.
+
+### 842. Pointer arithmetic where a typed value goes
+
+**Claude** wrote #794, its battery run and pushed when clean, its CI
+all green, and asked what next: kelvinc built `$[p + 1]` where a
+String is the element, and the two compilers' sentences of a cstr
+where a function goes differ.
+
+**User:** resolve kelvinc then kc (recommended)
+
+**Claude** made kelvinc's #795: pointer arithmetic where a typed
+value goes is checked as a pointer of its type is, `an element of
+Array<String> is a String, and this is i64^`; kc says the same, and
+with it a pointer that is no u8^ or i8^ is no cstr, as kelvinc has
+it, which kc built.
+
+Details are provisional P800.
+
+There are 1777 tests, and all pass with clang and with gcc 15.

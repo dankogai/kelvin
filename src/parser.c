@@ -8391,6 +8391,9 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
     if (want->kind == T_FUNC || want->kind == T_TYPEOF)
         return; /* a function is matched by its overloads, and then C (#255) */
     Type *vt = value_type(v);
+    bool pdiff = false;
+    if (!vt) /* pointer arithmetic is a pointer, p + 1 (#795), which kelvinc saw no type of: a String's element took it for text; p - q a number */
+        vt = pointer_sum_type(v, &pdiff);
     vt = vt ? unqualified(vt) : NULL;
     if (!vt && v->kind == E_LITERAL && !strcmp(v->text, "nowhere") && want->kind != T_PTR && !is_cstr(want)) {
         /* nowhere where no pointer goes is an any^ (#764): 'x' is an i64, and this is any^, where it was C's error */
@@ -8404,8 +8407,8 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
     if ((vt && vt->kind == T_BASE && type_class(vt, &rec) == 'u') || (vt && vt->kind == T_TYPEOF))
         return; /* a value of a C typedef too (#255) */
     bool num_want = (want->kind == T_BASE && number_kind(want)) || (want->kind == T_BASE && !strcmp(want->name, "bool"));
-    bool text = v->kind == E_STRING || is_text_expr(v) || (vt && is_cstr(vt));
-    bool number = number_expr(v) || (vt && vt->kind == T_BASE && (number_kind(vt) || !strcmp(vt->name, "bool")));
+    bool text = v->kind == E_STRING || is_text_expr(v) || (vt && (is_cstr(vt) || is_text_type(vt))); /* q + 1 of a u8^ is text as q is (#795) */
+    bool number = number_expr(v) || pdiff || (vt && vt->kind == T_BASE && (number_kind(vt) || !strcmp(vt->name, "bool")));
     bool ok, fixed = false;
     if (!vt && !text && !number)
         return; /* what only C sees */

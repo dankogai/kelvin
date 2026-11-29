@@ -2251,6 +2251,23 @@ kc reads what it is written in, and little more.
     pointer_difference_where_function.k,
     number_plus_pointer_element_function.k and
     array_read_where_function.k have them.
+- **Pointer arithmetic where a typed value goes** (#795), kelvinc's
+  since that number: checked as a pointer of its type is.
+  - pointer_sum_of gives its type, the pointer's, a fixed array's a
+    pointer to its element, and -2 of two pointers' difference;
+    pointer_sum_text names it.
+  - typed_value_ok takes that type for the value's, and a difference
+    for a number, where it let a binary pass to C; value_mismatch_text
+    and gen_array_add name it, so `1 + p` is `i64^` and `$[p - q]` of
+    numbers is built, which kc refused.
+  - A pointer where a cstr goes is text where it is a u8^, an i8^ or
+    an array of them, in typed_value_ok, value_mismatch_text and
+    fits_value; another pointer is `'c' is a cstr, and this is i64^`,
+    as kelvinc's, which kc built.
+  - tests/error's pointer_sum_where_string.k,
+    pointer_sum_where_number.k, number_plus_pointer_where_string.k and
+    pointer_where_cstr.k, and tests/run's
+    pointer_difference_as_number.k have them.
 - **uchr is no more** (#528), as kelvinc's: kc's lexer says so at the
   word, `uchr`, `n.uchr` or `for c:uchr in s`, naming the `u32`, and
   `.utf32` or `.codepoint` of a number is an error that says it is one.

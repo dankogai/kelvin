@@ -39,12 +39,27 @@ known, not what is planned.
     KELVIN_VERSION and the VS Code package's; Design.md's status; the
     README's line of the release notes; and, on the user's word after
     it, the tag v0.4.1 and the release Kelvin 0.4.1.
-  - The next CHANGELOG entry is from #751 on: #751 to #794 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #795 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Faults in kelvinc
+
+- The user's order after #794, resolve kelvinc then kc, of the two
+  found, each pushed when clean:
+  - pointer arithmetic where a typed value goes is checked as a
+    pointer of its type is: `var a:$[String] = $[p + 1]` of a `p:i64^`
+    is `an element of Array<String> is a String, and this is i64^`,
+    which kelvinc built, the pointer taken for text; `var n:i64 = p +
+    1`, a struct's, a bool's and an argument's alike, where it was C's
+    error; `p - q` is a number, and `q + 1` of a u8^ text where a cstr
+    goes. kc says the same: `1 + p` is the pointer's type, `$[p - q]`
+    of numbers is built, which kc refused; and a pointer that is no
+    u8^ or i8^ is no cstr, `'c' is a cstr, and this is i64^`, as
+    kelvinc's, which kc built, a u8^ a cstr's element and case (#795).
+  With it kelvinc's one of this order is done; kc's is the cstr's
+  sentence where a function goes.
 
 - The user's choice after #793, the one left listed, pushed when
   clean:
@@ -490,10 +505,10 @@ known, not what is planned.
     Array's and a Dictionary's.
   With it both are done; what was found on the way is listed below.
 
-- kc says each of the 1206 programs kelvinc refuses in kelvinc's words:
+- kc says each of the 1210 programs kelvinc refuses in kelvinc's words:
   the 990 of #652 to #656, and those of #659 to #678, #702, #705, #724,
   #725, #727, #733, #736, #740, #741, #742, #743, #744, #748, #749,
-  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791, #792 and #794 alike.
+  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791, #792, #794 and #795 alike.
 - kc places each of those errors at kelvinc's line and column, matched
   in batches as the user ordered after #680 (#681 to #689), and
   selfhost/errors.sh compares them (#690), but one, listed in
@@ -666,7 +681,8 @@ known, not what is planned.
     it and takes it for text, and kc's `an element of Array<String> is
     a String, and this is i64^`; `$[p + 1]` where an i64 is the
     element is C's error of kelvinc's C and kc's sentence; a
-    declaration's, `var s:String = p + 1`, is C's error of both.
+    declaration's, `var s:String = p + 1`, is C's error of both: each
+    kc's sentence in both since #795.
   - `take(s + 1)` of a cstr `s` is kelvinc's `a cstr is text, not a
     cursor (#52): ...` and kc's `this is cstr, where (i64):i64 goes`;
     a declaration's, `var t:cstr := s + 1`, is kelvinc's sentence in
@@ -1108,9 +1124,9 @@ known, not what is planned.
 
 ## Provisional rows
 
-- P799, the details of #794, until reviewed; the reviews confirmed
-  every row to P798, and a review's own detail row is confirmed by that
-  review (#675).
+- P799 and P800, the details of #794 and #795, until reviewed; the
+  reviews confirmed every row to P798, and a review's own detail row is
+  confirmed by that review (#675).
 
 ## Open design
 
