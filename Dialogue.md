@@ -15228,3 +15228,19 @@ numbers amend them, and P798, #793's own row, confirmed by #793.
 Details are P798, confirmed by #793 itself.
 
 There are 1768 tests, and all pass with clang and with gcc 15.
+
+### 841. Pointer arithmetic where a function goes
+
+**Claude** wrote #793, its battery run and pushed when clean, its CI
+all green, and asked what next.
+
+**User:** resolve the pointer arithmetic (recommended)
+
+**Claude** made it #794: `take(p + 1)` is `this is i64^, where
+(i64):i64 goes`, as kc says it, where kelvinc built it with C's
+warning; kc's own names of `1 + p`, a number, of `p - q`, a pointer,
+and of an array read, [i64](2), are put right with it.
+
+Details are provisional P799.
+
+There are 1772 tests, and all pass with clang and with gcc 15.

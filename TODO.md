@@ -39,12 +39,22 @@ known, not what is planned.
     KELVIN_VERSION and the VS Code package's; Design.md's status; the
     README's line of the release notes; and, on the user's word after
     it, the tag v0.4.1 and the release Kelvin 0.4.1.
-  - The next CHANGELOG entry is from #751 on: #751 to #793 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #794 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Faults in kelvinc
+
+- The user's choice after #793, the one left listed, pushed when
+  clean:
+  - pointer arithmetic where a function goes, `take(p + 1)`, `1 + p`
+    and `p - 1`, an array's too, is `this is i64^, where (i64):i64
+    goes`, as kc says it, and an element's `..., and this is i64^`,
+    where kelvinc built it, C warning; two pointers' difference, `p -
+    q`, is a number. kc names `1 + p` the pointer's type and `p - q` a
+    number, where it named them by their left operand, and a fixed
+    array read `i64^`, where it said `[i64](2)` (#794).
 
 - The user's order after #790, resolve kelvinc then kc, of the two the
   review listed, each pushed when clean:
@@ -480,10 +490,10 @@ known, not what is planned.
     Array's and a Dictionary's.
   With it both are done; what was found on the way is listed below.
 
-- kc says each of the 1202 programs kelvinc refuses in kelvinc's words:
+- kc says each of the 1206 programs kelvinc refuses in kelvinc's words:
   the 990 of #652 to #656, and those of #659 to #678, #702, #705, #724,
   #725, #727, #733, #736, #740, #741, #742, #743, #744, #748, #749,
-  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791 and #792 alike.
+  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791, #792 and #794 alike.
 - kc places each of those errors at kelvinc's line and column, matched
   in batches as the user ordered after #680 (#681 to #689), and
   selfhost/errors.sh compares them (#690), but one, listed in
@@ -650,10 +660,22 @@ known, not what is planned.
     and a cstr's `s[1]` `const u8`: kc's too since #738.
   - A method a fixed array has not, `r[1].sum()`, is kelvinc's
     `[i64](3) has no member 'sum'`, and kc's too since #736.
+- Found while #794 was made, not changed:
+  - Pointer arithmetic where another type goes: `var a:$[String] =
+    $[p + 1]` of a `p:i64^` is built by kelvinc, which sees no type of
+    it and takes it for text, and kc's `an element of Array<String> is
+    a String, and this is i64^`; `$[p + 1]` where an i64 is the
+    element is C's error of kelvinc's C and kc's sentence; a
+    declaration's, `var s:String = p + 1`, is C's error of both.
+  - `take(s + 1)` of a cstr `s` is kelvinc's `a cstr is text, not a
+    cursor (#52): ...` and kc's `this is cstr, where (i64):i64 goes`;
+    a declaration's, `var t:cstr := s + 1`, is kelvinc's sentence in
+    both.
 - Found while #791 was made, not changed:
   - `take(p + 1)` of a `p:i64^`, pointer arithmetic where a function
-    goes, is built by kelvinc, which sees no type of it, C warning,
-    and kc's `this is i64^, where (i64):i64 goes`.
+    goes, was built by kelvinc, which saw no type of it, C warning,
+    and is kc's `this is i64^, where (i64):i64 goes`: kc's in both
+    since #794.
   - A choice of two variables of one type, `true ? x : y`, where
     another type goes: `var s:String = true ? x : y`, a struct's and a
     pointer's alike, is kelvinc's `'s' is a String, and this is i64`
@@ -1086,8 +1108,9 @@ known, not what is planned.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P798, and a review's own
-  detail row is confirmed by that review (#675).
+- P799, the details of #794, until reviewed; the reviews confirmed
+  every row to P798, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Open design
 

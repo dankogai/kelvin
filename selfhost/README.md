@@ -2239,6 +2239,18 @@ kc reads what it is written in, and little more.
   - tests/error's choice_typed_where_string.k,
     choice_typed_borrow_hint.k and choice_typed_element_string.k have
     them.
+- **Pointer arithmetic where a function goes** (#794), kelvinc's since
+  that number, in kc's sentence: `this is i64^, where (i64):i64 goes`.
+  - pointer_sum_text names `p + n`, `n + p` and `p - n` the pointer's
+    type, an array's its element's pointer, and `p - q` a number:
+    type_of gives a binary its left operand's type, so `1 + p` was a
+    number and `p - q` a pointer.
+  - gen_fn_value, gen_array_add and value_mismatch_text ask it where a
+    function goes; decayed_text names a fixed array read `i64^`.
+  - tests/error's pointer_sum_where_function.k,
+    pointer_difference_where_function.k,
+    number_plus_pointer_element_function.k and
+    array_read_where_function.k have them.
 - **uchr is no more** (#528), as kelvinc's: kc's lexer says so at the
   word, `uchr`, `n.uchr` or `for c:uchr in s`, naming the `u32`, and
   `.utf32` or `.codepoint` of a number is an error that says it is one.

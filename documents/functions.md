@@ -284,6 +284,9 @@ let u:():() := tick        // the same, the result written out (#141)
       and a pointer with a warning; `nowhere` goes.
     - Arithmetic of numbers there, `take(x + 1)`, is `this is a
       number, where (i64):i64 goes` (#791), where it was C's error.
+    - Pointer arithmetic there, `take(p + 1)`, is the pointer it is,
+      `this is i64^, where (i64):i64 goes` (#794), where C took it
+      with a warning; two pointers' difference is a number.
     - Each arm of a choice, `c ? f : g`, is asked (#791): an arm that
       is no function is the error, where the first arm's type built
       it.

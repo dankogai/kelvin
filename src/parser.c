@@ -8305,6 +8305,34 @@ static void check_entry_value(Expr *v, Type *dt, Pos pos) {
    took text and a pointer with a warning. A function's name is matched
    by its overloads, and nowhere and what only C sees are C's. An
    element's and an entry's are said as any value's there, with lead */
+/* what p + n, n + p and p - n are, as C has them (#794): p's type, an
+   array's its element's pointer; NULL of anything else, *diff set of
+   p - q of two pointers, a number */
+static Type *pointer_sum_type(Expr *e, bool *diff) {
+    *diff = false;
+    if (!e || e->kind != E_BINARY || !e->op || (strcmp(e->op, "+") && strcmp(e->op, "-")))
+        return NULL;
+    bool d;
+    Type *a = value_type(e->a), *b = value_type(e->b);
+    if (!a)
+        a = pointer_sum_type(e->a, &d); /* p + 1 + 1 */
+    Type *ua = a ? unqualified(a) : NULL, *ub = b ? unqualified(b) : NULL;
+    bool pa = ua && (ua->kind == T_PTR || ua->kind == T_ARRAY), pb = ub && (ub->kind == T_PTR || ub->kind == T_ARRAY);
+    if (pa && pb) {
+        *diff = !strcmp(e->op, "-");
+        return NULL;
+    }
+    Type *p = pa ? ua : pb && !strcmp(e->op, "+") ? ub : NULL;
+    if (p && p->kind == T_ARRAY) { /* an array read is its first element's address */
+        Type *q = xcalloc(1, sizeof *q);
+        q->kind = T_PTR;
+        q->pos = e->pos;
+        q->elem = p->elem;
+        p = q;
+    }
+    return p;
+}
+
 static void check_fn_value(Expr *v, Type *want, const char *lead, Pos pos) {
     if (v->kind == E_IDENT && (v->cands.len || v->target))
         return;
@@ -8317,12 +8345,15 @@ static void check_fn_value(Expr *v, Type *want, const char *lead, Pos pos) {
         }
     }
     Type *g = value_type(v);
+    bool pdiff = false;
+    if (!g) /* pointer arithmetic is a pointer, p + 1, which kelvinc left to C, a warning's (#794); p - q a number */
+        g = pointer_sum_type(v, &pdiff);
     bool seen = g != NULL; /* a literal is "text" or "a number" where an element's or an entry's is said (#752) */
     if (!g && (number_expr(v) || v->kind == E_STRING || is_text_expr(v) || seen_bool(v)))
         g = v->kind == E_STRING || is_text_expr(v) ? base_type("cstr", v->pos) : seen_bool(v) ? base_type("bool", v->pos) : inferred_type(v, v->pos);
     g = g ? unqualified(g) : NULL;
     Decl *rec;
-    if (!g && number_expr(v)) { /* arithmetic kelvinc sees no type of, x + 1, is a number (#791): C's error before */
+    if (!g && (number_expr(v) || pdiff)) { /* arithmetic kelvinc sees no type of, x + 1, is a number (#791): C's error before */
         bare_tags = true;
         char *w = kelvin_type(want);
         bare_tags = false;

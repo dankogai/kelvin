@@ -2848,6 +2848,35 @@ let untyped_arith(v:int64):bool {
     return k == N_BIN || k == N_UNARY || (k == N_COND && !choice_typed(v))
 }
 
+// y's name where its value is read: a fixed array's its element's
+// pointer, i64^, as kelvinc names an array read (#794)
+let decayed_text(y:int64):String {
+    if types[y].kind == Y_FIXED {
+        var w = kelvin_type_text(types[y].elem)
+        w += "^"
+        return w
+    }
+    return kelvin_type_text(y)
+}
+
+// what pointer arithmetic v is, as C has it and kelvinc names it where a
+// function goes (#794): p + n, n + p and p - n the pointer's type, an
+// array's its element's pointer; p - q of two pointers a number; "" of
+// anything else. kc's type_of gives a binary its left operand's type,
+// so 1 + p was a number and p - q a pointer
+let pointer_sum_text(v:int64):String {
+    if nodes[v].kind != N_BIN || !(tok_is(nodes[v].t, "+") || tok_is(nodes[v].t, "-")) { return $"" }
+    let ta:int64 = type_of(nodes[v].a)
+    let tb:int64 = type_of(nodes[v].b)
+    if failed { return $"" }
+    let pa = ta >= 0 && (types[ta].kind == Y_PTR || types[ta].kind == Y_FIXED)
+    let pb = tb >= 0 && (types[tb].kind == Y_PTR || types[tb].kind == Y_FIXED)
+    if pa && pb { return tok_is(nodes[v].t, "-") ? $"a number" : $"" }
+    if pa { return decayed_text(ta) }
+    if pb && tok_is(nodes[v].t, "+") { return decayed_text(tb) }
+    return $""
+}
+
 // whether an arm of the choice v is a function, by its type
 let fn_arm(v:int64):bool {
     let yb:int64 = choice_arm_type(nodes[v].b)
@@ -10496,7 +10525,8 @@ let gen_array_add(y:int64, v:int64, what:cstr) {
                 m += " "
                 m += &ew
                 m += ", and this is "
-                let gw:String = number ? $"a number" : k == N_STR ? $"text" : kelvin_type_text(gy)
+                let ps:String = pointer_sum_text(v)          // 1 + p and p - q, as kelvinc names them (#794)
+                let gw:String = ps.count > 0 ? pointer_sum_text(v) : number ? $"a number" : k == N_STR ? $"text" : kelvin_type_text(gy)
                 m += &gw
                 gen_error(v, m.cstr)
                 return
@@ -18845,7 +18875,8 @@ let gen_fn_value(n:int64, y:int64) {
             m += "this is "
             let truth = (k == N_BIN && is_comparison(nodes[n].t)) || (k == N_UNARY && tok_is(nodes[n].t, "!"))   // x > 0 and !x: a bool, as kelvinc sees them
             let arith = (k == N_BIN || k == N_UNARY) && !truth && given >= 0 && is_number_kind(types[given].kind) && literal_arith(n) == 0   // x + 1 where a function goes: a number, as kelvinc names arithmetic it sees no type of (#791), where kc said i64
-            let g:String = arith ? $"a number" : truth ? $"bool" : given >= 0 ? kelvin_type_text(given) : $"no function"
+            let ps:String = pointer_sum_text(n)             // p + 1, 1 + p and p - q, as kelvinc names them (#794)
+            let g:String = ps.count > 0 ? pointer_sum_text(n) : arith ? $"a number" : truth ? $"bool" : given >= 0 ? decayed_text(given) : $"no function"
             m += &g
             m += ", where "
         }
@@ -22109,6 +22140,10 @@ let value_mismatch_text(v:int64, vy:int64):String {
     if number { return is_number_kind(vk) ? $"" : $"a number" }
     let y:int64 = own_plain(type_of(v))                 // a p:i64^ const is an i64^ where a value goes (#742)
     if y < 0 || y == vy || (is_number_kind(types[y].kind) && is_number_kind(vk)) { return $"" }
+    if vk == Y_FN {                                      // 1 + p and p - q where a function is the element, as kelvinc names them (#794)
+        let ps:String = pointer_sum_text(v)
+        if ps.count > 0 { return pointer_sum_text(v) }
+    }
     if k == N_COND && vk == Y_FN && fn_arm(v) { return $"" }   // a choice with a function's arm where a function goes: each arm is asked, as kelvinc asks it (#791)
     if untyped_arith(v) && (is_number_kind(types[y].kind) || types[y].kind == Y_BOOL) { return $"a number" }   // x + 1, -x, x > 0 and a choice of numbers: a number, as kelvinc names what it sees no type of (#787), where kc said i64
     if vk == Y_PTR && types[y].kind == Y_PTR && !(ptr_const(y) && !ptr_const(vy) && (k == N_ADDR || is_owner(types[y].elem))) { return $"" }   // a pointer of another element where a pointer goes is C's to check, as kelvinc leaves it and as both leave a declaration's (#784), where kc said an element of Array<f64^> is an f64^, and this is i64^; a let's borrow, &x of a let or a const T^ of an owner, where a T^ that may change it goes, is told
