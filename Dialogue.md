@@ -15424,3 +15424,21 @@ is as it was.
 Details are provisional P809.
 
 There are 1801 tests, and all pass with clang and with gcc 15.
+
+### 852. The review, batch 37
+
+**Claude** wrote #804, its battery run and pushed when clean, its CI
+all green, the four small ones done, and asked what next.
+
+**User:** review P808 and P809 (recommended)
+
+**Claude** read each row against the code and the batteries'
+summaries, gave 32 statements to both compilers again, ran kc over
+every program, and found nothing to amend and nothing new; the two
+statements that differed are the braces #801 listed. It made the
+review #805: P808 and P809 marked confirmed, as later numbers amend
+them, and P810, #805's own row, confirmed by #805.
+
+Details are P810, confirmed by #805 itself.
+
+There are 1801 tests, and all pass with clang and with gcc 15.
