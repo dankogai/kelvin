@@ -56,16 +56,15 @@ Looked at and decided, or the same in both compilers: no item to do.
   - A change of what a program means, or of what it must write, is
     0.5.0.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #808 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #809 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P811 to P813, the details of #806 to #808, until reviewed; the
-  reviews confirmed every row to P810, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P814, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
@@ -153,7 +152,7 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P810: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P814: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
-  #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802 and
-  #805.
+  #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
+  #805 and #809.

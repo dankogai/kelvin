@@ -15503,3 +15503,28 @@ follows. kelvinc is as it was.
 Details are provisional P813.
 
 There are 1816 tests, and all pass with clang and with gcc 15.
+
+### 856. The review, batch 38
+
+**Claude** wrote #808, its battery run and pushed when clean, its CI
+all green on the third run of its macOS job, the first two cancelled
+in the queue with no step run; TODO.md's Open lists nothing. It
+asked what next.
+
+**User:** review P811 to P813 (recommended)
+
+**Claude** read each row against the code and the batteries'
+summaries, gave 111 statements and three programs to both compilers
+again, ran kc over every program, and found three sentences
+imprecise: P811's each number once, P812's hoist_body_end, and
+P813's run in a copy of the repository. It asked.
+
+**User:** amend 3, confirm all, push (recommended)
+
+**Claude** made it #809: the three amended, P811 to P813 marked
+confirmed, as later numbers amend them, and P814, #809's own row,
+confirmed by #809.
+
+Details are P814, confirmed by #809 itself.
+
+There are 1816 tests, and all pass with clang and with gcc 15.
