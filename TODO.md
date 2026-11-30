@@ -32,12 +32,7 @@ What is left, checked against the code after #805.
   - `println({ 5 })`, braces given to println, is kelvinc's `a list is
     not a value here: ... this would do nothing` and C's warning of
     kc's C, which builds it (found while this list was checked, #806).
-- kelvinc, one fault:
-  - A function written before an `#inline C` that takes a struct
-    written after it, which holds one of the C's types, is C's error
-    of kelvinc's C, unknown type name, and built by kc: kelvinc moves
-    the struct up to the function, past the C that declares its
-    member's type (#727 found).
+- kelvinc: no fault is listed.
 
 ## Not ordered
 
@@ -83,22 +78,22 @@ Looked at and decided, or the same in both compilers: no item to do.
   - A change of what a program means, or of what it must write, is
     0.5.0.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #806 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #807 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P811, the details of #806, until reviewed; the reviews confirmed
-  every row to P810, and a review's own detail row is confirmed by that
-  review (#675).
+- P811 and P812, the details of #806 and #807, until reviewed; the
+  reviews confirmed every row to P810, and a review's own detail row is
+  confirmed by that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 544 programs of tests/run and examples, and
+- kc builds each of the 545 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1231 programs of tests/error in kelvinc's words
   and at kelvinc's line and column, but the one place under Open.
@@ -116,7 +111,9 @@ The numbers:
     value needs a struct written later (#734);
   - a literal's element read through const (#746), the name of a type
     of a count C computes (#747), a value where a function type goes
-    (#748).
+    (#748);
+  - a function written before an `#inline C` that takes a struct
+    written after it, which holds one of the C's types (#807).
 - Additions, each leaving every program as it was: `#import <Prime>`
   (#668), `_` among a literal's digits (#671),
   `BigInt.generatePrime(bits)` (#672).

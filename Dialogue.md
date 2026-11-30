@@ -15464,3 +15464,21 @@ real todos are Open's: kelvinc's one fault, then kc's braces.
 Details are provisional P811.
 
 There are 1802 tests, and all pass with clang and with gcc 15.
+
+### 854. A function before an #inline C that takes a struct written after it
+
+**Claude** wrote #806, its battery run, and asked whether to push,
+the order not saying.
+
+**User:** push each when clean (recommended)
+
+**Claude** pushed #806, its CI all green, and took the first of
+the real todos, kelvinc's one fault: a function written before an
+`#inline C` that takes a struct written after it, which holds one
+of the C's types. kelvinc moved the struct up to the function,
+past the C. It made #807: the struct stays, and the function is
+written after it.
+
+Details are provisional P812.
+
+There are 1803 tests, and all pass with clang and with gcc 15.

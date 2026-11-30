@@ -1040,3 +1040,6 @@ So far the changes from C are these, by topic.
   is no value in C`, where it was C's error (#800)
 - `Array<[i64](2)^>` and `[i64](2)^?`, a pointer to an array as an
   element and a case, are built, where they were C's errors (#803)
+- A function written before an `#inline C` may take a struct written
+  after it that holds one of the C's types, where it was C's error
+  (#807)

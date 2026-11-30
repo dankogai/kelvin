@@ -118,6 +118,11 @@ let main():int32 {
     [C typedef names](#c-typedef-names) says: `let p:cpoint = corigin()`.
   - A Kelvin function calls it wherever it is written: kelvinc writes the
     prototype of one written after the call where it is needed (#505).
+  - A function written before it may take a struct written after it
+    that holds one of its types (#807): kelvinc writes the function
+    after the struct.
+    - A global of such a struct, or a struct that holds one, is
+      written after the block: before it, C does not know the type.
 - **C's side:** it calls a Kelvin function written above it, by its C
   name, as [The ABI](#the-abi) says: `twice`, or `twice__i64` where it
   is overloaded or imported.

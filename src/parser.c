@@ -19000,6 +19000,8 @@ static int hoist_get(const char *name) {
    its part of the program, for each name it reads: f is called with it */
 static void hoist_place(int k);
 
+static bool hoist_body_end; /* the last item placed is no movable one, and ends in } */
+
 static void hoist_token(Token *t) { list_push(&hoist_out, t); }
 
 static void hoist_semi(Token *last) {
@@ -19014,8 +19016,44 @@ static void hoist_semi(Token *last) {
 /* a `;` before first where the parser would not see a line end before it */
 static void hoist_apart(Token *first) {
     Token *last = hoist_out.len ? hoist_out.data[hoist_out.len - 1] : NULL;
+    if (last && hoist_body_end)
+        return; /* a function moved down ends at its body's }, and takes no ; (#807) */
     if (last && !line_break(last, first))
         hoist_semi(last);
+}
+
+/* whether word stands as a word in text, C's */
+static bool hoist_word_in(const char *text, const char *word) {
+    size_t n = strlen(word);
+    for (const char *p = strstr(text, word); p; p = strstr(p + 1, word)) {
+        bool before = p == text || !(isalnum((unsigned char)p[-1]) || p[-1] == '_');
+        bool after = !(isalnum((unsigned char)p[n]) || p[n] == '_');
+        if (before && after)
+            return true;
+    }
+    return false;
+}
+
+/* whether item m, or one written after item j that it names, names a
+   type that the #inline C of item j writes: a name where a type goes,
+   after a `:`, a `[` or a `<`, that no item of the program declares and
+   that stands in its C */
+static bool hoist_needs_c(int m, int j, int depth) {
+    HoistItem *mt = &hoist_items[m];
+    const char *c = toks[hoist_items[j].start].text;
+    for (int i = mt->start + 1; i < mt->end; i++) {
+        if (toks[i].kind != TK_IDENT)
+            continue;
+        int x = hoist_get(toks[i].text);
+        if (x < 0) {
+            Token *p = &toks[i - 1];
+            if (c && (is_p(p, ":") || is_p(p, "[") || is_p(p, "<")) && hoist_word_in(c, toks[i].text))
+                return true;
+        } else if (x != m && x > j && depth < 8 && hoist_needs_c(x, j, depth + 1)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static void hoist_place(int k) {
@@ -19023,6 +19061,7 @@ static void hoist_place(int k) {
     if (it->state)
         return;
     it->state = 1;
+    int after = -1; /* the last item this one is written after, where it is */
     for (int i = it->start; i < it->end; i++) {
         if (toks[i].kind != TK_IDENT)
             continue;
@@ -19046,15 +19085,31 @@ static void hoist_place(int k) {
             continue; /* placed, as all written before the first being placed are, or past an import before it; one
                          written before this one and after that first, which this one is moved up past, is placed
                          before it too (#734) */
+        /* a function that takes a struct written after an #inline C, which
+           holds one of its C's types (#727, #807): the struct cannot move up
+           past the C, so the function goes down, after the struct, where a
+           prototype stands for it (#505) */
+        bool held = false;
+        for (int j = k + 1; !it->movable && j < m && !held; j++)
+            held = toks[hoist_items[j].start].kind == TK_INLINE_C && !hoist_items[j].state &&
+                   hoist_items[j].seg == it->seg && hoist_needs_c(m, j, 0);
+        if (held) {
+            if (m > after)
+                after = m;
+            continue;
+        }
         hoist_depth++;
         hoist_place(m);
         hoist_depth--;
     }
+    for (int j = k + 1; j <= after; j++)
+        hoist_place(j);
     hoist_apart(&toks[it->start]);
     for (int i = it->start; i < it->end; i++)
         hoist_token(&toks[i]);
     if (hoist_depth) /* moved up: what follows it may be of an earlier line, a prototype (#505) too */
         hoist_semi(&toks[it->end - 1]);
+    hoist_body_end = !it->movable && !hoist_depth && is_p(&toks[it->end - 1], "}");
     it->state = 2;
 }
 
