@@ -15442,3 +15442,25 @@ them, and P810, #805's own row, confirmed by #805.
 Details are P810, confirmed by #805 itself.
 
 There are 1801 tests, and all pass with clang and with gcc 15.
+
+### 853. TODO.md made short
+
+**Claude** wrote #805, the review, and stopped there, as the user
+chose.
+
+**User:** * `TODO.md` appears to be too long.  Doesn't that include
+issues thare are actually DONE?  If so, either erase them and make a
+section named `DONE` of `RESOLVED` and move them there.
+* resolve the real todos.
+
+**Claude** read the 1326 lines: nearly all were orders done and
+what each had found, resolved since. It gave what no later number
+had marked done to both compilers again, and made #806: TODO.md
+begins with Open, what differs or fails still, then Not ordered and
+Left as it is; what is done is under Resolved, by its numbers. The
+test the list said was missing, of `volatile`, is written. The
+real todos are Open's: kelvinc's one fault, then kc's braces.
+
+Details are provisional P811.
+
+There are 1802 tests, and all pass with clang and with gcc 15.
