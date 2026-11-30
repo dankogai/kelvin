@@ -15373,3 +15373,22 @@ know the type wanted, and those stay listed.
 Details are provisional P806.
 
 There are 1795 tests, and all pass with clang and with gcc 15.
+
+### 849. The review, batch 36
+
+**Claude** wrote #801, its battery run and pushed when clean, its CI
+all green, the eight older items done but three places of the
+braces, and asked what next.
+
+**User:** review P803 to P806 (recommended)
+
+**Claude** read each row against the code and the batteries'
+summaries, gave 48 statements to both compilers again, ran kc over
+every program, and found nothing to amend and nothing new: the
+seven statements that differed are those each number listed. It
+made the review #802: P803 to P806 marked confirmed, as later
+numbers amend them, and P807, #802's own row, confirmed by #802.
+
+Details are P807, confirmed by #802 itself.
+
+There are 1795 tests, and all pass with clang and with gcc 15.
