@@ -2326,6 +2326,24 @@ kc reads what it is written in, and little more.
     not know the type wanted, and kc reads a list still, listed in
     TODO.md.
   - tests/run's fn_no_parameter_braces.k has it.
+- **The four small ones, kc's** (#804), each as kelvinc reads it.
+  - parse.k's `$[` type says `an Array grows, and has no count in its
+    type` of an element that starts with `[` and has a count, a
+    `[i64](2)^` too: a `[` inside `$[` is an Array's in turn (#64).
+  - array_ptr_fits tells a value's type that goes where a `[T](N)^`
+    does, as fixed_ptr_ok has it; value_mismatch_text, fits_value and
+    gen_array_add ask it, so a pointer to an array of another element
+    is no element, value or case.
+  - gen_array says `'[...]' here makes an Array` of zeros among a
+    `$[...]`'s elements, and a Dictionary literal's value says `'i64'
+    is a type; ...` of them, before the value is asked its type;
+    zeros of a count computed at run time (#800) are asked where a
+    case's and an entry's value is checked, not in
+    value_mismatch_text.
+  - tests/error's dollar_array_of_array_pointer.k,
+    array_pointer_element_other.k, array_pointer_case_other.k,
+    zeros_in_array_literal.k and zeros_in_dictionary_literal.k have
+    them.
 - **uchr is no more** (#528), as kelvinc's: kc's lexer says so at the
   word, `uchr`, `n.uchr` or `for c:uchr in s`, naming the `u32`, and
   `.utf32` or `.codepoint` of a number is an error that says it is one.

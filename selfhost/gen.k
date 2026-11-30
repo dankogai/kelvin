@@ -3921,6 +3921,15 @@ let fixed_arg_ok(a:int64, py:int64, who:const String^):bool {
     return false
 }
 
+// whether a value of type ay goes where py, a [T](N)^, goes, as
+// fixed_ptr_ok tells it: of an element, a value and a case too (#804)
+let array_ptr_fits(ay:int64, py:int64):bool {
+    let pe:int64 = types[py].elem
+    let ae:int64 = ay >= 0 && types[ay].kind == Y_PTR ? types[ay].elem : 0 - 1
+    return (ae >= 0 && types[ae].kind == Y_FIXED && types[ae].elem == types[pe].elem && (types[ae].name == types[pe].name || types[ae].name == 0 - 1 || types[pe].name == 0 - 1 || (types[ae].name <= 0 - 10 && types[pe].name <= 0 - 10)))
+        || (ay >= 0 && types[ay].kind == Y_FIXED && plain_fixed(types[ay].elem) == plain_fixed(pe))
+}
+
 // whether a goes where py, a [T](N)^, goes: a pointer to an array of its
 // elements and count, nowhere, where kelvinc's C warns; not a let's where
 // what it points to may change, as #272 has it (#362)
@@ -10524,6 +10533,21 @@ let gen_array_add(y:int64, v:int64, what:cstr) {
     let vy:int64 = type_of(v)
     if failed { return }
     if cstr_math_said(v) { return }                      // a += s + 1 of a cstr: a cstr is no cursor, as kelvinc says it first (#796)
+    if types[ey].kind == Y_PTR && types[ey].elem >= 0 && types[types[ey].elem].kind == Y_FIXED && vy >= 0 && (types[vy].kind == Y_PTR || types[vy].kind == Y_FIXED) && !array_ptr_fits(vy, ey) {   // a += &v of a pointer to an array of another element or count, as kelvinc says it (#804), which kc built
+        var pm = $"an element of "
+        let paw:String = kelvin_type_text(y)
+        pm += &paw
+        pm += " is "
+        let pew:String = kelvin_type_text(ey)
+        pm += article_of(&pew)
+        pm += " "
+        pm += &pew
+        pm += ", and this is "
+        let pvw:String = types[vy].kind == Y_FIXED ? decayed_text(vy) : type_text(vy)
+        pm += &pvw
+        gen_error(v, pm.cstr)
+        return
+    }
     if is_owner(ey) && nodes[v].kind == N_ADDR && type_of(nodes[v].a) == ey {   // a borrow, copied in
         put_owner_prefix(ey)
         put("_copy(")
@@ -12520,6 +12544,7 @@ let fits_value(n:int64, t:int64):bool {
     if k == N_NULL && (tk == Y_PTR || tk == Y_CSTR || tk == Y_FN) { return true }   // nowhere where a pointer goes: some(nowhere) of an i64^? (#729)
     if k == N_NUM && tk == Y_PTR && zero_literal(nodes[n].t) { return true }   // 0, C's null, where a pointer's Optional goes (#760)
     if own_plain(type_of(n)) == t { return true }       // a p:i64^ const is an i64^ where a value goes (#742)
+    if tk == Y_PTR && types[t].elem >= 0 && types[types[t].elem].kind == Y_FIXED && type_of(n) >= 0 && (types[type_of(n)].kind == Y_PTR || types[type_of(n)].kind == Y_FIXED) && !array_ptr_fits(type_of(n), t) { return false }   // a pointer to an array of another element or count is no case of a [T](N)^? (#804)
     if tk == Y_PTR && type_of(n) >= 0 && ((types[type_of(n)].kind == Y_PTR && !(ptr_const(type_of(n)) && !ptr_const(t) && (k == N_ADDR || is_owner(types[type_of(n)].elem)))) || (types[type_of(n)].kind == Y_FIXED && types[type_of(n)].name != 0 - 2 && types[type_of(n)].name != 0 - 4)) { return true }   // a pointer of another element, or a fixed array read, where a pointer's Optional goes: C's to check, as kelvinc leaves it (#784)
     if tk == Y_CSTR && type_of(n) >= 0 && (types[type_of(n)].kind == Y_PTR || types[type_of(n)].kind == Y_FIXED) && types[type_of(n)].elem >= 0 && (types[types[type_of(n)].elem].kind == Y_U8 || types[types[type_of(n)].elem].kind == Y_I8) { return true }   // a u8^ where a cstr's Optional goes: text, as kelvinc takes it (#795)
     return some_type(t) >= 0 && fits_value(n, some_type(t))
@@ -12611,6 +12636,16 @@ let gen_array(n:int64, given:int64) {
     while e >= 0 && !failed {
         if is_owner(elem) && is_place(e) && !is_case_word(e) && !cstr_place(e) && !(nodes[e].kind == N_COND && type_of(e) >= 0 && !is_owner(type_of(e))) {   // none is no place (#343); a cstr variable's kind is said (#749)
             owner_assign_error(e)
+            return
+        }
+        if given >= 0 && nodes[e].kind == N_LIST && nodes[e].flag == 1 && types[elem].kind != Y_ARRAY {   // $[[i64](2)]: a [ inside $[ makes an Array, as kelvinc reads it (#804), zeros no element there
+            var zm = $"'[...]' here makes an Array, and an element of "
+            let zaw:String = kelvin_type_text(y)
+            zm += &zaw
+            zm += " is "
+            let zew:String = kelvin_type_text(elem)
+            zm += &zew
+            gen_error(e, zm.cstr)
             return
         }
         if given >= 0 && nodes[e].kind != N_EMPTY {      // of the type written, as kelvinc says it (#350); [] fits any (#451)
@@ -12747,6 +12782,17 @@ let dict_entries_fit(n:int64, y:int64):bool {
             if !dict_entries_fit(v, types[y].elem) { return false }
             k = nodes[v].next
             continue
+        }
+        if nodes[v].kind == N_LIST && nodes[v].flag == 1 && nodes[v].t + 1 < eof_pos && number_word(nodes[v].t + 1) >= 0 {   // ${"k": [i64](2)}: the [ is a list's there, and i64 a type, as kelvinc reads it (#804)
+            var tm = $"'"
+            let tw:String = short_number(nodes[v].t + 1)
+            tm += &tw
+            tm += "' is a type; convert a value with "
+            tm += &tw
+            tm += "(v) or v as "
+            tm += &tw
+            tok_error(nodes[v].t + 1, tm.cstr)
+            return false
         }
         let bad:String = value_mismatch_text(v, types[y].elem)
         if bad.count > 0 {
@@ -12928,6 +12974,7 @@ let case_value_fits(v:int64, m:int64, whole:int64):bool {
         gen_error(v, e.cstr)
         return false
     }
+    if (types[c].kind == Y_PTR || types[c].kind == Y_CSTR) && zeros_computed_said(v) { return false }   // ok([i64](n)) of a pointer's case (#800, #804)
     let bad:String = value_mismatch_text(v, c)
     if bad.count == 0 { return true }
     var msg = $"case '"
@@ -22079,6 +22126,7 @@ let entry_fits(v:int64, dy:int64):bool {
     if fn_name_refused(v, types[dy].elem) { return false }
     let ek:ykind = types[types[dy].elem].kind
     if (is_number_kind(ek) || ek == Y_BOOL || ek == Y_STRING || ek == Y_CSTR || ek == Y_PTR) && brace_no_value(v) { return false }   // d[k] = { 1 } of a number's: a list is not a value here, as kelvinc says it (#764), which kc built
+    if (types[types[dy].elem].kind == Y_PTR || types[types[dy].elem].kind == Y_CSTR) && zeros_computed_said(v) { return false }   // d[k] = [i64](n) of a pointer's entry (#800, #804)
     let bad:String = value_mismatch_text(v, types[dy].elem)
     if bad.count == 0 { return true }
     var m = $"an entry of "
@@ -22194,7 +22242,6 @@ let value_mismatch_text(v:int64, vy:int64):String {
     let vk:ykind = types[vy].kind
     let number = k == N_NUM || k == N_CHAR || k == N_BOOL || (k == N_UNARY && tok_is(nodes[v].t, "-") && nodes[nodes[v].a].kind == N_NUM)
     if cstr_math_said(v) { return $"" }                 // s + 1 of a cstr: its own sentence, said, as kelvinc says it first (#796)
-    if (vk == Y_PTR || vk == Y_CSTR || (wrap_type(vy) >= 0 && (types[wrap_type(vy)].kind == Y_PTR || types[wrap_type(vy)].kind == Y_CSTR))) && zeros_computed_said(v) { return $"" }   // (#800)
     if is_case_word(v) { return $"" }                   // none, ok(v), err(e): gen_value reads them by the type (#343)
     if k == N_NULL && (vk == Y_PTR || vk == Y_CSTR || vk == Y_FN) { return $"" }   // nowhere where a pointer goes, an i64^?'s some too (#729)
     if k == N_NULL && tok_is(nodes[v].t, "nowhere") && wrap_type(vy) < 0 { return $"any^" }   // nowhere where no pointer goes, as kelvinc names it (#764)
@@ -22218,6 +22265,9 @@ let value_mismatch_text(v:int64, vy:int64):String {
     if y < 0 || y == vy || (is_number_kind(types[y].kind) && is_number_kind(vk)) { return $"" }
     if k == N_COND && vk == Y_FN && fn_arm(v) { return $"" }   // a choice with a function's arm where a function goes: each arm is asked, as kelvinc asks it (#791)
     if untyped_arith(v) && (is_number_kind(types[y].kind) || types[y].kind == Y_BOOL) { return $"a number" }   // x + 1, -x, x > 0 and a choice of numbers: a number, as kelvinc names what it sees no type of (#787), where kc said i64
+    if vk == Y_PTR && types[vy].elem >= 0 && types[types[vy].elem].kind == Y_FIXED && (types[y].kind == Y_PTR || types[y].kind == Y_FIXED) && !array_ptr_fits(y, vy) {   // a pointer to an array of another element or count where one is an element, a value or a case, as kelvinc says it (#798, #804), which kc built
+        return types[y].kind == Y_FIXED ? decayed_text(y) : type_text(y)
+    }
     if vk == Y_PTR && types[y].kind == Y_PTR && !(ptr_const(y) && !ptr_const(vy) && (k == N_ADDR || is_owner(types[y].elem))) { return $"" }   // a pointer of another element where a pointer goes is C's to check, as kelvinc leaves it and as both leave a declaration's (#784), where kc said an element of Array<f64^> is an f64^, and this is i64^; a let's borrow, &x of a let or a const T^ of an owner, where a T^ that may change it goes, is told
     if types[y].kind == Y_CSTR && vk == Y_PTR && types[vy].elem >= 0 && (types[types[vy].elem].kind == Y_U8 || types[types[vy].elem].kind == Y_I8) { return $"" }   // a cstr where a u8^ goes, as text does (#730)
     if types[y].kind == Y_CSTR { return $"cstr" }       // a cstr variable, and a template that is one, where a case of another kind goes, a String's too, as kelvinc names it (#749)

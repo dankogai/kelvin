@@ -15409,3 +15409,18 @@ rest are kc's to follow.
 Details are provisional P808.
 
 There are 1796 tests, and all pass with clang and with gcc 15.
+
+### 851. kc's of the four small ones
+
+**Claude** wrote #803, its battery run and pushed when clean,
+kelvinc's of the order done.
+
+**Claude** made kc's #804: `$[[i64](2)^]` is an Array with a count
+in its type, as kelvinc reads a `[` inside `$[`; a pointer to an
+array of another element is no element or case; and zeros inside an
+Array's or a Dictionary's literal say kelvinc's sentences. kelvinc
+is as it was.
+
+Details are provisional P809.
+
+There are 1801 tests, and all pass with clang and with gcc 15.

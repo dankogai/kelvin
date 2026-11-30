@@ -1918,6 +1918,16 @@ let parse_bare_type():int64 {
         }
         if !brace {
             expect("]")
+            if tok_is(elem_at, "[") && count_paren(elem_at) != elem_at && types[elem].kind == Y_PTR {   // $[[i64](2)^]: a [ inside $[ is an Array's in turn, as kelvinc reads it (#64), so its count is refused (#804), where kc read a pointer to an array
+                var pb:int64 = elem
+                while types[pb].kind == Y_FIXED || types[pb].kind == Y_PTR { pb = types[pb].elem }
+                var pm = $"an Array grows, and has no count in its type: write $[["
+                let pw:String = type_word(pb)
+                pm += &pw
+                pm += "]], and give the elements or a count where it is made"
+                parse_error_at(count_paren(elem_at), pm.cstr)
+                return base_type(Y_VOID)
+            }
             y = array_type_at(elem, count_paren(elem_at))
         } else if at_word(":") {                 // ${K: V}, a Dictionary<K, V> (#460)
             advance()
