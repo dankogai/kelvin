@@ -3853,6 +3853,7 @@ let takes_borrow(n:int64, t:int64, who:const String^):bool {
     if at < 0 || t < 0 || types[at].kind != Y_PTR || !ptr_const(at) || types[t].kind != Y_PTR || ptr_const(t) {
         return true
     }
+    if types[t].elem >= 0 && types[types[t].elem].kind == Y_FIXED && types[types[t].elem].konst == 1 { return true }   // a [const T](N)^ reads its elements alone, and borrows a let's (#798), which kc refused
     var m = who^.copy()
     m += " is "
     let w:String = kelvin_type_text(t)
@@ -3920,12 +3921,12 @@ let fixed_ptr_ok(a:int64, py:int64, who:const String^):bool {
         m += " "
         m += &pw
         m += ", and this is "
-        let aw:String = ay >= 0 ? type_text(ay) : $"not one"
+        let aw:String = ay < 0 ? $"not one" : types[ay].kind == Y_FIXED ? decayed_text(ay) : type_text(ay)   // an array of arrays read is its first row's address, [f64](2)^, as kelvinc names it (#798)
         m += &aw
         gen_error(a, m.cstr)
         return false
     }
-    if ptr_const(ay) && !ptr_const(py) && nodes[a].kind != N_LIST {   // [[T](N)](n), zeros, are no let's (#737)
+    if types[ay].kind == Y_PTR && ptr_const(ay) && !ptr_const(py) && types[types[py].elem].konst != 1 && nodes[a].kind != N_LIST {   // of a pointer alone (#798): an array of arrays read was told a let's   // [[T](N)](n), zeros, are no let's (#737)
         var m = who^.copy()
         m += " is "
         m += article_of(&pw)
@@ -4022,7 +4023,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
     let text = text_lit || yk == Y_CSTR
     var ok = true
     var lend = false
-    if wk == Y_PTR && yk == Y_PTR && !ptr_const(want) && ptr_const(y) && (k == N_ADDR || is_owner(types[y].elem)) {   // a let's borrow where a T^ that may change what it borrows goes, a += &x of an Array<i64^>, as kelvinc says it (#784), which kc built
+    if wk == Y_PTR && yk == Y_PTR && !ptr_const(want) && !(types[want].elem >= 0 && types[types[want].elem].kind == Y_FIXED && types[types[want].elem].konst == 1) && ptr_const(y) && (k == N_ADDR || is_owner(types[y].elem)) {   // a [const T](N)^ reads its elements alone, and borrows a let's (#798)   // a let's borrow where a T^ that may change what it borrows goes, a += &x of an Array<i64^>, as kelvinc says it (#784), which kc built
         var m = lead^.copy()
         let w:String = kelvin_type_text(want)
         m += " "
@@ -17650,6 +17651,7 @@ let gen_assign(n:int64) {
         who += tok_text(nodes[lhs].t)
         who += "'"
         if !takes_borrow(nodes[n].b, y, &who) { return }
+        if tok_is(t, ":=") && !fixed_ptr_ok(nodes[n].b, y, &who) { return }   // r := &v of a [T](N)^, as a declaration's (#798), which kc built
     }
     if nodes[lhs].kind == N_INDEX || nodes[lhs].kind == N_DEREF {   // a cstr's bytes never change, as kelvinc says it (#52, #612)
         let cy:int64 = type_of(nodes[lhs].a)

@@ -15298,3 +15298,28 @@ the older items' re-check recorded in TODO.md.
 Details are P802, confirmed by #797 itself.
 
 There are 1781 tests, and all pass with clang and with gcc 15.
+
+### 845. A pointer to an array is given an array of its elements and count
+
+**Claude** wrote #797, its battery run and pushed when clean, its CI
+all green, and asked what next of the eight older items.
+
+**User:** resolve kelvinc then kc (recommended)
+
+**Claude** gave each of the eight to both compilers again and asked
+of the two where they disagree in kind: a pointer to an array given
+an array of another element or count, which kelvinc builds and kc
+refuses; and a name that is no type, C's error of both.
+
+**User:** refuse, kelvinc follows kc (recommended); leave to C in
+both (recommended)
+
+**Claude** made kelvinc's #798: `let r:[i64](2)^ := &v` of a
+`v:[f64](2)` is `'r' is a [i64](2)^, and this is [f64](2)^`, an
+assignment's and an argument's too, and a let's array is no borrow
+of one that may change it; kc's own three found on the way are put
+right with it.
+
+Details are provisional P803.
+
+There are 1786 tests, and all pass with clang and with gcc 15.

@@ -65,6 +65,12 @@ struct bag { n: int64; xs: [int64](3) }
     i64](3), whose elements are const` (#733).
 - Suffixes still read left to right after the brackets: `[T](N)^` is a
   pointer to the array, `[T^](N)` an array of pointers.
+  - A `[T](N)^` is given an array of its elements and its count
+    (#798): `let r:[i64](2)^ := &v` of a `v:[f64](2)` is `'r' is a
+    [i64](2)^, and this is [f64](2)^`, a `[f64](3)^` too, where C only
+    warned.
+  - A let's array is borrowed by a `[const T](N)^`, not by one that
+    may change its elements.
 - `T[N]` and `T[]` are errors whose hint spells the type the new way.
 
 ### Initializers: `[...]`

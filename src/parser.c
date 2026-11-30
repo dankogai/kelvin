@@ -798,6 +798,7 @@ static Type *cstr_type(Pos pos);
 static bool is_cstr(Type *t);
 static Expr *drop_cstr(Expr *v, Type *target);
 static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos);
+static bool count_var(Expr *e);
 static void member_value(Expr *v, Type *want, const char *lead, Pos pos);
 static bool computed_decl; /* while a declaration's value is read, at computed_decl_pos (#779) */
 static Pos computed_decl_pos;
@@ -8374,6 +8375,29 @@ static void check_fn_value(Expr *v, Type *want, const char *lead, Pos pos) {
     error_at(v->pos, "this is %s, where %s goes", given, wanted);
 }
 
+/* whether vt, a value's pointer type, goes where want, a pointer to an
+   array, [T](N)^, goes, as kc's fixed_ptr_ok has it (#798): a pointer
+   to an array of the same elements, and of the same count where both
+   write a number; of no count, or of counts C computes, it is C's */
+static bool array_ptr_alike(Type *vt, Type *want) {
+    Type *pe = want->elem, *ae = vt->elem; /* not unqualified, which reads an array as its first element's address */
+    if (!ae || ae->kind != T_ARRAY || !ae->elem || !pe->elem)
+        return false;
+    bare_tags = true;
+    bool same = !strcmp(kelvin_type(unqualified(ae->elem)), kelvin_type(unqualified(pe->elem)));
+    bare_tags = false;
+    if (!same)
+        return false;
+    if (!ae->size || !pe->size)
+        return true;
+    unsigned long long ma, mb;
+    bool na, nb;
+    bool la = int_literal_value(ae->size, &ma, &na), lb = int_literal_value(pe->size, &mb, &nb);
+    if (la && lb)
+        return ma == mb && na == nb;
+    return la == lb; /* a count written against one C computes is none of it */
+}
+
 /* v where a value of want goes, in Kelvin's words: "<lead> an i64, and
    this is text" (#246, #248) */
 static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
@@ -8409,7 +8433,7 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
     bool num_want = (want->kind == T_BASE && number_kind(want)) || (want->kind == T_BASE && !strcmp(want->name, "bool"));
     bool text = v->kind == E_STRING || is_text_expr(v) || (vt && (is_cstr(vt) || is_text_type(vt))); /* q + 1 of a u8^ is text as q is (#795) */
     bool number = number_expr(v) || pdiff || (vt && vt->kind == T_BASE && (number_kind(vt) || !strcmp(vt->name, "bool")));
-    bool ok, fixed = false;
+    bool ok, fixed = false, let_array = false;
     if (!vt && !text && !number)
         return; /* what only C sees */
     if (num_want)
@@ -8420,6 +8444,11 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
         ok = text;
     else if (want->kind == T_PTR) {
         ok = !vt || vt->kind == T_PTR;
+        /* a parameter's rows of a count C computes, m:[[i64](n)] of a parameter n, are C's to check, as kc leaves them (#656) */
+        bool arg_computed = lead && strstr(lead, "' of '") && want->elem && want->elem->kind == T_ARRAY && want->elem->size &&
+                            (want->elem->size_local || count_var(want->elem->size)); /* size_local: the name is the callee's, unbound here */
+        if (ok && vt && want->elem && want->elem->kind == T_ARRAY && !arg_computed && !array_ptr_alike(vt, want))
+            ok = false; /* a pointer to an array of another element or count (#798), kc's sentence: C's warning before */
         unsigned long long mag;
         bool neg;
         if (!vt && number && !(int_literal_value(v, &mag, &neg) && !mag)) /* a number that is no 0 is no pointer (#760): C's error */
@@ -8428,6 +8457,11 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
         fixed = ok && vt && vt->elem && want->elem && vt->elem->is_const && !want->elem->is_const &&
                 (is_owner(unqualified(vt->elem)) || /* &x of a let of a number too, not a cstr's text */
                  (v->kind == E_PREFIX && !strcmp(v->op, "&") && let_target(v->a)));
+        /* &v of a let's array where a [T](N)^ that may change it goes (#798), as kc says it: its elements are the const */
+        let_array = vt && vt->kind == T_PTR && vt->elem && vt->elem->kind == T_ARRAY && want->elem &&
+                    !(want->elem->is_const || (want->elem->kind == T_ARRAY && want->elem->elem && want->elem->elem->is_const)) &&
+                    v->kind == E_PREFIX && !strcmp(v->op, "&") && let_target(v->a); /* before its elements and count are asked, as kc has it */
+        fixed = fixed || let_array;
         ok = ok && !fixed;
     }
     else {
@@ -8441,8 +8475,11 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
         char *got = vt ? kelvin_type(vt) : text ? "text" : "a number";
         bare_tags = false;
         bare_tags = true;
-        bool lend = want->kind == T_PTR && want->elem && vt && !strcmp(kelvin_type(unqualified(want->elem)), got);
+        bool lend = want->kind == T_PTR && want->elem && want->elem->kind != T_ARRAY && vt &&
+                    !strcmp(kelvin_type(unqualified(want->elem)), got); /* no &x for a [T](N)^, which is no borrow of its element (#798) */
         bare_tags = false;
+        if (let_array || (vt && vt->elem && vt->elem->kind == T_ARRAY && v->kind == E_PREFIX && !strcmp(v->op, "&") && let_target(v->a)))
+            got = strfmt("const %s", got); /* &v of a let's array: const [f64](2)^, as kc names it */
         if (fixed) /* (#273) */
             error_at(pos, "%s %s %s, which may change what it borrows, and this is %s, a let's: write const in the type "
                           "taken, or borrow a var",

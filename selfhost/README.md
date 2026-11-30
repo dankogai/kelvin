@@ -2276,6 +2276,21 @@ kc reads what it is written in, and little more.
     type`.
   - tests/error's cstr_cursor_where_function.k, cstr_cursor_element.k,
     cstr_cursor_untyped.k and cstr_joined_where_function.k have them.
+- **A pointer to an array, `[T](N)^`** (#798), kelvinc's since that
+  number in kc's sentence, `'r' is a [i64](2)^, and this is
+  [f64](2)^`; three of kc's own put right with it.
+  - gen_assign asks fixed_ptr_ok of `r := &v` too, as a declaration
+    and an argument are asked.
+  - fixed_ptr_ok tells a let's of a pointer alone: an array of arrays
+    read where a pointer to its row goes was told `a let's`, and is
+    named `[f64](2)^` by decayed_text where it is refused.
+  - takes_borrow, and typed_value_ok's sentence of a let's borrow,
+    take a let's array where a `[const T](N)^` goes, which reads its
+    elements alone.
+  - tests/error's array_pointer_other_element.k,
+    array_pointer_other_count.k, array_pointer_assigned_other.k and
+    array_pointer_let_borrow.k, and tests/run's
+    array_pointer_const_borrow.k have them.
 - **uchr is no more** (#528), as kelvinc's: kc's lexer says so at the
   word, `uchr`, `n.uchr` or `for c:uchr in s`, naming the `u32`, and
   `.utf32` or `.codepoint` of a number is an error that says it is one.

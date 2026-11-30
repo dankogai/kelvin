@@ -1033,3 +1033,5 @@ So far the changes from C are these, by topic.
   f64`, where it was C's error (#783)
 - `take(x + 1)` where a function goes is `this is a number, where
   (i64):i64 goes`, where it was C's error (#791)
+- `let r:[i64](2)^ := &v` of a `v:[f64](2)` is `'r' is a [i64](2)^,
+  and this is [f64](2)^`, where C only warned (#798)

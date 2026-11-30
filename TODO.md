@@ -39,12 +39,31 @@ known, not what is planned.
     KELVIN_VERSION and the VS Code package's; Design.md's status; the
     README's line of the release notes; and, on the user's word after
     it, the tag v0.4.1 and the release Kelvin 0.4.1.
-  - The next CHANGELOG entry is from #751 on: #751 to #797 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #798 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Faults in kelvinc
+
+- The user's order after #797, resolve kelvinc then kc, of the eight
+  older items that differ still, each pushed when clean, and the two
+  answers asked:
+  - a pointer to an array is given an array of its elements and
+    count, the user's answer, kelvinc follows kc: `let r:[i64](2)^ :=
+    &v` of a `v:[f64](2)` is `'r' is a [i64](2)^, and this is
+    [f64](2)^`, a count that differs, `&x` of a number and an
+    argument alike, where kelvinc built them, C warning; a let's
+    array is no borrow of a pointer that may change it, `[T](N)^`,
+    `f64^` and `any^` alike; a parameter's rows of a count C computes,
+    `m:[[i64](n)]`, are C's to check still. kc says it
+    of an assignment, `r := &v`, too, which it built; takes a let's
+    array where a `[const T](N)^` goes, and an array of arrays where
+    a pointer to its row goes, which it refused (#798).
+  - a name that is no type, `var p:Nope = 1` and `let j:JSON = 1`, is
+    left to C in both, the user's answer: neither compiler can tell a
+    type only C sees from a misspelling. No difference of theirs.
+  With it kelvinc's one of this order is done; the five left are kc's.
 
 - The user's order after #794, resolve kelvinc then kc, of the two
   found, each pushed when clean:
@@ -516,10 +535,10 @@ known, not what is planned.
     Array's and a Dictionary's.
   With it both are done; what was found on the way is listed below.
 
-- kc says each of the 1214 programs kelvinc refuses in kelvinc's words:
+- kc says each of the 1218 programs kelvinc refuses in kelvinc's words:
   the 990 of #652 to #656, and those of #659 to #678, #702, #705, #724,
   #725, #727, #733, #736, #740, #741, #742, #743, #744, #748, #749,
-  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791, #792, #794, #795 and #796 alike.
+  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791, #792, #794, #795, #796 and #798 alike.
 - kc places each of those errors at kelvinc's line and column, matched
   in batches as the user ordered after #680 (#681 to #689), and
   selfhost/errors.sh compares them (#690), but one, listed in
@@ -686,6 +705,18 @@ known, not what is planned.
     and a cstr's `s[1]` `const u8`: kc's too since #738.
   - A method a fixed array has not, `r[1].sum()`, is kelvinc's
     `[i64](3) has no member 'sum'`, and kc's too since #736.
+- Found while #798 was made, not changed:
+  - `var a:$[[i64](2)^] = $[&v]`, an Array of pointers to arrays, is
+    kelvinc's `an Array grows, and has no count in its type: ...`,
+    which reads the count as the Array's, and built by kc.
+  - `var o:[i64](2)^? = &v` of a `v:[f64](2)`, an Optional of a
+    pointer to an array, is kelvinc's `case 'some' of [i64](2)^? holds
+    a [i64](2)^, and this is [f64](2)^` since #798, and built by kc;
+    of a `v:[i64](2)` it is C's error of kelvinc's C, expected
+    identifier or '(', and built by kc.
+  - `var s:String = &x`, a borrow where a String, a number or a struct
+    goes, is kelvinc's `'s' is a String, and this is i64^` and C's
+    error of kc's C.
 - Found while #797, the review, was made, not changed: the older
   items listed below, of #724 to #749, given to both compilers again,
   14 statements.
@@ -714,10 +745,12 @@ known, not what is planned.
       literal cannot be of variable-length array type (#737's, which
       had C's error of both).
     - `let r:[i64](n)^ := &v` of a `v:[f64](n)`: built by kelvinc,
-      kc's `'r' is a [i64](n)^, and this is [f64](n)^` (#737's).
+      kc's `'r' is a [i64](n)^, and this is [f64](n)^` (#737's): kc's
+      in both since #798, the user's answer.
     - `var p:Nope^ := nowhere` and `let j:JSON = 1`, a name that is no
       type: C's errors of both, each in its own C's words and place
-      (#736's, #724's).
+      (#736's, #724's): left to C in both, the user's answer after
+      #797, and no difference to resolve.
 - Found while #794 was made, not changed:
   - Pointer arithmetic where another type goes: `var a:$[String] =
     $[p + 1]` of a `p:i64^` is built by kelvinc, which sees no type of
@@ -1167,8 +1200,9 @@ known, not what is planned.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P802, and a review's own
-  detail row is confirmed by that review (#675).
+- P803, the details of #798, until reviewed; the reviews confirmed
+  every row to P802, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Open design
 
