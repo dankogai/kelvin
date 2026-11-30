@@ -8406,10 +8406,19 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
     if (!want)
         return;
     dollar_retarget(v, want); /* $["a"] where a $[cstr] goes is of cstrs, in place (#616) */
+    bool want_ptr = want->kind == T_PTR; /* as written: unqualified reads an array as its first element's address */
     want = unqualified(want);
     Decl *rec;
     if (want->kind == T_BASE && type_class(want, &rec) == 'u')
         return; /* a C typedef, as size_t, is C's (#251) */
+    if (want_ptr && v->kind == E_COMPOUND && !v->a && v->type && v->type->kind == T_ARRAY && counts_var(v->type)) {
+        /* zeros of a count computed at run time where a pointer goes (#800), the user's answer: C has no such
+           compound literal, and kelvinc's built where a C compiler folded a let's count, an extension */
+        bare_tags = true;
+        char *zt = kelvin_type(v->type);
+        bare_tags = false;
+        error_at(v->pos, "%s of a count computed at run time is no value in C: declare the array, 'var a:%s', and give it", zt, zt);
+    }
     if (want->kind == T_FUNC) /* a function value of another type (#748) */
         check_fn_value(v, want, lead && (!strncmp(lead, "an element", 10) || !strncmp(lead, "an entry of", 11) || !strncmp(lead, "a value of", 10)) ? lead : NULL, pos);
     if (want->kind == T_FUNC || want->kind == T_TYPEOF)

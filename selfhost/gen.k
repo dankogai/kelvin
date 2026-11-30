@@ -3744,6 +3744,24 @@ let reject_cstr_math(n:int64) {
     }
 }
 
+// whether v is zeros of a count computed at run time, [i64](n), given
+// where a pointer goes: kelvinc's sentence then, the user's answer
+// (#800), where it was C's error, compound literal cannot be of
+// variable-length array type
+let zeros_computed_said(v:int64):bool {
+    if nodes[v].kind != N_LIST || nodes[v].flag != 1 { return false }
+    let zy:int64 = type_of(v)
+    if failed { return true }
+    if zy < 0 || types[zy].kind != Y_FIXED || !fixed_computed(zy) { return false }
+    var m:String = kelvin_type_text(zy)
+    m += " of a count computed at run time is no value in C: declare the array, 'var a:"
+    let w:String = kelvin_type_text(zy)
+    m += &w
+    m += "', and give it"
+    gen_error(v, m.cstr)
+    return true
+}
+
 // whether v is + or - of a cstr, which kelvinc refuses where it reads
 // it, before it checks the value against a type: its sentence then
 // (#796), where kc said the type's first, this is cstr, where (i64):i64
@@ -3987,6 +4005,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
     if failed { return false }
     if want < 0 { return true }
     let wk:ykind = types[want].kind
+    if (wk == Y_PTR || wk == Y_CSTR) && zeros_computed_said(v) { return false }   // (#800)
     if wk == Y_C || wk == Y_FN || wk == Y_TYPEOF || wk == Y_VOID || wk == Y_PARAM { return true }
     let k:nkind = nodes[v].kind
     let number_lit = k == N_NUM || k == N_CHAR || (k == N_UNARY && tok_is(nodes[v].t, "-") && nodes[nodes[v].a].kind == N_NUM) || (k == N_BOOL && wk == Y_PTR)   // true where a pointer goes is a number to kelvinc (#760)
@@ -16740,6 +16759,7 @@ let gen_var_of(n:int64) {
         gen_fixed_var(n)
         return
     }
+    if nodes[n].ty >= 0 && nodes[n].a >= 0 && some_type(nodes[n].ty) >= 0 && (types[some_type(nodes[n].ty)].kind == Y_PTR || types[some_type(nodes[n].ty)].kind == Y_CSTR) && zeros_computed_said(nodes[n].a) { return }   // var o:i64^? = [i64](n) (#800)
     if nodes[n].ty >= 0 && is_variant(nodes[n].ty) && nodes[n].t + 2 < eof_pos && tok_is(nodes[n].t + 1, ":") {   // var r:Result<(), i64>: a Result of a function type has no spelling yet, as kelvinc says it of the type (#799), which kc built
         var cm:int64 = nodes[tagged_of(nodes[n].ty)].a
         while cm >= 0 {
@@ -17504,6 +17524,11 @@ let gen_assign(n:int64) {
     if nodes[n].b >= 0 && bare_init(nodes[n].b) && braces_refused(nodes[n].a) {   // x = {...}: braces are an initializer's, a case's value's, x.c = {a, b}, and an entry's, d[k] = {a, b}, as kelvinc says it (#725); of a member, an element and p^ too (#736)
         tok_error(nodes[nodes[n].b].t, "a list is not a value here: write a compound literal, as in '(point){1, 2}' or '([i32])[1, 2, 3]'; an anonymous function here writes its parameters, as in '{ (a:i64):i64 in a + 1 }'")
         return
+    }
+    if nodes[n].b >= 0 && tok_is(nodes[n].t, "=") && nodes[nodes[n].b].kind == N_LIST && nodes[nodes[n].b].flag == 1 {   // o = [i64](n) of an i64^?: zeros of a count computed at run time (#800)
+        let ty0:int64 = type_of(nodes[n].a)
+        if failed { return }
+        if ty0 >= 0 && some_type(ty0) >= 0 && (types[some_type(ty0)].kind == Y_PTR || types[some_type(ty0)].kind == Y_CSTR) && zeros_computed_said(nodes[n].b) { return }
     }
     if nodes[n].b >= 0 && (tok_is(nodes[n].t, "=") || tok_is(nodes[n].t, ":=")) && temp_borrowed(nodes[n].b) { return }   // (#612)
     let borrowed:int64 = nodes[n].b >= 0 && nodes[nodes[n].b].kind == N_ADDR ? nodes[nodes[n].b].a : 0 - 1
@@ -22169,6 +22194,7 @@ let value_mismatch_text(v:int64, vy:int64):String {
     let vk:ykind = types[vy].kind
     let number = k == N_NUM || k == N_CHAR || k == N_BOOL || (k == N_UNARY && tok_is(nodes[v].t, "-") && nodes[nodes[v].a].kind == N_NUM)
     if cstr_math_said(v) { return $"" }                 // s + 1 of a cstr: its own sentence, said, as kelvinc says it first (#796)
+    if (vk == Y_PTR || vk == Y_CSTR || (wrap_type(vy) >= 0 && (types[wrap_type(vy)].kind == Y_PTR || types[wrap_type(vy)].kind == Y_CSTR))) && zeros_computed_said(v) { return $"" }   // (#800)
     if is_case_word(v) { return $"" }                   // none, ok(v), err(e): gen_value reads them by the type (#343)
     if k == N_NULL && (vk == Y_PTR || vk == Y_CSTR || vk == Y_FN) { return $"" }   // nowhere where a pointer goes, an i64^?'s some too (#729)
     if k == N_NULL && tok_is(nodes[v].t, "nowhere") && wrap_type(vy) < 0 { return $"any^" }   // nowhere where no pointer goes, as kelvinc names it (#764)

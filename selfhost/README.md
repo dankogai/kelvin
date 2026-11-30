@@ -2305,6 +2305,18 @@ kc reads what it is written in, and little more.
   - tests/error's result_of_function_type.k, typeof_as_expression.k,
     inner_function_argument.k, borrow_where_string.k and
     borrow_where_cstr_argument.k have them.
+- **Zeros of a count computed at run time where a pointer goes**
+  (#800), kelvinc's since that number, the user's answer: `[i64](n)
+  of a count computed at run time is no value in C: declare the
+  array, 'var a:[i64](n)', and give it`.
+  - zeros_computed_said says it of an N_LIST of zeros whose type
+    fixed_computed tells, a let's count too.
+  - typed_value_ok and value_mismatch_text ask it where a pointer or a
+    cstr goes, gen_var_of where a pointer's Optional is declared, and
+    gen_assign where one is assigned.
+  - tests/error's zeros_computed_where_pointer.k,
+    zeros_let_count_where_pointer.k and zeros_computed_where_cstr.k
+    have them.
 - **uchr is no more** (#528), as kelvinc's: kc's lexer says so at the
   word, `uchr`, `n.uchr` or `for c:uchr in s`, naming the `u32`, and
   `.utf32` or `.codepoint` of a number is an error that says it is one.

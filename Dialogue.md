@@ -15339,3 +15339,23 @@ programs kelvinc builds.
 Details are provisional P804.
 
 There are 1791 tests, and all pass with clang and with gcc 15.
+
+### 847. Zeros of a count computed at run time where a pointer goes
+
+**Claude** wrote #799, its battery run and pushed when clean, its CI
+all green, and asked of the two left of the eight: zeros of a count
+C computes where a pointer goes, which kelvinc built only where a C
+compiler folded a let's count; and braces as a function of no
+parameters, which kc's parser reads in a declaration alone.
+
+**User:** refuse in both, with a sentence (recommended); apply the
+declaration form (recommended)
+
+**Claude** made #800: `var q:i64^ := [i64](n)` is `[i64](n) of a
+count computed at run time is no value in C: declare the array,
+'var a:[i64](n)', and give it` in both, where it was C's error, or
+kelvinc's build by an extension.
+
+Details are provisional P805.
+
+There are 1794 tests, and all pass with clang and with gcc 15.

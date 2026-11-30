@@ -1035,3 +1035,6 @@ So far the changes from C are these, by topic.
   (i64):i64 goes`, where it was C's error (#791)
 - `let r:[i64](2)^ := &v` of a `v:[f64](2)` is `'r' is a [i64](2)^,
   and this is [f64](2)^`, where C only warned (#798)
+- `var q:i64^ := [i64](n)`, zeros of a count computed at run time
+  where a pointer goes, is `[i64](n) of a count computed at run time
+  is no value in C`, where it was C's error (#800)

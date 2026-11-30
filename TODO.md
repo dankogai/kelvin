@@ -39,12 +39,26 @@ known, not what is planned.
     KELVIN_VERSION and the VS Code package's; Design.md's status; the
     README's line of the release notes; and, on the user's word after
     it, the tag v0.4.1 and the release Kelvin 0.4.1.
-  - The next CHANGELOG entry is from #751 on: #751 to #799 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #800 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Faults in kelvinc
+
+- The user's answer after #799, of the two left of the eight: zeros
+  of a count C computes where a pointer goes are refused in both, with
+  a sentence, pushed when clean:
+  - `var q:i64^ := [i64](n)` is `[i64](n) of a count computed at run
+    time is no value in C: declare the array, 'var a:[i64](n)', and
+    give it`, at the value, a let's count and a global let's too
+    (#779), a cstr's, an any^'s, an Optional's case, an assignment's
+    and an argument's alike. kelvinc wrote `(int64_t [n]){0}`, which
+    built where a C compiler folded a let's const, an extension, and
+    was C's error of a var's count, as kc's was of both. Zeros of a
+    count written, `[i64](3)`, of an enumerator's too, go where a
+    pointer goes as they did; and an array declared with them, `var
+    a:[i64](n) = [i64](n)`, is as it was (#800).
 
 - The user's order after #797, resolve kelvinc then kc, of the eight
   older items that differ still, each pushed when clean, and the two
@@ -317,8 +331,8 @@ known, not what is planned.
     where it was C's error; `tx(&s)` of a String where a cstr goes was
     built (#798 found).
   - left of the eight: an anonymous function of no parameter where
-    `()` goes, and zeros of a count C computes where a pointer goes,
-    both built by kelvinc.
+    `()` goes, built by kelvinc; zeros of a count C computes where a
+    pointer goes are refused by both since #800, the user's answer.
 
 - The user's order after #794, kc's of the two found, after kelvinc's
   one (#795), pushed when clean (#796):
@@ -554,10 +568,10 @@ known, not what is planned.
     Array's and a Dictionary's.
   With it both are done; what was found on the way is listed below.
 
-- kc says each of the 1223 programs kelvinc refuses in kelvinc's words:
+- kc says each of the 1226 programs kelvinc refuses in kelvinc's words:
   the 990 of #652 to #656, and those of #659 to #678, #702, #705, #724,
   #725, #727, #733, #736, #740, #741, #742, #743, #744, #748, #749,
-  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791, #792, #794, #795, #796, #798 and #799 alike.
+  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791, #792, #794, #795, #796, #798, #799 and #800 alike.
 - kc places each of those errors at kelvinc's line and column, matched
   in batches as the user ordered after #680 (#681 to #689), and
   selfhost/errors.sh compares them (#690), but one, listed in
@@ -724,6 +738,15 @@ known, not what is planned.
     and a cstr's `s[1]` `const u8`: kc's too since #738.
   - A method a fixed array has not, `r[1].sum()`, is kelvinc's
     `[i64](3) has no member 'sum'`, and kc's too since #736.
+- Found while #800 was made, not changed:
+  - `var a:$[i64^] = $[[i64](n)]` and `${"k": [i64](n)}`, zeros inside
+    an Array's or a Dictionary's literal, are kelvinc's `'[...]' here
+    makes an Array, and an element of Array<i64^> is i64^` and `'i64'
+    is a type; convert a value with i64(v) or v as i64`, which read
+    the `[` as a list's, and kc's sentence of #800.
+  - `var g:[[i64](n)](2) = [[i64](n)](2)`, rows of a count C computes
+    declared with zeros, is C's error of kelvinc's C, variable-sized
+    object may not be initialized, and built by kc.
 - Found while #798 was made, not changed:
   - `var a:$[[i64](2)^] = $[&v]`, an Array of pointers to arrays, is
     kelvinc's `an Array grows, and has no count in its type: ...`,
@@ -764,7 +787,9 @@ known, not what is planned.
     - `var q:i64^ := [i64](n)`, zeros of a count C computes where a
       pointer goes: built by kelvinc, C's error of kc's C, compound
       literal cannot be of variable-length array type (#737's, which
-      had C's error of both).
+      had C's error of both): kelvinc built it of a let's count alone,
+      a C compiler folding it; refused by both since #800, the user's
+      answer.
     - `let r:[i64](n)^ := &v` of a `v:[f64](n)`: built by kelvinc,
       kc's `'r' is a [i64](n)^, and this is [f64](n)^` (#737's): kc's
       in both since #798, the user's answer.
@@ -1221,7 +1246,7 @@ known, not what is planned.
 
 ## Provisional rows
 
-- P803 and P804, the details of #798 and #799, until reviewed; the
+- P803 to P805, the details of #798 to #800, until reviewed; the
   reviews confirmed every row to P802, and a review's own detail row is
   confirmed by that review (#675).
 

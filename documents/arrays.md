@@ -146,6 +146,11 @@ a `const` array after declaring it.
 - A count is an integer (#783): `var v:[i64](3.0)` is `an array's count
   is an integer, and this is f64`, text's and a struct's alike, where
   it was C's error.
+- Zeros of a count computed at run time, `[i64](n)`, are an array's
+  own, `var a:[i64](n)`: where a pointer goes they are `[i64](n) of a
+  count computed at run time is no value in C: declare the array,
+  'var a:[i64](n)', and give it` (#800). Zeros of a count written,
+  `[i64](3)`, go where a pointer goes.
 
 ### `.count` and `.size`
 
