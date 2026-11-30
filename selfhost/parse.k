@@ -3937,6 +3937,10 @@ let parse_var(is_let:int64):int64 {
     if at_word("=") || at_word(":=") {          // := of a reference, as a cstr
         if at_word(":=") { nodes[n].c = 1 }
         decl_ops[n] = advance()                  // its = or :=, where kelvinc says an error of it (#683)
+        if at_word("{") && nodes[n].ty >= 0 && types[nodes[n].ty].kind == Y_FN && types[nodes[n].ty].name < 0 && !anon_ahead() {   // let t:() := { println("t") }: braces where a function of no parameter goes are one, its body, as kelvinc reads them by the type (#800), where kc read a list
+            set_a(n, parse_anon())
+            return n
+        }
         if at_word("{") && nodes[n].ty >= 0 && types[nodes[n].ty].kind == Y_STRUCT { literal_brace = true }   // a struct's braces are its values, {$[1]} of one Array too, no anonymous function, as kelvinc, which knows the type, reads them (#764)
         set_a(n, parse_expr())
     }

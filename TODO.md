@@ -39,7 +39,7 @@ known, not what is planned.
     KELVIN_VERSION and the VS Code package's; Design.md's status; the
     README's line of the release notes; and, on the user's word after
     it, the tag v0.4.1 and the release Kelvin 0.4.1.
-  - The next CHANGELOG entry is from #751 on: #751 to #800 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #801 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
@@ -314,6 +314,19 @@ known, not what is planned.
   #663), and so is a constant shift past its width (#665).
 
 ## kc
+
+- The user's answer after #799, of the two left of the eight: braces
+  as a function of no parameters, the declaration form, pushed when
+  clean (#801):
+  - `let t:() := { println("t") }`, braces where a function of no
+    parameter is declared, `()` or `():T`, are its body, as kelvinc
+    reads them by the type, where kc read a list, `this is no
+    function, where () goes`;
+  - left, not cheap, kc's parser not knowing the type wanted: the same
+    braces as an argument, `run({ println("r") })`, in an assignment,
+    `t := { ... }`, and as a struct's member, each built by kelvinc
+    and refused by kc.
+  With it the eight older items are done, but these three places.
 
 - The user's order after #797, kc's of the eight older items, after
   kelvinc's one (#798), pushed when clean, the first of them (#799):
@@ -738,6 +751,17 @@ known, not what is planned.
     and a cstr's `s[1]` `const u8`: kc's too since #738.
   - A method a fixed array has not, `r[1].sum()`, is kelvinc's
     `[i64](3) has no member 'sum'`, and kc's too since #736.
+- Found while #801 was made, not changed:
+  - Braces as a function of no parameters where no declaration writes
+    the type: an argument, `run({ println("r") })` of a `f:()`, an
+    assignment, `t := { println("t") }`, and a struct's member, `{{
+    println("m") }}`, are built by kelvinc, which reads them by the
+    type wanted, and kc's `this is no function, where () goes` or `a
+    list is not a value here`. kc's parser does not know the type
+    there.
+  - `let t:():pt := { {1, 2} }`, braces in such a body, is `this value
+    would be dropped: ...` in both, kelvinc's at the body's `{` and
+    kc's at the inner one.
 - Found while #800 was made, not changed:
   - `var a:$[i64^] = $[[i64](n)]` and `${"k": [i64](n)}`, zeros inside
     an Array's or a Dictionary's literal, are kelvinc's `'[...]' here
@@ -780,7 +804,7 @@ known, not what is planned.
       is a number`, C's error of kc's C (#741's): kelvinc's in both
       since #799.
     - `let t:() := { println("t") }`: built by kelvinc, kc's `this is
-      no function, where () goes` (#740's).
+      no function, where () goes` (#740's): built by both since #801.
     - `var z = typeof(k)`: kelvinc's `expected an expression, found
       'typeof'`, kc's `'z' needs a type` (#738's, which had C's error
       of kc's C): kelvinc's in both since #799.
@@ -1246,7 +1270,7 @@ known, not what is planned.
 
 ## Provisional rows
 
-- P803 to P805, the details of #798 to #800, until reviewed; the
+- P803 to P806, the details of #798 to #801, until reviewed; the
   reviews confirmed every row to P802, and a review's own detail row is
   confirmed by that review (#675).
 

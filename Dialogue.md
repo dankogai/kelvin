@@ -15359,3 +15359,17 @@ kelvinc's build by an extension.
 Details are provisional P805.
 
 There are 1794 tests, and all pass with clang and with gcc 15.
+
+### 848. Braces where a function of no parameter is declared
+
+**Claude** wrote #800, its battery run and pushed when clean.
+
+**Claude** made kc's #801, the declaration form the user chose:
+`let t:() := { println("t") }` is a function of no parameter, its
+braces the body, as kelvinc reads them, where kc read a list. As an
+argument, in an assignment and as a member kc's parser does not
+know the type wanted, and those stay listed.
+
+Details are provisional P806.
+
+There are 1795 tests, and all pass with clang and with gcc 15.

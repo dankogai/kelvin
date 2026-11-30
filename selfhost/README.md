@@ -2317,6 +2317,15 @@ kc reads what it is written in, and little more.
   - tests/error's zeros_computed_where_pointer.k,
     zeros_let_count_where_pointer.k and zeros_computed_where_cstr.k
     have them.
+- **Braces where a function of no parameter is declared** (#801), as
+  kelvinc reads them by the type: parse.k's declaration, where the
+  type written is a function's with no parameter and a `{` that
+  anon_ahead does not tell follows its `=` or `:=`, reads the braces
+  by parse_anon, a body.
+  - As an argument, in an assignment and as a member the parser does
+    not know the type wanted, and kc reads a list still, listed in
+    TODO.md.
+  - tests/run's fn_no_parameter_braces.k has it.
 - **uchr is no more** (#528), as kelvinc's: kc's lexer says so at the
   word, `uchr`, `n.uchr` or `for c:uchr in s`, naming the `u32`, and
   `.utf32` or `.codepoint` of a number is an error that says it is one.
