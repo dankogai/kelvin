@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #805.
+What is left, checked against the code after #808.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -9,29 +9,7 @@ What is left, checked against the code after #805.
 
 ## Open
 
-- kc, where it differs from kelvinc still:
-  - Braces where a function goes and no declaration writes its type:
-    an argument, `run({ println("r") })`, an assignment, `t := {
-    println("t") }`, a struct's member, an element and an entry are
-    built by kelvinc, which reads them by the type wanted, a body of
-    statements too, `run({ n += 1; println(n) })`, and of any
-    parameters, `take({ 5 })` of a `(i64):i64`; kc says `this is no
-    function, where () goes`, `a list is not a value here` or `expected
-    an expression, found ';'`. kc's parser does not know the type
-    there (#801 found).
-  - `let t:():pt := { {1, 2} }`, braces in such a body, is `this value
-    would be dropped: ...` in both, at the `1` by kelvinc and at the
-    `2` by kc (#801 found).
-  - `var a = $[{ $0 + 1 }]` is kelvinc's `'$0' is a parameter of an
-    anonymous function, and this is not in one`, at the `$0`, and kc's
-    `the elements have no type kc sees here`, at the `[` (#769 found).
-  - `memcpy(buf, {'a', 'b', 'c'}, 3)`, a list given to a C function,
-    is `a list is not a value here` in both, at the list's last comma
-    by kelvinc and at its first by kc: the one place
-    selfhost/errors.txt lists, anon_list_c_arg (#690).
-  - `println({ 5 })`, braces given to println, is kelvinc's `a list is
-    not a value here: ... this would do nothing` and C's warning of
-    kc's C, which builds it (found while this list was checked, #806).
+- kc: no difference from kelvinc is listed.
 - kelvinc: no fault is listed.
 
 ## Not ordered
@@ -78,14 +56,14 @@ Looked at and decided, or the same in both compilers: no item to do.
   - A change of what a program means, or of what it must write, is
     0.5.0.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #807 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #808 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P811 and P812, the details of #806 and #807, until reviewed; the
+- P811 to P813, the details of #806 to #808, until reviewed; the
   reviews confirmed every row to P810, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -93,10 +71,10 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 545 programs of tests/run and examples, and
+- kc builds each of the 546 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1231 programs of tests/error in kelvinc's words
-  and at kelvinc's line and column, but the one place under Open.
+- kc says each of the 1243 programs of tests/error in kelvinc's words
+  and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
 
@@ -163,6 +141,18 @@ The numbers:
     pointer goes, braces where a function of no parameter is declared;
   - #803 and #804: a pointer to an array in a container, zeros of
     rows, `$[[i64](2)^]`.
+- The real todos, the user's order after #805:
+  - braces where a function goes, read by kc as its body, as kelvinc
+    reads them by the type wanted: an argument, an assignment, a
+    member, an element, an entry and a `return`, of statements and of
+    any parameters (#808);
+  - with them, kelvinc's place or words in kc: `{1, 2}` at a body's
+    end, `$[{ $0 + 1 }]`, a list given to a C function,
+    anon_list_c_arg the last place listed, and braces given to
+    println (#808);
+  - found with them: braces as an arm of a choice, a list in both;
+    braces given to an overloaded function; and a parameter that no
+    `,` or `)` follows (#808).
 - The reviews of the detail rows, P662 to P810: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802 and

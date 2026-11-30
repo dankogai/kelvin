@@ -381,6 +381,10 @@ qsort(names, 4, sizeof(cstr)) { (a:const any^, b:const any^):int32 in
   - Elsewhere, such as for C's `qsort`, whose types kelvinc cannot see,
     it writes them: `{ (a:T, b:U):R in ... }`.
   - Without either, it has none, as for `atexit() { println("bye") }`.
+  - It need not name one: braces where kelvinc sees a function's type
+    are its body, statements too, `run({ println("r") })` of an `f:()`
+    and `t := { n += 1; println(n) }`; `take({ 5 })` of a `(i64):i64`
+    gives 5 whatever it is given.
   - A body of one expression that gives an owner,
     `{ (n:i64):String in $`#${n}` }`, returns it (#81).
   - `$[k]` takes a decimal number, and `$` works only in an anonymous

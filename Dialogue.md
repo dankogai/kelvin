@@ -15482,3 +15482,24 @@ written after it.
 Details are provisional P812.
 
 There are 1803 tests, and all pass with clang and with gcc 15.
+
+### 855. Braces where a function goes, kc's
+
+**Claude** wrote #807, its battery run and pushed when clean, its
+CI all green, kelvinc's fault done.
+
+**Claude** made kc's #808, the rest of the real todos: braces
+where a function goes are its body in kc too, an argument's, an
+assignment's, a member's, an element's, an entry's and a
+return's, of statements and of any parameters. kc's parser tells
+braces of statements by what they hold, and gen makes the
+function of a list where a function type goes. The two places and
+the sentence TODO.md listed are kelvinc's in kc, and the one place
+selfhost/errors.txt listed is gone. Three more it found on the way
+are kelvinc's in kc too: braces as an arm of a choice, braces
+given to an overloaded function, and a parameter that no comma
+follows. kelvinc is as it was.
+
+Details are provisional P813.
+
+There are 1816 tests, and all pass with clang and with gcc 15.

@@ -4282,11 +4282,16 @@ let gen_args_to(first:int64, d:int64) {
                 gen_error(a, m.cstr)
                 return
             }
-            if bare_init(a) {                            // {'a', 'b'} to C's function, as kelvinc says it (#32, #612)
-                tok_error(list_fail_tok(a), "a list is not a value here: write a compound literal, as in '(i32[3]){1, 2, 3}'; as a function with no parameters and no result, this would do nothing")
+            if bare_init(a) && !brace_does(a) {          // {'a', 'b'} to C's function, as kelvinc says it (#32, #612), at its expression (#808)
+                do_nothing_error(a)
                 return
             }
-            gen_expr(a)
+            if bare_init(a) {                            // atexit({ bye() }), {} too: a function of no parameters and no result, as kelvinc reads them (#808)
+                var none:$[int64] = $[]
+                gen_fn_value(brace_fn(a), fn_type_of(&none, 0 - 1))
+            } else {
+                gen_expr(a)
+            }
         }
         a = nodes[a].next
     }
@@ -5310,6 +5315,7 @@ let arg_fit(a:int64, t:int64, wraps:bool):int64 {
         return case_named(d, w).is(some) ? 1 : 0
     }
     if k == N_ANON && nodes[a].flag != 0 { return tk == Y_FN ? 1 : 0 }   // { ... $0 ... }, of the function type it is given to (#515)
+    if bare_init(a) && tk == Y_FN && types[t].name < 0 && types[t].elem < 0 { return 1 }   // over({ println("o") }): braces, a function of no parameters and no result (#808)
     if k == N_ID && var_type(nodes[a].t) < 0 && overloads_of(nodes[a].t) >= 2 {   // an overloaded function: the one of that type, as kelvinc's fit (#694)
         return tk == Y_FN && fn_of_type(nodes[a].t, t) >= 0 ? 2 : 0
     }
@@ -5576,7 +5582,7 @@ let call_target(n:int64):int64 {
     var a:int64 = nodes[n].b
     var k = 0
     while a >= 0 && !failed {                            // { $0 * 2 } where the overloads differ in its parameter (#41, #611)
-        if nodes[a].kind == N_ANON && nodes[a].flag == 1 && !overloads_agree(&name, k) {
+        if nodes[a].kind == N_ANON && nodes[a].flag == 1 && !brace_bodies.has(a) && !overloads_agree(&name, k) {
             var t:int64 = nodes[a].t + 1
             while t < eof_pos && !(toks[t].kind == T_ID && codes[toks[t].at] == '$') { t += 1 }
             var m = $"kelvinc cannot see this anonymous function's parameters, so '"
@@ -9827,6 +9833,16 @@ let gen_call(n:int64) {
     if tok_is(nodes[f].t, "println") || tok_is(nodes[f].t, "print") {
         var each:int64 = args
         while each >= 0 {                          // a lazy Sequence has no text, as kelvinc's (#324)
+            if bare_init(each) && nodes[each].b >= 0 && !brace_does(each) {   // println({ 5 }), as kelvinc says it (#808), where it was C's warning
+                do_nothing_error(each)
+                return
+            }
+            if bare_init(each) {                         // println({}): a function
+                var m = tok_text(nodes[f].t)
+                m += " cannot show a function: a function has no text"
+                gen_error(each, m.cstr)
+                return
+            }
             let ey:int64 = type_of(each)
             if ey >= 0 && types[ey].kind == Y_FN {        // as kelvinc's (#428)
                 var m = tok_text(nodes[f].t)
@@ -12602,6 +12618,20 @@ let one_type(n:int64):bool {
             return false
         }
         e = nodes[e].next
+    }
+    if y < 0 && !failed {                                // $[{ $0 + 1 }]: its $0, as kelvinc says it (#808)
+        var a = nodes[n].b
+        while a >= 0 {
+            if nodes[a].kind == N_ANON && nodes[a].flag != 0 {
+                anon_type(a)
+                return false
+            }
+            a = nodes[a].next
+        }
+        if bare_init(nodes[n].b) {                       // $[{ 5 }]: braces, of no type, as kelvinc says it
+            array_open_error(n, "the elements have no one type kelvinc sees here: write Array<T>([...])")
+            return false
+        }
     }
     if y < 0 { gen_error(n, "the elements have no type kc sees here: write the Array's type, as name:$[T]") }
     return y >= 0
@@ -17568,7 +17598,7 @@ let gen_assign(n:int64) {
     if tok_is(nodes[n].t, ":=") && nodes[nodes[n].a].kind == N_ID && nodes[n].b >= 0 && (nodes[nodes[n].b].kind == N_EMPTY || (nodes[nodes[n].b].kind == N_ARRAY && nodes[nodes[n].b].b < 0)) && var_type(nodes[nodes[n].a].t) >= 0 {   // a := $[]: := of a value first, as kelvinc says it, before the empty Array is asked its type (#764)
         if !assigns_as(n, nodes[nodes[n].a].t, var_type(nodes[nodes[n].a].t), true) { return }
     }
-    if nodes[n].b >= 0 && bare_init(nodes[n].b) && braces_refused(nodes[n].a) {   // x = {...}: braces are an initializer's, a case's value's, x.c = {a, b}, and an entry's, d[k] = {a, b}, as kelvinc says it (#725); of a member, an element and p^ too (#736)
+    if nodes[n].b >= 0 && bare_init(nodes[n].b) && braces_refused(nodes[n].a) && !fn_place(n) {   // t := { println("t") } of a function's variable is its body (#808); x = {...}: braces are an initializer's, a case's value's, x.c = {a, b}, and an entry's, d[k] = {a, b}, as kelvinc says it (#725); of a member, an element and p^ too (#736)
         tok_error(nodes[nodes[n].b].t, "a list is not a value here: write a compound literal, as in '(point){1, 2}' or '([i32])[1, 2, 3]'; an anonymous function here writes its parameters, as in '{ (a:i64):i64 in a + 1 }'")
         return
     }
@@ -18158,6 +18188,12 @@ let gen_return(n:int64) {
         m += &w
         m += "' itself, which moves it out"
         gen_error(a, m.cstr)
+        return
+    }
+    if bare_init(a) && nodes[current].ty >= 0 && types[nodes[current].ty].kind == Y_FN {   // return { 9 } of a function whose result is a function: its body (#808)
+        put("return ")
+        gen_fn_value(a, nodes[current].ty)
+        put(";\n")
         return
     }
     if bare_init(a) && !(types[nodes[current].ty].kind == Y_STRUCT && !enum_int(nodes[current].ty)) {   // return {1} of a number, as kelvinc says it (#77, #611)
@@ -18885,6 +18921,7 @@ let anon_type(n:int64):int64 {
         return 0 - 1
     }
     if nodes[n].flag != 0 && anon_arg_refused(n) { return 0 - 1 }   // an argument of a call, as kelvinc says it
+    if nodes[n].flag != 0 && brace_body_said(n) { return 0 - 1 }   // { return 7 } where no function goes (#808)
     if nodes[n].flag != 0 {
         tok_error(first_dollar(n), "'$0' is a parameter of an anonymous function, and this is not in one; there, '{' starts an initializer list, so an anonymous function writes its parameters, as in '{ (a:i64):i64 in a + 1 }'")
         return 0 - 1
@@ -18943,11 +18980,148 @@ let fn_owner_refused(y:int64, n:int64):bool {
 }
 
 var anon_made:Dictionary<int64, int64>    // the function kc made of each anonymous function as a value (#428)
+var init_anons:Dictionary<int64, int64>   // the anonymous function made of a { ... } read as a list, where a function goes (#808)
+
+// whether each side of C's comma e does something, a call's or a
+// method's, as kelvinc asks of a body that is one expression (#808)
+let comma_effect(e:int64):bool {
+    let k:nkind = nodes[e].kind
+    if k == N_COMMA { return comma_effect(nodes[e].a) && comma_effect(nodes[e].b) }
+    return k == N_CALL || k == N_METHOD || k == N_CHAIN || k == N_TRY || k == N_AWAIT || k == N_ASYNC || k == N_COND
+}
+
+// braces of statements, read as a function's body (#808), where no
+// function goes: kelvinc, which reads a list there, says its error at
+// the token that is no list's; said, and true
+let brace_body_said(n:int64):bool {
+    if !brace_bodies.has(n) { return false }
+    let t:int64 = brace_bodies.get(n, 0 - 1)
+    if tok_is(t, ";") {
+        tok_error(t, "expected '}', found ';'")
+    } else if stmt_word(t) {
+        var m = $"expected an expression, found '"
+        m += tok_text(t)
+        m += "'"
+        tok_error(t, m.cstr)
+    } else {
+        tok_error(t, "assignment is a statement in Kelvin, not a value: assign on a line of its own")
+    }
+    return true
+}
+
+// whether the assignment n gives its braces to a function: t := { ... }
+// of a function's variable, xs += { ... } of an Array of functions
+let fn_place(n:int64):bool {
+    let y:int64 = type_of(nodes[n].a)
+    if failed || y < 0 { return false }
+    if types[y].kind == Y_FN { return true }
+    return types[y].kind == Y_ARRAY && tok_is(nodes[n].t, "+=") && types[y].elem >= 0 && types[types[y].elem].kind == Y_FN
+}
+
+// whether the braces a, read as a function's body, do something: no
+// statement, several, or one that calls, as kelvinc asks of a function
+// with no result (#32)
+let brace_does(a:int64):bool {
+    let first:int64 = nodes[nodes[brace_fn(a)].b].a
+    if first < 0 || nodes[first].next >= 0 { return true }
+    return comma_effect(nodes[first].a)
+}
+
+// {1, 2} where no function type is seen, C's parameter and println's:
+// a function of no parameters and no result that would do nothing, as
+// kelvinc says it at its one expression, a list's its last comma (#808)
+let do_nothing_error(a:int64) {
+    var e:int64 = nodes[a].b
+    var comma:int64 = 0 - 1
+    while e >= 0 && nodes[e].next >= 0 {
+        comma = comma_after.get(e, comma)
+        e = nodes[e].next
+    }
+    if comma >= 0 {
+        tok_error(comma, "a list is not a value here: write a compound literal, as in '(i32[3]){1, 2, 3}'; as a function with no parameters and no result, this would do nothing")
+    } else if e >= 0 {
+        gen_error(e, "a list is not a value here: write a compound literal, as in '(i32[3]){1, 2, 3}'; as a function with no parameters and no result, this would do nothing")
+    } else {
+        tok_error(nodes[a].t, "a list is not a value here: write a compound literal, as in '(i32[3]){1, 2, 3}'; as a function with no parameters and no result, this would do nothing")
+    }
+}
+
+// the first token of the statements a comma joins that end at the one
+// from t: a, b at a body's end is one expression to kelvinc, said at a
+let comma_run_start(t:int64):int64 {
+    var i:int64 = t
+    while i > 1 && tok_is(i - 1, ",") {
+        var j:int64 = i - 2
+        var depth:int64 = 0
+        while j > 0 {
+            if tok_is(j, ")") || tok_is(j, "]") || tok_is(j, "}") { depth += 1 }
+            if tok_is(j, "(") || tok_is(j, "[") || tok_is(j, "{") || tok_is(j, "$[") || tok_is(j, "${") {
+                if depth == 0 { break }
+                depth -= 1
+            }
+            if depth == 0 && (toks[j].kind == T_NL || tok_is(j, ";") || tok_is(j, ",")) { break }
+            j -= 1
+        }
+        i = j + 1
+    }
+    return i
+}
+
+// the anonymous function of the braces n, read as a list, where a
+// function type goes (#808): its elements the body's statements, and
+// those a comma parts one expression, C's comma, its value the last's,
+// as kelvinc, which knows the type wanted, reads them. The elements stay
+// the list's too
+let brace_fn(n:int64):int64 {
+    var an:int64 = init_anons.get(n, 0 - 1)
+    if an >= 0 { return an }
+    an = make_node(N_ANON, nodes[n].t)
+    nodes[an].flag = 1
+    let b:int64 = make_node(S_BLOCK, nodes[n].t)
+    var last:int64 = 0 - 1
+    var e:int64 = nodes[n].b
+    while e >= 0 {
+        var x:int64 = e
+        var at:int64 = e
+        while comma_after.has(at) && nodes[at].next >= 0 {   // a, b: one expression
+            let c:int64 = make_node(N_COMMA, comma_after.get(at, nodes[at].t))
+            nodes[c].a = x
+            nodes[c].b = nodes[at].next
+            x = c
+            at = nodes[at].next
+        }
+        let st:int64 = make_node(S_EXPR, elem_from.get(e, nodes[e].t))
+        nodes[st].a = x
+        if last < 0 {
+            nodes[b].a = st
+        } else {
+            nodes[last].next = st
+        }
+        last = st
+        e = nodes[at].next
+    }
+    nodes[an].b = b
+    init_anons[n] = an
+    return an
+}
 
 // the function n, where one of the function type y goes (#428): an
 // anonymous function, made a function of the program, of y's types where
 // it writes none; a function's name, of y's type; any other value of it
 let gen_fn_value(n:int64, y:int64) {
+    if nodes[n].kind == N_INIT && nodes[n].ty < 0 && y >= 0 && types[y].kind == Y_FN {   // run({ println("r") }): braces where a function goes are its body, as kelvinc reads them by the type wanted (#808), where kc said this is no function
+        if nodes[n].b >= 0 && nodes[nodes[n].b].kind == N_DESIG {   // run({ .x = 1 }): .x in a body, as kelvinc says it
+            var m = $"'."
+            m += tok_text(nodes[nodes[n].b].t)
+            m += "' is self."
+            m += tok_text(nodes[nodes[n].b].t)
+            m += " in a method, an attribute or a subscript, and a function has no self"
+            tok_error(nodes[nodes[n].b].t - 1, m.cstr)
+            return
+        }
+        gen_fn_value(brace_fn(n), y)
+        return
+    }
     let k = nodes[n].kind                                // one of owners too, which a function kc makes owns, as kelvinc's: a call through it is refused (#515)
     if fn_picked.has(n) {                                // of its overloads, the one a function type said (#537)
         if tok_starts(nodes[n].t, "Kelvin.") {           // through its alias, which no variable's name hides (#600)
@@ -19036,7 +19210,7 @@ let gen_fn_value(n:int64, y:int64) {
         if only >= 0 && nodes[only].next < 0 && nodes[only].kind == S_EXPR && types[nodes[d].ty].kind == Y_VOID {
             let e:int64 = nodes[only].a
             let ek:nkind = nodes[e].kind
-            let effect = ek == N_CALL || ek == N_METHOD || ek == N_CHAIN || ek == N_TRY || ek == N_AWAIT || ek == N_ASYNC || ek == N_COND
+            let effect = ek == N_CALL || ek == N_METHOD || ek == N_CHAIN || ek == N_TRY || ek == N_AWAIT || ek == N_ASYNC || ek == N_COND || (ek == N_COMMA && comma_effect(e))
             if !effect {
                 var m = $"this function, of type "
                 let w:String = kelvin_type_text(y)
@@ -23949,6 +24123,10 @@ let gen_stmt_of(n:int64, depth:int64) {
     case S_EXPR:
         let v = nodes[n].a
         let at_end = end_stmts.get(n, 0)                 // at a body's end (#286, #594)
+        if at_end != 0 && drops_value(v, at_end == 1) && at_end != 2 && tok_is(nodes[n].t - 1, ",") {   // {1, 2} at a body's end: one expression to kelvinc, said at its start (#808)
+            tok_error(comma_run_start(nodes[n].t), "this value would be dropped: a body returns its value without 'return' only when it is one expression, so write 'return' before it")
+            return
+        }
         if at_end != 0 && drops_value(v, at_end == 1) {
             gen_error(n, at_end == 2 ? "main's end returns 0, as in C, so it does not return this value: write 'return' before it" : "this value would be dropped: a body returns its value without 'return' only when it is one expression, so write 'return' before it")
             return

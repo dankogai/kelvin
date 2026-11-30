@@ -2429,6 +2429,55 @@ let anon_ahead():bool {
     return false
 }
 
+var brace_bodies:Dictionary<int64, int64>   // a { ... } of statements read as a function's body, and the token that told it (#808)
+var comma_after:Dictionary<int64, int64>    // the elements of a { ... } that a comma follows, and the comma: C's comma where the braces are a body (#808)
+var elem_from:Dictionary<int64, int64>      // the first token of each element of a { ... }: where a statement of it starts (#808)
+
+// whether token i begins a statement no expression begins
+let stmt_word(i:int64):bool {
+    return tok_is(i, "return") || tok_is(i, "var") || tok_is(i, "let") || tok_is(i, "if") || tok_is(i, "while") || tok_is(i, "for") || tok_is(i, "do") || tok_is(i, "switch") || tok_is(i, "defer") || tok_is(i, "break") || tok_is(i, "continue") || tok_is(i, "goto")
+}
+
+// the token that tells the { at the cursor holds statements, which no
+// list holds, or -1 (#808): a ; , an assignment, or a statement's word
+// where one starts. kelvinc, which knows the type wanted, reads braces
+// where a function goes as its body; kc's parser does not know it, and
+// tells a body by what it holds; a list of expressions is told by gen
+let body_ahead():int64 {
+    if !at_word("{") { return 0 - 1 }
+    var i:int64 = pos + 1
+    var depth:int64 = 0                                  // in ( ), [ ] and { } within
+    var start = true                                     // where a statement, or a list's element, starts
+    while toks[i].kind != T_EOF {
+        if toks[i].kind == T_NL {
+            if depth == 0 { start = true }
+            i += 1
+            continue
+        }
+        if depth == 0 {
+            if tok_is(i, "}") { return 0 - 1 }
+            if tok_is(i, ";") { return i }
+            if start && stmt_word(i) { return i }
+            if start && tok_is(i, ".") && toks[i + 1].kind == T_ID && tok_is(i + 2, "=") {   // .name = v, a list's designator (#418)
+                i += 3
+                start = false
+                continue
+            }
+            if tok_is(i, "=") || tok_is(i, ":=") || tok_is(i, "+=") || tok_is(i, "-=") || tok_is(i, "*=") || tok_is(i, "/=") || tok_is(i, "%=") || tok_is(i, "<<=") || tok_is(i, ">>=") || tok_is(i, "&=") || tok_is(i, "~=") || tok_is(i, "|=") || tok_is(i, "??=") || tok_is(i, "!!=") || tok_is(i, "**=") { return i }
+            if tok_is(i, ",") {
+                start = true
+                i += 1
+                continue
+            }
+        }
+        if tok_is(i, "{") || tok_is(i, "${") || tok_is(i, "(") || tok_is(i, "[") || tok_is(i, "$[") { depth += 1 }
+        if tok_is(i, "}") || tok_is(i, ")") || tok_is(i, "]") { depth -= 1 }
+        start = false
+        i += 1
+    }
+    return 0 - 1
+}
+
 // whether the { at the cursor is a function trailing a call: not a
 // condition's body, as kelvinc's (#32, #470). After map, filter and
 // their kin a { that no condition ends is their function whatever it
@@ -3160,6 +3209,14 @@ let parse_primary():int64 {
         return n
     }
     if !braced && anon_ahead() { return parse_anon() }          // (#324)
+    if !braced && at_word("{") {                         // { n += 1 }, { return 7 }, { a(); b() }: statements, a function's body where a function goes (#808)
+        let told:int64 = body_ahead()
+        if told >= 0 {
+            let an:int64 = parse_anon()
+            brace_bodies[an] = told
+            return an
+        }
+    }
     if at_word("{") {
         advance()
         let n:int64 = make_node(N_INIT, t)
@@ -3167,6 +3224,14 @@ let parse_primary():int64 {
         skip_newlines()                                  // a { ... } of lines of its own, in parentheses too (#326)
         while !at_word("}") && !failed {
             var e:int64 = 0 - 1
+            let from:int64 = pos
+            if stmt_word(pos) {                          // {return 7} where a list is read, as kelvinc says it (#808)
+                var m = $"expected an expression, found '"
+                m += tok_text(pos)
+                m += "'"
+                parse_error(m.cstr)
+                return n
+            }
             if at_word(".") && toks[pos + 1].kind == T_ID && tok_is(pos + 2, "=") {   // .name = v, C's designator (#418)
                 advance()
                 e = make_node(N_DESIG, advance())
@@ -3190,8 +3255,20 @@ let parse_primary():int64 {
                 nodes[last].next = e
             }
             last = e
+            elem_from[e] = from
+            if at_assign() && !failed {                  // {n += 1} where a list is read, as kelvinc says it (#808)
+                parse_error("assignment is a statement in Kelvin, not a value: assign on a line of its own")
+                return n
+            }
+            if at_word(";") && !failed {
+                parse_error("expected '}', found ';'")
+                return n
+            }
             skip_newlines()
-            if at_word(",") { advance() }
+            if at_word(",") {
+                comma_after[e] = pos
+                advance()
+            }
             skip_newlines()
         }
         expect("}")
@@ -3773,13 +3850,28 @@ let parse_expr():int64 {
     lines_after()
     let saved = name_annotation
     name_annotation = false                      // c ? a : b's : (#265)
+    if arm_braces() { return n }
     set_b(n, parse_expr())
     name_annotation = saved
     lines_before(":")
     expect(":")
     lines_after()
+    if arm_braces() { return n }
     set_c(n, parse_expr())
     return n
+}
+
+// braces as an arm of a choice, c ? { $0 + 1 } : f: no type is wanted of
+// an arm, so they are a list, which is no value, unless they write their
+// parameters, as kelvinc says it (#808); said, and true. kc built them
+let arm_braces():bool {
+    if !at_word("{") || failed { return false }
+    var i:int64 = pos + 1
+    while toks[i].kind == T_NL { i += 1 }
+    let written = (tok_is(i, "(") && toks[i + 1].kind == T_ID && tok_is(i + 2, ":")) || (tok_is(i, "(") && tok_is(i + 1, "var") && toks[i + 2].kind == T_ID && tok_is(i + 3, ":")) || (tok_is(i, "(") && tok_is(i + 1, ")") && (tok_is(i + 2, "in") || tok_is(i + 2, ":"))) || names_in_ahead(i)
+    if written { return false }
+    parse_error("a list is not a value here: write a compound literal, as in '(point){1, 2}' or '([i32])[1, 2, 3]'; an anonymous function here writes its parameters, as in '{ (a:i64):i64 in a + 1 }'")
+    return true
 }
 
 // the line ends before a ?: 's ? or : that begins the next line, w, and
@@ -4951,7 +5043,12 @@ let parse_params(n:int64) {
             nodes[last].next = p
         }
         last = p
-        if at_word(",") { advance() }
+        if at_word(",") {
+            advance()
+        } else if !at_word(")") && !at_kind(T_NL) && !failed {   // f(g:()?): expected ')', as kelvinc says it (#808), where kc read another parameter
+            expect(")")
+            return
+        }
     }
     expect(")")
 }

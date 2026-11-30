@@ -116,7 +116,8 @@ selfhost/errors.sh
   - `errors.txt` lists each test that is not `same`, with which of
     the five it is; as of #690 one, `place anon_list_c_arg.k`, kc's
     error at the list's first comma and kelvinc's at its second, where
-    its parse of an anonymous function ends. Before, as of #612, as of #612, 226 of the 931, each of them `words`,
+    its parse of an anonymous function ends; as of #808 none, kc's at
+    the list's last comma, C's comma of the body kelvinc reads. Before, as of #612, as of #612, 226 of the 931, each of them `words`,
     and none is left to C, `built` or a `crash`.
     - The 100 that kc left to C (#612) are kelvinc's errors in its
       words.
@@ -2344,6 +2345,44 @@ kc reads what it is written in, and little more.
     array_pointer_element_other.k, array_pointer_case_other.k,
     zeros_in_array_literal.k and zeros_in_dictionary_literal.k have
     them.
+- **Braces where a function goes are its body** (#808), as kelvinc
+  reads them by the type wanted, which kc's parser does not know.
+  - parse.k's body_ahead tells braces that hold statements, which no
+    list holds: a `;`, an assignment, or a statement's word where one
+    starts, `return`, `var`, `let`, `if` and their kin. parse_primary
+    reads them by parse_anon, a function of no parameter named, and
+    keeps the token that told it in brace_bodies.
+  - Braces of expressions are read as a list still, N_INIT, each
+    element's first token kept in elem_from and the comma after it in
+    comma_after. Where a function type goes, gen_fn_value makes the
+    function of the list by brace_fn: each element a statement, and
+    those a comma parts one expression, C's comma.
+    - So an argument, a declaration, a member, an element, an entry
+      and a `:=` take them, of any parameters; gen_assign's `t := {
+      ... }` and `xs += { ... }` by fn_place, and gen_return's where
+      the result is a function.
+    - A list given to a C function or to println is a function that
+      would do nothing, do_nothing_error, said at its one expression,
+      a list's its last comma; one that does something, and `{}`, is
+      built for a C function, brace_does.
+  - Where no function goes, braces of statements say what kelvinc's
+    list says, brace_body_said: `expected '}', found ';'`, `expected
+    an expression, found 'return'`, and `assignment is a statement in
+    Kelvin, not a value`; the list's own parse says them too.
+  - `{1, 2}` at a body's end is said at its start, comma_run_start,
+    one expression to kelvinc; `$[{ $0 + 1 }]` of no type written says
+    the `$0`'s sentence, and `$[{ 5 }]` kelvinc's of the elements.
+  - tests/run's braces_as_functions.k and ten of tests/error have
+    them, braces_statement_no_function.k to anon_list_c_arg_one.k;
+    selfhost/errors.txt lists none.
+  - Found with them, kelvinc's in kc too: braces as an arm of a
+    choice, `c ? { $0 + 1 } : f`, are a list that is no value unless
+    they write their parameters, parse.k's arm_braces, which kc built;
+    braces given to an overloaded function are a function of no
+    parameters and no result, arg_fit and call_target; and a
+    parameter that no `,` or `)` follows, `f:()?`, is `expected ')',
+    found '?'`, parse_params. tests/error's braces_choice_arm.k and
+    fn_parameter_no_comma.k have the two errors.
 - **uchr is no more** (#528), as kelvinc's: kc's lexer says so at the
   word, `uchr`, `n.uchr` or `for c:uchr in s`, naming the `u32`, and
   `.utf32` or `.codepoint` of a number is an error that says it is one.
