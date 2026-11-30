@@ -71,6 +71,10 @@ struct bag { n: int64; xs: [int64](3) }
     warned.
   - A let's array is borrowed by a `[const T](N)^`, not by one that
     may change its elements.
+  - A `[T](N)^` is an element, a value and a case too (#803):
+    `Array<[i64](2)^>`, `${String: [i64](2)^}` and `[i64](2)^?`. In
+    `$[...]` a `[` is an Array's in turn, so the Array's type is
+    written `Array<[i64](2)^>`.
 - `T[N]` and `T[]` are errors whose hint spells the type the new way.
 
 ### Initializers: `[...]`

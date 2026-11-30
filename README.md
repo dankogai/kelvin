@@ -1038,3 +1038,5 @@ So far the changes from C are these, by topic.
 - `var q:i64^ := [i64](n)`, zeros of a count computed at run time
   where a pointer goes, is `[i64](n) of a count computed at run time
   is no value in C`, where it was C's error (#800)
+- `Array<[i64](2)^>` and `[i64](2)^?`, a pointer to an array as an
+  element and a case, are built, where they were C's errors (#803)

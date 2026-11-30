@@ -15392,3 +15392,20 @@ numbers amend them, and P807, #802's own row, confirmed by #802.
 Details are P807, confirmed by #802 itself.
 
 There are 1795 tests, and all pass with clang and with gcc 15.
+
+### 850. A pointer to an array in a container, and zeros of rows
+
+**Claude** wrote #802, its battery run and pushed when clean, its CI
+all green, and asked what next.
+
+**User:** resolve the four small ones (recommended)
+
+**Claude** gave each to both compilers again: two are kelvinc's C
+at fault, and made them #803: `Array<[i64](2)^>`, a Dictionary's
+value and an Optional's case of a pointer to an array are built,
+and rows of a count C computes declared with zeros are zeroed. The
+rest are kc's to follow.
+
+Details are provisional P808.
+
+There are 1796 tests, and all pass with clang and with gcc 15.

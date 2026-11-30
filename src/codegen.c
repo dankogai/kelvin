@@ -2783,7 +2783,7 @@ static char *var_decl_of(const char *storage, Var *v) {
        a memset after it (S_VAR) */
     bool compound = v->init && v->init->kind == E_COMPOUND && seen->kind == T_ARRAY;
     bool zeros = compound && !v->init->a;
-    bool vla = zeros && seen->size && seen->size->kind != E_LITERAL;
+    bool vla = zeros && zeroed_after(seen) == 1; /* of any dimension's count, [[i64](n)](2) too (#803): = {0} of it was C's error */
     /* an array declared from ([T])[...] takes the list itself, as C has no
        array from a value */
     bool external = storage && !strcmp(storage, "extern");
@@ -3039,8 +3039,8 @@ static void stmt(Stmt *s) {
                 list_push(&count_cache, v->name);
                 list_push(&count_cache, cache);
             }
-            if (v->init && v->init->kind == E_COMPOUND && !v->init->a && t->kind == T_ARRAY && t->size &&
-                t->size->kind != E_LITERAL) /* a VLA of [T](n) is zero-filled here (#49) */
+            if (v->init && v->init->kind == E_COMPOUND && !v->init->a && t->kind == T_ARRAY &&
+                zeroed_after(t) == 1) /* a VLA of [T](n) is zero-filled here (#49), its rows' count too (#803) */
                 line("memset(%s, 0, sizeof %s);", v->name, v->name);
         }
         break;
@@ -4056,9 +4056,15 @@ static bool has_fn_type(Type *t) {
 /* an element's type as one C type name, which the containers' macros
    take as `T *at`: a function type's declarator, int64_t (*)(int64_t),
    is __typeof__(...) (#403) */
+/* whether t is, or points to, a pointer to an array, [T](N)^, whose declarator, int64_t (*)[2], is no type
+   name a macro can follow with a name either (#803) */
+static bool has_array_ptr(Type *t) {
+    return t && t->kind == T_PTR && t->elem && (t->elem->kind == T_ARRAY || has_array_ptr(t->elem));
+}
+
 static char *elem_type(Type *t) {
     char *d = decl(t, "");
-    return has_fn_type(t) ? strfmt("__typeof__(%s)", d) : d;
+    return has_fn_type(t) || has_array_ptr(t) ? strfmt("__typeof__(%s)", d) : d;
 }
 
 /* the arguments of KV_SET (#71) */
@@ -4443,7 +4449,7 @@ static void emit_tagged_record(Decl *d, Type *recv) {
             indent--;
             line("}");
         } else if (m->type) {
-            char *mt = decl(m->type, "");
+            char *mt = elem_type(m->type); /* one type name: a [T](N)^'s declarator is none a name follows (#803) */
             line("__attribute__((unused)) static inline %s *_kv_%s_at_%s(const %s *self)", mt, d->name, m->name, ctype);
             line("{");
             indent++;

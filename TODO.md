@@ -39,12 +39,30 @@ known, not what is planned.
     KELVIN_VERSION and the VS Code package's; Design.md's status; the
     README's line of the release notes; and, on the user's word after
     it, the tag v0.4.1 and the release Kelvin 0.4.1.
-  - The next CHANGELOG entry is from #751 on: #751 to #802 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #803 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Faults in kelvinc
+
+- The user's order after #802, resolve the four small ones, kelvinc
+  then kc, each pushed when clean:
+  - a pointer to an array, `[T](N)^`, is an Array's element, a
+    Dictionary's value and an Optional's or a Result's case:
+    `Array<[i64](2)^>`, `${String: [i64](2)^}` and `[i64](2)^?` are
+    built, as kc builds them, where kelvinc wrote the type's
+    declarator, `int64_t (*)[2]`, where one type name goes, C's
+    error, expected identifier or '(';
+  - rows of a count C computes declared with zeros, `var
+    g:[[i64](n)](2) = [[i64](n)](2)`, are zeroed after they are
+    declared, as an array of a count C computes is, where they were
+    `= {0}`, C's error, variable-sized object may not be initialized
+    (#803).
+  With it kelvinc's of this order are done; kc's are: `$[[i64](2)^]`,
+  whose `[` kelvinc reads as an Array's in turn (#64); a pointer to
+  an array of another element as an element or a case; and zeros
+  inside an Array's or a Dictionary's literal.
 
 - The user's answer after #799, of the two left of the eight: zeros
   of a count C computes where a pointer goes are refused in both, with
@@ -769,17 +787,20 @@ known, not what is planned.
     is a type; convert a value with i64(v) or v as i64`, which read
     the `[` as a list's, and kc's sentence of #800.
   - `var g:[[i64](n)](2) = [[i64](n)](2)`, rows of a count C computes
-    declared with zeros, is C's error of kelvinc's C, variable-sized
-    object may not be initialized, and built by kc.
+    declared with zeros, was C's error of kelvinc's C, variable-sized
+    object may not be initialized, and is built by kc: built by both
+    since #803.
 - Found while #798 was made, not changed:
   - `var a:$[[i64](2)^] = $[&v]`, an Array of pointers to arrays, is
     kelvinc's `an Array grows, and has no count in its type: ...`,
-    which reads the count as the Array's, and built by kc.
+    which reads the `[` inside `$[` as an Array's in turn (#64), and
+    built by kc; written `Array<[i64](2)^>` it was C's error of
+    kelvinc's C, and is built by both since #803.
   - `var o:[i64](2)^? = &v` of a `v:[f64](2)`, an Optional of a
     pointer to an array, is kelvinc's `case 'some' of [i64](2)^? holds
     a [i64](2)^, and this is [f64](2)^` since #798, and built by kc;
-    of a `v:[i64](2)` it is C's error of kelvinc's C, expected
-    identifier or '(', and built by kc.
+    of a `v:[i64](2)` it was C's error of kelvinc's C, expected
+    identifier or '(', and is built by both since #803.
   - `var s:String = &x`, a borrow where a String, a number or a struct
     goes, is kelvinc's `'s' is a String, and this is i64^` and was C's
     error of kc's C: kelvinc's in both since #799.
@@ -1270,8 +1291,9 @@ known, not what is planned.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P807, and a review's own
-  detail row is confirmed by that review (#675).
+- P808, the details of #803, until reviewed; the reviews confirmed
+  every row to P807, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Open design
 
