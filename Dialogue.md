@@ -15278,3 +15278,23 @@ was.
 Details are provisional P801.
 
 There are 1781 tests, and all pass with clang and with gcc 15.
+
+### 844. The review, batch 35
+
+**Claude** wrote #796, its battery run and pushed when clean, its CI
+all green, the two of the order done, and asked what next; it had
+given the older items TODO.md lists to both compilers, six the same
+now and eight differing still.
+
+**User:** review P799 to P801 (recommended)
+
+**Claude** read each row against the code and the batteries'
+summaries, gave 42 statements to both compilers again, all the
+same, ran kc over every program, and found nothing to amend. It
+made the review #797: P799 to P801 marked confirmed, as later
+numbers amend them, P802, #797's own row, confirmed by #797, and
+the older items' re-check recorded in TODO.md.
+
+Details are P802, confirmed by #797 itself.
+
+There are 1781 tests, and all pass with clang and with gcc 15.

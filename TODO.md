@@ -8,7 +8,7 @@ cstr is immutable (#660); a constant index past a fixed array's end,
 kelvinc's error (#661); an integer divided by a constant 0, kelvinc's
 error (#662); a literal that does not fit its type, kelvinc's error
 (#663); a constant shift past its type's width, kelvinc's error (#665);
-the reviews of P662 to P798 (#664, #666, #670, #673 to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759, #765, #770, #775, #778, #782, #785, #788, #790, #793); and a member of arithmetic
+the reviews of P662 to P802 (#664, #666, #670, #673 to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759, #765, #770, #775, #778, #782, #785, #788, #790, #793, #797); and a member of arithmetic
 whose type is C's, `(n + 1).foo` of a `u8`, which is kelvinc's `i32 has
 no member 'foo'`, where it was C's error (#669); and an integer literal
 past u64's greatest, or past i64's in a declaration with no type,
@@ -39,7 +39,7 @@ known, not what is planned.
     KELVIN_VERSION and the VS Code package's; Design.md's status; the
     README's line of the release notes; and, on the user's word after
     it, the tag v0.4.1 and the release Kelvin 0.4.1.
-  - The next CHANGELOG entry is from #751 on: #751 to #796 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #797 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
@@ -686,6 +686,38 @@ known, not what is planned.
     and a cstr's `s[1]` `const u8`: kc's too since #738.
   - A method a fixed array has not, `r[1].sum()`, is kelvinc's
     `[i64](3) has no member 'sum'`, and kc's too since #736.
+- Found while #797, the review, was made, not changed: the older
+  items listed below, of #724 to #749, given to both compilers again,
+  14 statements.
+  - The same in both now, differences no longer: a cstr variable as a
+    Dictionary literal's value, `a value of Dictionary<String, String>
+    is a String, and this is cstr` (#749's); a fixed array's element
+    and a Dictionary literal's value of another kind, `an element of
+    [i64](1) is an i64, and this is text` (#748's); `while (i == 0)
+    (i) += 1`, `assignment is a statement in Kelvin, not a value`
+    (#727's); braces assigned through a pointer and `ok({1, 2})` where
+    a Result goes, `a list is not a value here` (#725's).
+  - Differing still:
+    - `ok({ n += 1 })` where a `Result<(), i64>` goes: kelvinc's `a
+      Result of a function type has no spelling yet`, kc's `expected
+      an expression, found '+='` (#743's).
+    - A number given to a `cstr` parameter of a function defined
+      inside a function: kelvinc's `'c' of 'inner' is a cstr, and this
+      is a number`, C's error of kc's C (#741's).
+    - `let t:() := { println("t") }`: built by kelvinc, kc's `this is
+      no function, where () goes` (#740's).
+    - `var z = typeof(k)`: kelvinc's `expected an expression, found
+      'typeof'`, kc's `'z' needs a type` (#738's, which had C's error
+      of kc's C).
+    - `var q:i64^ := [i64](n)`, zeros of a count C computes where a
+      pointer goes: built by kelvinc, C's error of kc's C, compound
+      literal cannot be of variable-length array type (#737's, which
+      had C's error of both).
+    - `let r:[i64](n)^ := &v` of a `v:[f64](n)`: built by kelvinc,
+      kc's `'r' is a [i64](n)^, and this is [f64](n)^` (#737's).
+    - `var p:Nope^ := nowhere` and `let j:JSON = 1`, a name that is no
+      type: C's errors of both, each in its own C's words and place
+      (#736's, #724's).
 - Found while #794 was made, not changed:
   - Pointer arithmetic where another type goes: `var a:$[String] =
     $[p + 1]` of a `p:i64^` is built by kelvinc, which sees no type of
@@ -1135,9 +1167,8 @@ known, not what is planned.
 
 ## Provisional rows
 
-- P799 to P801, the details of #794 to #796, until reviewed; the
-  reviews confirmed every row to P798, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P802, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Open design
 
