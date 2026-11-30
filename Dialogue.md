@@ -15323,3 +15323,19 @@ right with it.
 Details are provisional P803.
 
 There are 1786 tests, and all pass with clang and with gcc 15.
+
+### 846. kc's of the eight older items, the first four
+
+**Claude** wrote #798, its battery run and pushed when clean,
+kelvinc's one of the order done.
+
+**Claude** made kc's #799: a Result of a function type is refused
+at the type; `typeof(k)` is no expression; an argument of a function
+defined inside a function is checked, by the name written; and a
+borrow where a String, a number, a struct or a cstr goes says its
+sentence, as kelvinc says each. Two of the eight are left, both
+programs kelvinc builds.
+
+Details are provisional P804.
+
+There are 1791 tests, and all pass with clang and with gcc 15.

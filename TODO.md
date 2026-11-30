@@ -39,7 +39,7 @@ known, not what is planned.
     KELVIN_VERSION and the VS Code package's; Design.md's status; the
     README's line of the release notes; and, on the user's word after
     it, the tag v0.4.1 and the release Kelvin 0.4.1.
-  - The next CHANGELOG entry is from #751 on: #751 to #798 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #799 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
@@ -301,6 +301,25 @@ known, not what is planned.
 
 ## kc
 
+- The user's order after #797, kc's of the eight older items, after
+  kelvinc's one (#798), pushed when clean, the first of them (#799):
+  - `var r:Result<(), i64>`, a Result of a function type, is `a Result
+    of a function type has no spelling yet`, at the type, as
+    kelvinc's, which kc built (#743's);
+  - `typeof(k)` where an expression goes is `expected an expression,
+    found 'typeof'`, as kelvinc's, where kc read a call of it, `'z'
+    needs a type` or C's error (#738's);
+  - an argument of a function defined inside a function is checked as
+    a top-level function's is, by the name written, `'c' of 'inner' is
+    a cstr, and this is a number`, where it was C's error (#741's);
+  - a borrow, `&x`, where a number, a bool, a String, a struct or a
+    cstr goes says its sentence, `'s' is a String, and this is i64^`,
+    where it was C's error; `tx(&s)` of a String where a cstr goes was
+    built (#798 found).
+  - left of the eight: an anonymous function of no parameter where
+    `()` goes, and zeros of a count C computes where a pointer goes,
+    both built by kelvinc.
+
 - The user's order after #794, kc's of the two found, after kelvinc's
   one (#795), pushed when clean (#796):
   - `+` and `-` of a cstr say their own sentences before a typed
@@ -535,10 +554,10 @@ known, not what is planned.
     Array's and a Dictionary's.
   With it both are done; what was found on the way is listed below.
 
-- kc says each of the 1218 programs kelvinc refuses in kelvinc's words:
+- kc says each of the 1223 programs kelvinc refuses in kelvinc's words:
   the 990 of #652 to #656, and those of #659 to #678, #702, #705, #724,
   #725, #727, #733, #736, #740, #741, #742, #743, #744, #748, #749,
-  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791, #792, #794, #795, #796 and #798 alike.
+  #752, #754, #755, #757, #760, #762, #763, #764, #766 to #769, #771 to #774, #776, #777, #779, #781, #783, #784, #786, #787, #789, #791, #792, #794, #795, #796, #798 and #799 alike.
 - kc places each of those errors at kelvinc's line and column, matched
   in batches as the user ordered after #680 (#681 to #689), and
   selfhost/errors.sh compares them (#690), but one, listed in
@@ -715,8 +734,8 @@ known, not what is planned.
     of a `v:[i64](2)` it is C's error of kelvinc's C, expected
     identifier or '(', and built by kc.
   - `var s:String = &x`, a borrow where a String, a number or a struct
-    goes, is kelvinc's `'s' is a String, and this is i64^` and C's
-    error of kc's C.
+    goes, is kelvinc's `'s' is a String, and this is i64^` and was C's
+    error of kc's C: kelvinc's in both since #799.
 - Found while #797, the review, was made, not changed: the older
   items listed below, of #724 to #749, given to both compilers again,
   14 statements.
@@ -731,15 +750,17 @@ known, not what is planned.
   - Differing still:
     - `ok({ n += 1 })` where a `Result<(), i64>` goes: kelvinc's `a
       Result of a function type has no spelling yet`, kc's `expected
-      an expression, found '+='` (#743's).
+      an expression, found '+='` (#743's): kelvinc's in both since
+      #799, of the type.
     - A number given to a `cstr` parameter of a function defined
       inside a function: kelvinc's `'c' of 'inner' is a cstr, and this
-      is a number`, C's error of kc's C (#741's).
+      is a number`, C's error of kc's C (#741's): kelvinc's in both
+      since #799.
     - `let t:() := { println("t") }`: built by kelvinc, kc's `this is
       no function, where () goes` (#740's).
     - `var z = typeof(k)`: kelvinc's `expected an expression, found
       'typeof'`, kc's `'z' needs a type` (#738's, which had C's error
-      of kc's C).
+      of kc's C): kelvinc's in both since #799.
     - `var q:i64^ := [i64](n)`, zeros of a count C computes where a
       pointer goes: built by kelvinc, C's error of kc's C, compound
       literal cannot be of variable-length array type (#737's, which
@@ -1200,9 +1221,9 @@ known, not what is planned.
 
 ## Provisional rows
 
-- P803, the details of #798, until reviewed; the reviews confirmed
-  every row to P802, and a review's own detail row is confirmed by that
-  review (#675).
+- P803 and P804, the details of #798 and #799, until reviewed; the
+  reviews confirmed every row to P802, and a review's own detail row is
+  confirmed by that review (#675).
 
 ## Open design
 

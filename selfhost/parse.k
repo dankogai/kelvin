@@ -2866,6 +2866,10 @@ let parse_primary():int64 {
     let k:tkind = toks[t].kind
     let braced = literal_brace
     literal_brace = false
+    if k == T_ID && tok_is(t, "typeof") && tok_is(t + 1, "(") {   // typeof(k) where an expression goes: a type's word, as kelvinc says it (#799), where kc read a call of it
+        parse_error_at(t, "expected an expression, found 'typeof'")
+        return make_node(N_NUM, t)
+    }
     if k == T_ID && tok_is(t, "Iterator") && (tok_is(t + 1, "(") || tok_is(t + 1, "<")) { return parse_iterator() }   // (#326)
     if k == T_ID && (tok_is(t, "Result") || tok_is(t, "Optional")) && tok_is(t + 1, "<") {   // Result<T, E>.err(e), Optional<T>.none, as kelvinc's #75 (#449)
         let y:int64 = parse_type()

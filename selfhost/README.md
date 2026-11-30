@@ -2291,6 +2291,20 @@ kc reads what it is written in, and little more.
     array_pointer_other_count.k, array_pointer_assigned_other.k and
     array_pointer_let_borrow.k, and tests/run's
     array_pointer_const_borrow.k have them.
+- **Four of the older items** (#799), each as kelvinc says it.
+  - gen_var_of says `a Result of a function type has no spelling yet`
+    of a declaration whose type written is an Optional or a Result
+    with a function's case, at the type.
+  - parse_primary says `expected an expression, found 'typeof'` of
+    `typeof(` where a value is read; a type's place reads it still.
+  - gen_arg_to names a function defined inside a function by the
+    name written, by local_own_of, where its hidden name stopped the
+    check of each argument's type.
+  - typed_value_ok types a borrow, `&x`, where a number, a bool, a
+    String, a struct or a cstr goes, as it did where a pointer goes.
+  - tests/error's result_of_function_type.k, typeof_as_expression.k,
+    inner_function_argument.k, borrow_where_string.k and
+    borrow_where_cstr_argument.k have them.
 - **uchr is no more** (#528), as kelvinc's: kc's lexer says so at the
   word, `uchr`, `n.uchr` or `for c:uchr in s`, naming the `u32`, and
   `.utf32` or `.codepoint` of a number is an error that says it is one.

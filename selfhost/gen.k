@@ -4009,7 +4009,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
         y = psum
     } else if !number_lit && !text_lit && !null && !arith {
         let row = k == N_INDEX && !is_slice(v) && type_of(nodes[v].a) >= 0 && types[type_of(nodes[v].a)].kind == Y_FIXED && types[types[type_of(nodes[v].a)].elem].kind == Y_FIXED   // a[1] of an array of arrays, an array (#736)
-        if k != N_ID && k != N_FIELD && k != N_CAST && k != N_DSTR && k != N_CALL && !(k == N_COND && choice_typed(v)) && !row && !(k == N_TPL && wk == Y_STRING && nodes[v].flag != 1) && !(k == N_ADDR && wk == Y_PTR) { return true }   // a template that is a cstr where a String goes, as a cstr variable (#749); &x where a pointer goes, a let's borrow told (#784)
+        if k != N_ID && k != N_FIELD && k != N_CAST && k != N_DSTR && k != N_CALL && !(k == N_COND && choice_typed(v)) && !row && !(k == N_TPL && wk == Y_STRING && nodes[v].flag != 1) && !(k == N_ADDR && (wk == Y_PTR || is_number_kind(wk) || wk == Y_BOOL || wk == Y_STRING || wk == Y_STRUCT || wk == Y_CSTR)) { return true }   // a template that is a cstr where a String goes, as a cstr variable (#749); &x where a pointer goes, a let's borrow told (#784)
         if k == N_ID && (is_case_word(v) || (var_type(nodes[v].t) < 0 && fn_named(nodes[v].t) < 0)) { return true }
         y = type_of(v)                                   // a function's own name too, 'n' is an i64, and this is ((i64):i64):i64, as kelvinc says it (#764), where it was C's error
         if failed { return false }
@@ -4168,9 +4168,11 @@ let gen_arg_to(a:int64, p:int64, d:int64):bool {
         tok_error(member_dot(a), m.cstr)                 // at its ., as kelvinc's (#687)
         return false
     }
-    if d >= 0 && !is_operator(d) && method_names_of.get(d, nodes[d].t) < eof_pos && nodes[p].t < eof_pos {
+    var shown:int64 = d >= 0 ? method_names_of.get(d, nodes[d].t) : 0 - 1   // a function defined inside a function by the name written, not _kv_main_inner (#799), whose arguments kc left to C
+    if shown >= eof_pos { shown = local_own_of.get(tok_text(shown), 0 - 1) }
+    if d >= 0 && !is_operator(d) && shown >= 0 && shown < eof_pos && nodes[p].t < eof_pos {
         let py0:int64 = nodes[p].ty                      // each argument of its parameter's type, in Kelvin's words (#257, #612)
-        let name:String = tok_text(method_names_of.get(d, nodes[d].t))
+        let name:String = tok_text(shown)
         let lit0 = nodes[a].kind == N_NUM || nodes[a].kind == N_CHAR || (nodes[a].kind == N_UNARY && tok_is(nodes[a].t, "-") && nodes[nodes[a].a].kind == N_NUM)
         let ay0:int64 = lit0 || (nodes[a].kind == N_ID && var_type(nodes[a].t) >= 0) ? type_of(a) : 0 - 1
         if nodes[d].c < 0 && overloads_of(nodes[d].t) < 2 && py0 >= 0 && struct_of(py0) >= 0 && ay0 >= 0 && is_number_kind(types[ay0].kind) {
@@ -4217,7 +4219,7 @@ let gen_arg_to(a:int64, p:int64, d:int64):bool {
     var who = $"'"                                      // a let's borrow where a T^ that may change it goes (#272),
     who += tok_text(nodes[p].t)                         // of an owner too, as kelvinc since #273
     who += "' of '"
-    who += tok_text(nodes[d].t)
+    who += tok_text(shown >= 0 ? shown : nodes[d].t)
     who += "'"
     if !computed_count_in(nodes[p].ty, 0 - 1) && !fixed_ptr_ok(a, nodes[p].ty, &who) { return false }   // (#656)
     if !takes_borrow(a, nodes[p].ty, &who) { return false }
@@ -16737,6 +16739,16 @@ let gen_var_of(n:int64) {
     if types[nodes[n].ty].kind == Y_FIXED {              // (#354)
         gen_fixed_var(n)
         return
+    }
+    if nodes[n].ty >= 0 && is_variant(nodes[n].ty) && nodes[n].t + 2 < eof_pos && tok_is(nodes[n].t + 1, ":") {   // var r:Result<(), i64>: a Result of a function type has no spelling yet, as kelvinc says it of the type (#799), which kc built
+        var cm:int64 = nodes[tagged_of(nodes[n].ty)].a
+        while cm >= 0 {
+            if nodes[cm].ty >= 0 && types[nodes[cm].ty].kind == Y_FN {
+                tok_error(nodes[n].t + 2, some_type(nodes[n].ty) >= 0 ? "an Optional of a function type has no spelling yet" : "a Result of a function type has no spelling yet")
+                return
+            }
+            cm = nodes[cm].next
+        }
     }
     if fixed_inside(nodes[n].ty) {
         refuse_fixed(n, nodes[n].ty)                     // an Optional's, kelvinc's words (#368)
