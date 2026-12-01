@@ -15690,3 +15690,15 @@ the compilers.
 Details are provisional P824.
 
 There are 1858 tests, and all pass with clang and with gcc 15.
+
+### 867. CBI, Gaussian integers of any size
+
+**Claude** made #820 while #819's battery ran, in a copy: `CBI` at
+the end of modules/BigNum.k, with what `ci64` has, of BigInts.
+Neither compiler needed a change. It checked 12126 results against
+Python's integers, none differing. With it the user's order after
+#817 is done: the rename #818, `ci64` #819 and `CBI` #820.
+
+Details are provisional P825.
+
+There are 1861 tests, and all pass with clang and with gcc 15.

@@ -286,7 +286,9 @@ let complex_float(text:cstr, at:i64):i64 {
 
 // where the integer of the base at text[at] ends (#819), as i64(text,
 // base) reads one: a sign, then 0x before 16's digits, 0o before 8's and
-// 0b before 2's, or none, and digits of the base; -1 where no digit is
+// 0b before 2's, or none, and digits of the base; -1 where no digit is.
+// The n of a BigInt's text, 12n, is passed where it is no digit of the
+// base (#820), so a CBI's text reads, and a ci64 of it
 let complex_whole(text:cstr, at:i64, base:i64):i64 {
     var i:i64 = at
     if text[i] == '+' as u8 || text[i] == '-' as u8 { i += 1 }
@@ -307,7 +309,8 @@ let complex_whole(text:cstr, at:i64, base:i64):i64 {
         i += 1
         digits += 1
     }
-    return digits == 0 ? -1 : i
+    if digits == 0 { return -1 }
+    return text[i] == 'n' as u8 ? i + 1 : i
 }
 
 // where the part at text[at] ends: a float's where base is 0, and an

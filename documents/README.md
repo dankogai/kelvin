@@ -114,8 +114,9 @@ the design decisions, numbered `#N` throughout, are in
   `rat8` (#539); `BigRat` of two `BigInt`s, of any precision (#540).
 - [bignum.md](bignum.md): `#import <BigNum>`, the numbers of any
   size in one library (#590): `BigFloat`; `CBR` and `CBF`, complex
-  numbers of two BigRats and of two BigFloats; and math's functions of
-  them and of a `BigRat`, each to a precision.
+  numbers of two BigRats and of two BigFloats; math's functions of
+  them and of a `BigRat`, each to a precision; and `CBI`, a Gaussian
+  integer of two BigInts (#820).
 - [bigfloat.md](bigfloat.md): `BigFloat`, with `#import <BigNum>`, a
   float of any precision, a `BigInt` times a power of 2, rounded to
   `BigFloat.precision` bits, 128; `x.round(precision, rule)` (#576).

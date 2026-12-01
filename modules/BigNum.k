@@ -2,7 +2,8 @@
 // (#590): CBR, a complex number of two BigRats; BigFloat, a
 // floating-point number of any precision; CBF, a complex number of two
 // BigFloats; and math's functions, sqrt, exp, sin and the rest, of a
-// BigRat, a CBR, a BigFloat and a CBF, each to a precision.
+// BigRat, a CBR, a BigFloat and a CBF, each to a precision. CBI, a
+// Gaussian integer of two BigInts (#820), is last.
 //
 //     #import <BigNum>
 //     let x = BigFloat(1) / 3                              // a third, to 128 bits
@@ -3843,4 +3844,213 @@ extend f128 {
     let atanh():Self { atanh(self) }
     let pow(y:Self):Self { pow(self, y) }
     let atan2(x:Self):Self { atan2(self, x) }
+}
+
+// ========== CBI, a Gaussian integer of any size (#820) ==========
+
+// CBI is a complex number whose parts are BigInts, a Gaussian integer of
+// any size, as math's ci64 is one of two i64s; complexBigInt by its
+// alias.
+//
+//     #import <BigNum>
+//     let z = CBI(3, -4) ** 40                             // or (3 - 4n.i) ** 40
+//     println(z, " ", z % CBI(2n ** 70, 1n), " ", gcd(z, CBI(7, 1)))
+//
+// All of it is exact: + - * and unary -, with a BigInt or an i64 on
+// either side; a / b, cut toward zero in each part as a BigInt's
+// quotient is, and a % b, what that leaves; == and !=; gcd(a, b),
+// Euclid's by the nearest quotient; z ** n, n 0 or more; conj and norm,
+// a BigInt, each a method too; z.i, z rotated a quarter turn, and n.i of
+// a BigInt, CBI(0, n). By 0 a quotient is a BigInt's division by zero,
+// which ends the program.
+
+struct CBI {
+    real: BigInt
+    imag: BigInt
+}
+typealias complexBigInt = CBI
+
+// ---------- making one ----------
+
+let CBI(real:lent BigInt, imag:lent BigInt):CBI { (CBI){real.copy(), imag.copy()} }
+let CBI(real:lent BigInt):CBI { (CBI){real.copy(), BigInt(0)} }
+let CBI(real:i64, imag:i64):CBI { (CBI){BigInt(real), BigInt(imag)} }
+let CBI(real:i64):CBI { (CBI){BigInt(real), BigInt(0)} }
+let CBI(z:ci64):CBI { (CBI){BigInt(z.real), BigInt(z.imag)} }
+
+// a CBI of its text, in a base, all of it: what print writes, (3n-4n.i),
+// with 16, 8 or 2 its .hex, .oct or .bin, (+0x3n-0x4n.i); with the
+// parentheses or with none, a part alone, 3n or 4n.i, or the text of a
+// struct of the parts, {real: 3n, imag: -4n}. A part is a BigInt's text,
+// as BigInt(text, base) reads it, with its n or with none, and a part
+// left out is 0. Text that is no Gaussian integer is 0, as BigInt's is
+let CBI_read(text:cstr, base:i64):CBI {
+    if base < 2 || base > 36 { return (CBI){BigInt(0), BigInt(0)} }
+    let at = complex_layout(text, base)
+    if at.end < 0 { return (CBI){BigInt(0), BigInt(0)} }
+    var real = BigInt(0)
+    var imag = BigInt(0)
+    if at.real >= 0 {
+        let part:cstr := &text[at.real]
+        real = BigInt(part, base)
+    }
+    if at.imag >= 0 {
+        let part:cstr := &text[at.imag]
+        imag = at.negative ? -BigInt(part, base) : BigInt(part, base)
+    }
+    return (CBI){real.copy(), imag.copy()}
+}
+let CBI(text:cstr, base:i64):CBI { CBI_read(text, base) }
+let CBI(text:cstr):CBI { CBI_read(text, 10) }
+let CBI(text:const String^, base:i64):CBI { CBI_read(text^.cstr, base) }
+let CBI(text:const String^):CBI { CBI_read(text^.cstr, 10) }
+
+// of a CBI: a ci64, each part the nearest i64, its limit past its range;
+// a CBR, the same number; and the nearest cf64
+let ci64(z:lent CBI):ci64 { (ci64){z.real.i64, z.imag.i64} }
+let CBR(z:lent CBI):CBR { (CBR){BigRat(z.real), BigRat(z.imag)} }
+let cf64(z:lent CBI):cf64 { (cf64){z.real.f64, z.imag.f64} }
+
+// ---------- arithmetic ----------
+
+// n / d of a d above 0: cut toward zero, a BigInt's quotient, or the
+// nearest where near is true, a half away from zero
+let CBI_part(n:lent BigInt, d:lent BigInt, near:bool):BigInt {
+    let q = n / d
+    if !near { return q.copy() }
+    let left = (n - q * d).abs
+    if left + left >= d { return n.isNegative ? q - 1 : q + 1 }
+    return q.copy()
+}
+
+// a / b: a times b's conjugate, each part divided by b's norm; by 0 it
+// is a BigInt's division by zero
+let CBI_quotient(a:lent CBI, b:lent CBI, near:bool):CBI {
+    let d = b.real * b.real + b.imag * b.imag
+    let real = a.real * b.real + a.imag * b.imag
+    let imag = a.imag * b.real - a.real * b.imag
+    return (CBI){CBI_part(real, d, near), CBI_part(imag, d, near)}
+}
+
+// what a / b leaves, a - q * b
+let CBI_left(a:lent CBI, b:lent CBI, near:bool):CBI {
+    let q = CBI_quotient(a, b, near)
+    return (CBI){a.real - (q.real * b.real - q.imag * b.imag), a.imag - (q.real * b.imag + q.imag * b.real)}
+}
+
+extend CBI {
+    static let +(a:Self, b:Self):Self { (Self){a.real + b.real, a.imag + b.imag} }
+    static let +(a:Self, b:BigInt):Self { (Self){a.real + b, a.imag.copy()} }
+    static let +(a:BigInt, b:Self):Self { (Self){a + b.real, b.imag.copy()} }
+    static let +(a:Self, b:i64):Self { (Self){a.real + b, a.imag.copy()} }
+    static let +(a:i64, b:Self):Self { (Self){a + b.real, b.imag.copy()} }
+
+    static let -(a:Self):Self { (Self){-a.real, -a.imag} }
+    static let -(a:Self, b:Self):Self { (Self){a.real - b.real, a.imag - b.imag} }
+    static let -(a:Self, b:BigInt):Self { (Self){a.real - b, a.imag.copy()} }
+    static let -(a:BigInt, b:Self):Self { (Self){a - b.real, -b.imag} }
+    static let -(a:Self, b:i64):Self { (Self){a.real - b, a.imag.copy()} }
+    static let -(a:i64, b:Self):Self { (Self){a - b.real, -b.imag} }
+
+    static let *(a:Self, b:Self):Self {
+        (Self){a.real * b.real - a.imag * b.imag, a.real * b.imag + a.imag * b.real}
+    }
+    static let *(a:Self, b:BigInt):Self { (Self){a.real * b, a.imag * b} }
+    static let *(a:BigInt, b:Self):Self { (Self){a * b.real, a * b.imag} }
+    static let *(a:Self, b:i64):Self { (Self){a.real * b, a.imag * b} }
+    static let *(a:i64, b:Self):Self { (Self){a * b.real, a * b.imag} }
+
+    // a / b is cut toward zero in each part, as a BigInt's quotient is:
+    // CBI(7) / CBI(2) is 3, as 7n / 2n is. a % b is a - a / b * b, which
+    // may be of a greater norm than b: gcd is by the nearest
+    static let /(a:Self, b:Self):Self { CBI_quotient(a, b, false) }
+    static let /(a:Self, b:BigInt):Self { (Self){a.real / b, a.imag / b} }
+    static let /(a:BigInt, b:Self):Self { CBI_quotient(CBI(a), b, false) }
+    static let /(a:Self, b:i64):Self { (Self){a.real / b, a.imag / b} }
+    static let /(a:i64, b:Self):Self { CBI_quotient(CBI(a), b, false) }
+    static let %(a:Self, b:Self):Self { CBI_left(a, b, false) }
+    static let %(a:Self, b:BigInt):Self { (Self){a.real % b, a.imag % b} }
+    static let %(a:BigInt, b:Self):Self { CBI_left(CBI(a), b, false) }
+    static let %(a:Self, b:i64):Self { (Self){a.real % b, a.imag % b} }
+    static let %(a:i64, b:Self):Self { CBI_left(CBI(a), b, false) }
+
+    static let ==(a:Self, b:Self):bool { a.real == b.real && a.imag == b.imag }
+    static let !=(a:Self, b:Self):bool { !(a == b) }
+}
+
+// ---------- parts, gcd and powers ----------
+
+let conj(z:lent CBI):CBI { (CBI){z.real.copy(), -z.imag} }
+
+// real² + imag², a BigInt
+let norm(z:lent CBI):BigInt { z.real * z.real + z.imag * z.imag }
+
+// the greatest common divisor, Euclid's: each step leaves a - q * b of
+// the nearest q, whose norm is half of b's at most. Of the four that
+// differ by a unit it is the one of real > 0 and imag >= 0, as a ci64's
+// is; gcd of two zeros is 0
+let gcd(a:lent CBI, b:lent CBI):CBI {
+    var x = (CBI){a.real.copy(), a.imag.copy()}
+    var y = (CBI){b.real.copy(), b.imag.copy()}
+    while !(y.real.isZero && y.imag.isZero) {
+        let r = CBI_left(x, y, true)
+        x = (CBI){y.real.copy(), y.imag.copy()}
+        y = (CBI){r.real.copy(), r.imag.copy()}
+    }
+    let real:i64 = x.real.sign
+    let imag:i64 = x.imag.sign
+    if real > 0 && imag >= 0 { return (CBI){x.real.copy(), x.imag.copy()} }
+    if real <= 0 && imag > 0 { return (CBI){x.imag.copy(), -x.real} }
+    if real < 0 && imag <= 0 { return (CBI){-x.real, -x.imag} }
+    return (CBI){-x.imag, x.real.copy()}
+}
+
+// z to the n, by squaring; n is 0 or more, as a BigInt's exponent is
+let pow(z:lent CBI, n:i64):CBI {
+    if n < 0 { kv_array_fail("'**' of a CBI takes an exponent of 0 or more: a power of an integer less than 0 is no integer") }
+    var r = (CBI){BigInt(1), BigInt(0)}
+    var b = (CBI){z.real.copy(), z.imag.copy()}
+    var e:i64 = n
+    while e > 0 {
+        if (e & 1) != 0 { r = r * b }
+        e >>= 1
+        if e > 0 { b = b * b }
+    }
+    return (CBI){r.real.copy(), r.imag.copy()}
+}
+
+extend CBI {
+    let conj():Self { conj(self) }
+    let norm():BigInt { norm(self) }
+    let gcd(b:lent Self):Self { gcd(self, b) }
+    let pow(n:i64):Self { pow(self, n) }
+    let i:Self { (Self){-self.imag, self.real.copy()} }   // z rotated a quarter turn: z times i
+
+    // its text, which print shows and .cstr gives: (3n-4n.i), each part a
+    // BigInt's text, the imaginary part's sign joining the two
+    let string:String { complex_text(`${self.real}`, `${self.imag}`) }
+
+    // its parts' texts in base 16, 8 and 2: (+0x3n-0x4n.i)
+    let hex:String {
+        let real = self.real.hex
+        let imag = self.imag.hex
+        return complex_text(real.cstr, imag.cstr)
+    }
+    let oct:String {
+        let real = self.real.oct
+        let imag = self.imag.oct
+        return complex_text(real.cstr, imag.cstr)
+    }
+    let bin:String {
+        let real = self.real.bin
+        let imag = self.imag.bin
+        return complex_text(real.cstr, imag.cstr)
+    }
+
+    // z ** n, pow's
+    static let **(a:Self, b:i64):Self { pow(a, b) }
+}
+
+extend BigInt {
+    let i:CBI { (CBI){BigInt(0), self.copy()} }           // n rotated a quarter turn: CBI(0, n)
 }

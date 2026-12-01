@@ -251,6 +251,11 @@ A complex number of two `i64`s (#819): `ci64(3, -4)`, or `3 - 4.i`.
       `i64(text, base)` does: `ci64(z.hex, 16)` is `z`.
     - Text that is none is 0, `ci64("abc")` and `ci64("1.5")`: an
       integer has no NaN.
+    - A part may end in a `BigInt`'s `n`, `(3n-4n.i)`, a `CBI`'s text
+      (#820).
+- **Of any size** it is `<BigNum>`'s `CBI`, of two `BigInt`s
+  ([bignum.md](bignum.md), #820): `CBI(z)` of a `ci64`, and `ci64(z)`
+  of a `CBI`.
 - Not made: `ci32` and smaller ones, and the primes among Gaussian
   integers.
 

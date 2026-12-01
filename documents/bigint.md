@@ -249,3 +249,4 @@ repeated to the left, kept as short as it can be; zero is no limbs.
 | | `.copy()` | a new `BigInt` of the same value |
 | | `+ - * / %`, `== != < <= > >=`, `& \| ~ << >>`, `-b`, `~b` | with a `BigInt` or an `i64` on the other side; `<<` and `>>` by an `i64` |
 | | `+b` | its value, a new `BigInt` of a variable's; `+0xffn` is `255n` (#563) |
+| | `.i` | with `#import <BigNum>`, a `CBI`, `CBI(0, b)`: a Gaussian integer of any size, as `3n - 4n.i` ([bignum.md](bignum.md), #820) |

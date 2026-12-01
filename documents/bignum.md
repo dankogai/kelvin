@@ -1,6 +1,6 @@
 # BigNum: `#import <BigNum>`
 
-The numbers of any size, in one library: `BigFloat`, a float of any precision, `CBR` and `CBF`, complex numbers of two `BigRat`s and of two `BigFloat`s, and math's functions of a `BigRat`, a `CBR`, a `BigFloat` and a `CBF`.
+The numbers of any size, in one library: `BigFloat`, a float of any precision, `CBR` and `CBF`, complex numbers of two `BigRat`s and of two `BigFloat`s, math's functions of a `BigRat`, a `CBR`, a `BigFloat` and a `CBF`, and `CBI`, a Gaussian integer of two `BigInt`s.
 
 ## Synopsis
 
@@ -14,6 +14,7 @@ let main():int32 {
     let z = CBR(1n.over(2n), 1n.over(3n))        // of two BigRats, exact
     println(z * z, " ", sqrt(1n.over(4n)), " ", BigRat.pi(16))   // ((5n/36n)+(1n/3n).i) (1n/2n) (205887n/65536n)
     println(sqrt(2.0), " ", rat64(1, 3) + rat64(1, 6))   // 1.4142135623730951 (1/2): math's and Rational's come with it
+    println((3n - 4n.i) ** 2, " ", gcd(CBI(4, 7), CBI(1, -8)))   // (-7n-24n.i) (3n+2n.i): Gaussian integers, CBIs
     return 0
 }
 ```
@@ -39,6 +40,8 @@ is `<Rational>`'s ([rational.md](rational.md)).
     precision, and each a method too: below.
     - They were described in [math.md](math.md) until #592, which
       has the functions of an `f64` and of a `cf64` still.
+  - `CBI` (#820), `complexBigInt` by its alias, a Gaussian integer of
+    two `BigInt`s, exact in all it has: below.
 - **What it imports** is the program's too: `<math>`, with the
   functions of an `f64` and `cf64`, and `<Rational>`, with `rat64` and
   down and `BigRat`.
@@ -518,6 +521,67 @@ let main():int32 {
   - The inverses are a `CBR`'s, with as many bits after the point as
     make each part's bits good.
 
+### Gaussian integers of any size: `CBI`
+
+`CBI` (#820) is a complex number of two `BigInt`s
+([bigint.md](bigint.md)), as math's `ci64` is of two `i64`s
+([math.md](math.md)): every result is exact.
+
+```swift
+#import <BigNum>
+
+let main():int32 {
+    let z = CBI(3, -4)                           // or 3n - 4n.i
+    println(z, " ", z * z, " ", z ** 20)         // (3n-4n.i) (-7n-24n.i) (91004468168113n+28515500892816n.i)
+    println(CBI(7, 3) / CBI(2, -1), " ", CBI(7, 3) % CBI(2, -1))   // (2n+2n.i) (1n+1n.i)
+    println(gcd(CBI(4, 7), CBI(1, -8)), " ", z.norm(), " ", z.conj())   // (3n+2n.i) 25n (3n+4n.i)
+    return 0
+}
+```
+
+- **The type**: `CBI`, a struct with `real` and `imag` of `BigInt`;
+  `complexBigInt` is its alias. It owns its parts, as a `CBR` does.
+- **Making one**: `CBI(re, im)` and `CBI(re)`, of `BigInt`s or of
+  `i64`s; `CBI(z)` of a `ci64`.
+  - `n.i` of a `BigInt` is `CBI(0, n)`: `4n.i`, `3n - 4n.i`.
+  - Of a `CBI`: `ci64(z)`, each part the nearest `i64`, its limit past
+    its range; `CBR(z)`, the same number; `cf64(z)`, the nearest.
+- **Operators**: `+`, `-`, `*`, `/`, `%` and unary `-`, with a `CBI`, a
+  `BigInt` or an `i64` on either side; `==` and `!=`; `+=` and its
+  kin.
+  - `a / b` is cut toward zero in each part, as a `BigInt`'s quotient
+    is: `CBI(7) / CBI(2)` is `(3n+0n.i)`, `CBI(-7) / CBI(2)`
+    `(-3n+0n.i)`.
+  - `a % b` is `a - a / b * b`, what the quotient leaves.
+    - Its norm may be greater than `b`'s, less than twice it: it is
+      no remainder of Euclid's, which `gcd` takes.
+  - By 0 each is a `BigInt`'s division by zero, which ends the program.
+  - A `CBI` and a `ci64` do not mix, nor a `CBI` and a `CBR`: convert
+    one. It has no `<`.
+- **`gcd(a, b)`**, also `a.gcd(b)`: the greatest common divisor,
+  Euclid's, each step by the nearest quotient.
+  - It is the one of `real > 0` and `imag >= 0` among the four that
+    differ by a unit, as a `ci64`'s is; `gcd` of two zeros is 0.
+- **`z ** n`**, `pow(z, n)` and `z.pow(n)`: `z` to an `i64`, by
+  squaring.
+  - `n` is 0 or more: a negative one ends the program with a message.
+- **Parts**: `conj(z)`, and `norm(z)`, `real² + imag²`, a `BigInt`;
+  each a method too, and `z.i` is `z` times `i`.
+  - Its magnitude and its angle are a `CBR`'s: `abs(CBR(z))`.
+- **Its text**: `println` shows `CBI(3, -4)` as `(3n-4n.i)`, each part
+  a `BigInt`'s text, both always; so do `${z}`, `z.string` and
+  `z.cstr`.
+  - It pastes back as the number: `3n-4n.i` is `3n` less `4n.i`.
+  - `z.hex`, `z.oct` and `z.bin` are its parts' texts in that base:
+    `(+0x3n-0x4n.i)`.
+  - `CBI(text)` reads each: `(3n-4n.i)`, `{real: 3n, imag: -4n}`, with
+    spaces about, or a part alone, `3n`, `4n.i`; a part with its `n`
+    or with none.
+    - `CBI(text, base)` reads digits of the base, 2 to 36: `CBI(z.hex,
+      16)` is `z`.
+    - Text that is none is 0, as a `BigInt`'s is.
+    - `ci64(text)` reads a `CBI`'s text too, the `n` passed.
+
 ## Where it lives
 
 A module, modules/BigNum.k, built by `make` into a header and a
@@ -577,6 +641,16 @@ pow(x:BigFloat, y:BigFloat):BigFloat, pow(x:BigFloat, y:BigFloat, precision:int6
 atan2(y:BigFloat, x:BigFloat):BigFloat, atan2(y:BigFloat, x:BigFloat, precision:int64):BigFloat
 ```
 
+Of a `CBI` (#820):
+
+<!-- fragment -->
+```swift
+CBI(real:BigInt, imag:BigInt):CBI, CBI(real:BigInt):CBI, CBI(z:ci64):CBI   // and of i64s
+ci64(z:CBI):ci64, CBR(z:CBI):CBR, cf64(z:CBI):cf64
+CBI(text:cstr):CBI, CBI(text:cstr, base:int64):CBI                         // and of a String by reference
+conj(z:CBI):CBI, norm(z:CBI):BigInt, gcd(a:CBI, b:CBI):CBI, pow(z:CBI, n:int64):CBI
+```
+
 ## Properties and methods
 
 | On | Property or method | Gives |
@@ -621,3 +695,14 @@ atan2(y:BigFloat, x:BigFloat):BigFloat, atan2(y:BigFloat, x:BigFloat, precision:
 | | `.sqrt(p)`, `.exp(p)`, ..., `.pow(w)`, `.pow(w, p)` | the same, each part to `p` significant bits |
 | `CBR`, `cf64` | `CBR(z)`, `cf64(z)` | of a `CBF`: its value exactly, and the nearest `cf64` |
 | `BigFloat` (#581) | `.i` | `CBF(0, x)`: the value rotated a quarter turn |
+| `CBI` (#820) | `.real`, `.imag` | the parts, fields, each a `BigInt` |
+| | `+`, `-`, `*`, prefix `-`, `==`, `!=` | exact, of two, or with a `BigInt` or an `i64` on either side |
+| | `z / w`, `z % w` | the quotient, cut toward zero in each part, and what it leaves; by 0 a `BigInt`'s division by zero |
+| | `.conj()`, `.gcd(w)`, `.pow(n)`, `.i` | a `CBI`: the conjugate, the greatest common divisor, `z` to an `i64` of 0 or more, `z` times `i` |
+| | `z ** n` | `pow(z, n)` |
+| | `.norm()` | `real² + imag²`, a `BigInt` |
+| | `.string`, `${z}`, `println(z)`, `.cstr` | `(3n-4n.i)`: each part a `BigInt`'s text, both always |
+| | `.hex`, `.oct`, `.bin` | `(+0x3n-0x4n.i)` and its kin, a `String` |
+| | `CBI(text)`, `CBI(text, base)` | of its text, digits of the base, a part with its `n` or none; 0 of text that is none |
+| | `ci64(z)`, `CBR(z)`, `cf64(z)` | of a `CBI`: each part the nearest `i64`, the same number, the nearest `cf64` |
+| `BigInt` (#820) | `.i` | `CBI(0, n)`: the value rotated a quarter turn |

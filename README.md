@@ -1066,3 +1066,6 @@ So far the changes from C are these, by topic.
 - `ci64` is a Gaussian integer, a complex number of two `i64`s, the
   prelude's: `3 - 4.i`, `+ - *` exact, `/` and `%` cut toward zero as
   an integer's, `gcd`, `**`, and its text, `(3-4.i)` (#819)
+- `CBI` is a Gaussian integer of any size, of two `BigInt`s, with
+  `#import <BigNum>`: `3n - 4n.i`, all that a `ci64` has, exact, and
+  its text, `(3n-4n.i)` (#820)
