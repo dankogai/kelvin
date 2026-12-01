@@ -26,8 +26,10 @@ let main():i32 {
     println(exp(f128(12000)), " ", exp(f128(-12000)), " ", exp(f128(11356)), " ", exp(f128(-11400)))
     // an f128 as a BigFloat, exactly, and the nearest f128 to a BigFloat
     println(BigFloat(f128.pi), " ", f128(BigFloat.pi(200)) == f128.pi, " ", f128(BigFloat("0.1", 200)) == f128("0.1"))
-    // an f64's are its own still
-    println(sin(1.5), " ", exp(1.0))
+    // an f64's are its own still, of the platform's C library: its last digit is not asked
+    let s:f64 = sin(1.5)
+    let e:f64 = exp(1.0)
+    println(s > 0.9974949866 && s < 0.9974949867, " ", e > 2.7182818284 && e < 2.7182818285, " ", f128(e) == f128.e)
     return 0
 }
 // out: true true true true
@@ -44,4 +46,4 @@ let main():i32 {
 // out: -0.0 -0.0 -0.0 1.0 1.0
 // out: inf 0.0 7.04914579998566243846196748833784977e+4931 1.10384044562529026680041474533509262e-4951
 // out: 3.14159265358979323846264338327950279748 true true
-// out: 0.99749498660405445 2.7182818284590451
+// out: true true false

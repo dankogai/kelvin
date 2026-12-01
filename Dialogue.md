@@ -15628,3 +15628,15 @@ named, is not in the user's order: it listed it under Not ordered.
 Details are provisional P820.
 
 There are 1852 tests, and all pass with clang and with gcc 15.
+
+### 863. The test of #815, on FreeBSD
+
+**Claude** pushed #815, its battery clean, and CI's FreeBSD failed one
+test of it: the line of tests/run/f128_functions.k that printed an
+f64's exp(1.0), which FreeBSD's C library gives one bit apart. Every
+line of an f128 was the same there. It made #816, the fix of the
+line.
+
+Details are provisional P821.
+
+There are 1852 tests, and all pass with clang and with gcc 15.
