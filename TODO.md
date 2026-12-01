@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #813.
+What is left, checked against the code after #814.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -15,13 +15,16 @@ What is left, checked against the code after #813.
   bits.
   - Done: the type, its text and its conversions (#811); its
     arithmetic, `+ - * /` and the square root (#812); a literal where
-    an f128 goes, in both compilers (#813).
+    an f128 goes, in both compilers (#813); the type's attributes
+    (#814).
   - Left, in parts:
-    - the type's attributes, `.pi`, `.sign`, `.abs` and their kin;
     - the functions that need BigFloat, with `#import <BigNum>`;
     - then `c128`.
   - Its division is a bit at a time, 116 steps, and its square root
     BigInt's: right, and slow (#812).
+  - `x.sign = -1`, `x.exponent = e` and `x.significand = s` of an f128
+    are not set, as an f64's are: a var attribute's, which kc does not
+    read in a module's header yet, below (#814).
 - kc, where it differs from kelvinc, each of any number type (#810
   found):
   - `(unsigned long)d`, `(long long)d` and `(unsigned char)d`, a C
@@ -36,6 +39,10 @@ What is left, checked against the code after #813.
     `expected '}', found '('`, kc's words another sentence.
   - A struct where a condition goes, `if b {`: kelvinc's `a condition
     must be a bool, not struct box`, kc's `not box` (#811 found).
+  - A var attribute in a module's header, `var sign:i64` of an extend
+    in M.kh, as kelvinc --prelude and --lib write a settable attribute:
+    kc's `expected '{', found 'let'`, so no module built so has one
+    (#814 found).
   - A type's attribute as an arm of a choice: `c ? f128.nan :
     f128.infinity` is built by kelvinc, and kc's `'f128' names 14
     functions`; `let y = c ? i64.max : i64.min` is kc's `'y' needs a
@@ -102,14 +109,14 @@ Looked at and decided, or the same in both compilers: no item to do.
   - A change of what a program means, or of what it must write, is
     0.5.0.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #813 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #814 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P815 to P818, the details of #810 to #813, until reviewed; the
+- P815 to P819, the details of #810 to #814, until reviewed; the
   reviews confirmed every row to P814, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -117,9 +124,9 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 554 programs of tests/run and examples, and
+- kc builds each of the 556 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1265 programs of tests/error in kelvinc's words
+- kc says each of the 1266 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:

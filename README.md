@@ -1053,3 +1053,6 @@ So far the changes from C are these, by topic.
   f128, with an `i64`, a `u64` or an `f64` on either side (#812)
 - A number literal where an `f128` goes is an f128, exact to 113 bits:
   `var x:f128 = 0.1`, `x + 0.1`, `f128(0.1)` (#813)
+- `f128`'s attributes, as an `f64`'s: `f128.pi` and the other
+  constants, `x.sign`, `x.exponent`, `x.significand`, `x.dec`, `x.hex`,
+  `x.floor()` and its kin, `f128.random()` (#814)

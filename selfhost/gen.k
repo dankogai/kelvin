@@ -1238,6 +1238,8 @@ let search_type_of(n:int64):int64
 let gen_search(n:int64)
 let value_mismatch_text(v:int64, vy:int64):String    // a prototype: ?? asks it too (#340)
 let f128_lit(v:int64, y:int64):bool                  // a prototype: resolve_op asks it (#813)
+let f128_lit_form(v:int64):bool                      // prototypes: method_chosen asks them (#814)
+let is_f128(y:int64):bool
 let eager_of(n:int64):int64    // prototypes: eager map and the rest (#329)
 let eager_type_of(n:int64):int64
 let gen_eager(n:int64)
@@ -1755,6 +1757,31 @@ let method_chosen(n:int64, f:int64):int64 {
     if !method_names_of.has(f) { some += f }
     for d in decls {
         if nodes[d].kind == D_FN && nodes[d].c >= 0 && method_names_of.has(d) && same_text(method_names_of.get(d, 0 - 1), w) && same_text(nodes[d].c, nodes[f].c) { some += d }
+    }
+    var lit_arg:int64 = nodes[n].b                       // a literal where each method of the name takes an f128 is one: f128.random(10) (#814)
+    var lit_k = 0
+    while lit_arg >= 0 {
+        if f128_lit_form(lit_arg) {
+            var fy:int64 = 0 - 1
+            var all = true
+            for d in some {
+                var p:int64 = nodes[d].a
+                var j = 0
+                while p >= 0 && j < lit_k {
+                    p = nodes[p].next
+                    j += 1
+                }
+                if p < 0 { continue }
+                if is_f128(nodes[p].ty) {
+                    fy = nodes[p].ty
+                } else {
+                    all = false
+                }
+            }
+            if all && fy >= 0 { f128_lit(lit_arg, fy) }
+        }
+        lit_arg = nodes[lit_arg].next
+        lit_k += 1
     }
     var best:int64 = choose_among(n, &some, false)
     if best == 0 - 1 { best = choose_among(n, &some, true) }   // a T fits a T?, the second look (#222)

@@ -525,6 +525,123 @@ let f128_read(text:cstr):f128 {
 let f128(text:cstr):f128 { f128_read(text) }
 let f128(text:const String^):f128 { f128_read(text^.cstr) }
 
+// ---------- its parts, and its whole numbers ----------
+
+// of its three integers (#598), as an f64's: the number nearest sign *
+// significand * 2^exponent, a tie to the even one. A negative
+// significand's sign is taken with the sign's, and a zero has the
+// sign's; a sign that is neither -1 nor 1 makes a NaN
+let f128(sign:i64, exponent:i64, significand:i128):f128 {
+    if sign != 1 && sign != -1 { return f128_a_nan() }
+    var neg = sign < 0
+    var mag:u128 = significand as u128
+    if significand < 0 {
+        neg = !neg
+        mag = 0 - (significand as u128)
+    }
+    if mag == 0 { return f128_a_zero(neg) }
+    return f128_pack(neg, exponent, mag, false)
+}
+
+// how many of v's low bits are 0, v not 0
+let f128_low_zeros(v:u128):i64 {
+    var n:i64 = 0
+    var w:u128 = v
+    while (w & 1) == 0 {
+        w >>= 1
+        n += 1
+    }
+    return n
+}
+
+// a number's odd significand (#598), an i128: 0 of a zero and of a NaN,
+// 1 of an infinity
+let f128_odd(x:f128):i128 {
+    if f128_exp_of(x) == 0x7fff { return f128_frac_of(x) == 0 ? 1 : 0 }
+    if f128_is_zero(x) { return 0 }
+    let m:u128 = f128_sig(x)
+    return (m >> f128_low_zeros(m)) as i128
+}
+
+// x as a whole number: toward zero (0), down (1), up (2), or to the
+// nearest, a half away from zero (3), as C's trunc, floor, ceil and
+// round. An infinity, a NaN and a zero are themselves, and a result of
+// 0 keeps x's sign
+let f128_whole(x:f128, how:i64):f128 {
+    if f128_exp_of(x) == 0x7fff || f128_is_zero(x) { return x }
+    let neg = f128_neg_of(x)
+    let m:u128 = f128_sig(x)
+    let q:i64 = f128_pow(x)
+    if q >= 0 { return x }
+    let down:i64 = 0 - q                                // the bits below the point
+    var whole:u128 = down >= 128 ? 0 : m >> down
+    let rest:u128 = down >= 128 ? m : m & (((1 as u128) << down) - 1)
+    var up = false
+    if how == 1 { up = neg && rest != 0 }
+    if how == 2 { up = !neg && rest != 0 }
+    if how == 3 { up = down <= 128 && rest >= ((1 as u128) << (down - 1)) }
+    if up { whole += 1 }
+    if whole == 0 { return f128_a_zero(neg) }
+    return f128_pack(neg, 0, whole, false)
+}
+
+// its hex float, with a sign always, as an f64's (#603, #607): +0x1.8p+1,
+// the digits after its first 1, the zeros at their end left out, and the
+// power of 2 of that 1, with its sign but of 0, +0x1p0; a subnormal by
+// its first 1 too; +0x0p0, +inf, -inf, nan
+let f128_hex(x:f128):String {
+    if f128_is_nan(x) { return $"nan" }
+    var s = f128_neg_of(x) ? $"-" : $"+"
+    if f128_is_inf(x) {
+        s += "inf"
+        return s
+    }
+    if f128_is_zero(x) {
+        s += "0x0p0"
+        return s
+    }
+    let m:u128 = f128_sig(x)
+    let top:i64 = f128_top(m)
+    let e:i64 = top + f128_pow(x)
+    var frac:u128 = top == 0 ? 0 : m & (((1 as u128) << top) - 1)
+    var bits:i64 = top
+    let pad:i64 = (4 - bits % 4) % 4
+    frac = frac << pad
+    bits += pad
+    while bits > 0 && (frac & 15) == 0 {
+        frac >>= 4
+        bits -= 4
+    }
+    s += "0x1"
+    if bits > 0 { s += "." }
+    let digits:cstr := "0123456789abcdef"
+    while bits > 0 {
+        bits -= 4
+        s += digits[((frac >> bits) & 15) as i64] as u32
+    }
+    s += "p"
+    if e != 0 { s += e < 0 ? "-" : "+" }
+    s += String(e < 0 ? 0 - e : e)
+    return s
+}
+
+// from 0.0 up to 1.0, without it, by 113 bits of the system's (#547);
+// and from start up to lim, without it: a start not below its limit, a
+// NaN or an infinity has no such number, and ends the program
+let f128_random():f128 {
+    let bits:u128 = (((kv_random_u64() as u128) << 64) | (kv_random_u64() as u128)) >> 15
+    return f128_pack(false, -113, bits, false)
+}
+let f128_random_in(start:f128, lim:f128):f128 {
+    let wide:f128 = f128_add(lim, (f128){start.lo, start.hi ~ ((1 as u64) << 63)})
+    if f128_cmp(start, lim) != -1 || f128_exp_of(wide) == 0x7fff {
+        kv_array_fail("'T.random(start, lim)' takes a start below its limit, both finite, and this has no number between them")
+    }
+    var x:f128 = f128_add(start, f128_mul(wide, f128_random()))
+    while f128_cmp(x, lim) != -1 { x = f128_add(start, f128_mul(wide, f128_random())) }   // rounded up to the limit: drawn again
+    return x
+}
+
 // ---------- what it has ----------
 
 extend f128 {
@@ -532,6 +649,62 @@ extend f128 {
     static let zero:Self = {0, 0}
     static let infinity:Self = {0, 0x7fff000000000000}
     static let nan:Self = {0, 0x7fff800000000000}
+
+    // the type's constants, as an f64's (#546) and the mathematics', each
+    // the nearest f128: a literal where an f128 goes is one (#813)
+    static let pi:Self = 3.14159265358979323846264338327950288419716939937510
+    static let tau:Self = 6.28318530717958647692528676655900576839433879875021
+    static let e:Self = 2.71828182845904523536028747135266249775724709369995
+    static let ln2:Self = 0.69314718055994530941723212145817656807550013436025
+    static let ln10:Self = 2.30258509299404568401799145468436420760110148862877
+    static let log2e:Self = 1.44269504088896340735992468100189213742664595415298
+    static let log10e:Self = 0.43429448190325182765112891891660508229439700580366
+    static let sqrt2:Self = 1.41421356237309504880168872420969807856967187537694
+    static let signalingNaN:Self = {0, 0x7fff400000000000}
+    static let greatestFiniteMagnitude:Self = 0x1.ffffffffffffffffffffffffffffp16383
+    static let leastNormalMagnitude:Self = 0x1p-16382
+    static let leastNonzeroMagnitude:Self = 0x1p-16494
+    static let ulpOfOne:Self = 0x1p-112
+    static let max:Self = 0x1.ffffffffffffffffffffffffffffp16383
+    static let min:Self = 0x1p-16382
+    static let epsilon:Self = 0x1p-112
+    static let radix:i64 = 2
+
+    // from 0.0 up to 1.0; from 0.0, or from start, up to lim (#547)
+    static let random():Self { f128_random() }
+    static let random(lim:Self):Self { f128_random_in((Self){0, 0}, lim) }
+    static let random(start:Self, lim:Self):Self { f128_random_in(start, lim) }
+
+    // -1 or 1, an i64, by its sign's bit (#597): a zero's and a NaN's too
+    let sign:i64 { f128_neg_of(self) ? -1 : 1 }
+    // its magnitude: the sign's bit cleared
+    let abs:Self { (Self){self.lo, self.hi & 0x7fffffffffffffff} }
+    // the two integers it is with its sign (#598): self is sign *
+    // significand * 2^exponent, the significand odd, below 2^113, an i128;
+    // a zero's are 0 and 0, an infinity's 0 and 1, a NaN's 0 and 0. They
+    // are read, not set: f128(sign, exponent, significand) makes one
+    let exponent:i64 {
+        if f128_exp_of(self) == 0x7fff || f128_is_zero(self) { return 0 }
+        return f128_pow(self) + f128_low_zeros(f128_sig(self))
+    }
+    let significand:i128 { f128_odd(self) }
+
+    // its text with a sign always, +2.0, and its hex float, +0x1p+1
+    let dec:String {
+        if f128_is_nan(self) || f128_neg_of(self) { return f128_text(self) }
+        var s = $"+"
+        let t:String = f128_text(self)
+        s += &t
+        return s
+    }
+    let hex:String { f128_hex(self) }
+
+    // as a whole number: down, up, toward zero, and to the nearest, a
+    // half away from zero, as C's
+    let floor():Self { f128_whole(self, 1) }
+    let ceil():Self { f128_whole(self, 2) }
+    let trunc():Self { f128_whole(self, 0) }
+    let round():Self { f128_whole(self, 3) }
 
     let isNaN:bool { f128_exp_of(self) == 0x7fff && f128_frac_of(self) != 0 }
     let isInfinite:bool { f128_exp_of(self) == 0x7fff && f128_frac_of(self) == 0 }

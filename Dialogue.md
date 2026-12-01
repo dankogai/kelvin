@@ -15604,3 +15604,15 @@ is the literal too; a variable's value and `0.1:f64` are the f64's.
 Details are provisional P818.
 
 There are 1846 tests, and all pass with clang and with gcc 15.
+
+### 861. f128's attributes
+
+**Claude** wrote #813, the literal, and while its battery ran made
+#814, f128's attributes: what an f64 has by name, by the same name
+and rule, in modules/f128.k. x.sign, x.exponent and x.significand
+are read and not set: kc does not read a settable attribute in a
+module's header yet, which it listed in TODO.md.
+
+Details are provisional P819.
+
+There are 1849 tests, and all pass with clang and with gcc 15.

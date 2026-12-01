@@ -2360,6 +2360,8 @@ kc reads what it is written in, and little more.
     global; resolve_op of an operand beside an f128.
   - resolve_f128_literal, asked first by type_of, makes `f128(0.1)`
     the literal, and an arm of a choice beside an f128.
+  - method_chosen asks it too (#814), where each method of the name
+    takes an f128 there: `f128.random(10)`.
   - tests/run's f128_literal.k and f128_literals.k, 234 literals, have
     them.
 - **`f128`, the prelude's module** (#811), as kelvinc's.
