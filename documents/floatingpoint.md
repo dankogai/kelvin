@@ -50,6 +50,8 @@ text, print and show as text. Integers are in
   - C's suffixes `f` and `L` (`1.5f`, `1.5L`) are errors. The type
     belongs on the declaration, or on the value as an annotation:
     `var f:f32 = 1.5`, `1.5:f32`.
+  - Where an `f128` goes it is an f128, exact to 113 bits (#813):
+    [f128.md](f128.md).
   - A floating literal is an `f64`: `let d = 1.5`, `let e = 1e9`; see
     [grammar.md](grammar.md).
   - **`nan` and `inf`** are literals of `f64` too (#261), in any case,

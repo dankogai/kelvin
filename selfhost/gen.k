@@ -1237,6 +1237,7 @@ let search_of(n:int64):int64    // prototypes: a Dictionary's contains, firstKey
 let search_type_of(n:int64):int64
 let gen_search(n:int64)
 let value_mismatch_text(v:int64, vy:int64):String    // a prototype: ?? asks it too (#340)
+let f128_lit(v:int64, y:int64):bool                  // a prototype: resolve_op asks it (#813)
 let eager_of(n:int64):int64    // prototypes: eager map and the rest (#329)
 let eager_type_of(n:int64):int64
 let gen_eager(n:int64)
@@ -3081,8 +3082,145 @@ let cstr_place(a:int64):bool {
     return y >= 0 && types[y].kind != Y_C && types[y].kind != Y_TYPEOF && !is_owner(y)
 }
 
+// ---------- a literal where an f128 goes (#813) ----------
+
+// whether y is the prelude's f128 (#811): the struct of modules/f128.k,
+// which a type of the files' own of the name is not
+let is_f128(y:int64):bool {
+    if y < 0 || types[y].kind != Y_STRUCT || !tok_is(types[y].name, "f128") { return false }
+    let d:int64 = struct_of(y)
+    if d < 0 { return false }
+    return fnames[toks[nodes[d].t].file].ends("f128.kh") || fnames[toks[nodes[d].t].file].ends("f128.k")
+}
+
+// a number token's value as an f128, the nearest: a float's digits by
+// the prelude's own reader, f128(text), which kc has as every program
+// has; an integer's, in decimal, 0x, 0b, 0o or C's octal, reckoned in
+// f128s, exactly. A _ among the digits is left out
+let f128_of_tok(t:int64):f128 {
+    var text = $""
+    for i in 0..<toks[t].len {
+        let c:uint32 = codes[toks[t].at + i]
+        if c != '_' { text += c }
+    }
+    let s:cstr := text.cstr
+    if float_tok(t) { return f128(s) }
+    var base:int64 = 10
+    var i:int64 = 0
+    if s[0] == '0' as uint8 && s[1] != 0 {
+        let w:uint8 = s[1] | 32
+        if w == 'x' as uint8 {
+            base = 16
+            i = 2
+        } else if w == 'b' as uint8 {
+            base = 2
+            i = 2
+        } else if w == 'o' as uint8 {
+            base = 8
+            i = 2
+        } else {
+            base = 8
+            i = 1
+        }
+    }
+    var x = f128(0)
+    while s[i] != 0 {
+        let c:uint8 = s[i] | 32
+        let d:int64 = c >= 'a' as uint8 ? (c - 'a' as uint8) as int64 + 10 : (s[i] - '0' as uint8) as int64
+        x = x * base + d
+        i += 1
+    }
+    return x
+}
+
+// a number's token that kc writes itself, at the line of token at
+let made_number(s:String^, at:int64):int64 {
+    let from:int64 = codes.count as int64
+    for c in s^.codepoints { codes += c }
+    add_tok(T_NUM, from, codes.count as int64 - from, toks[at].line, toks[at].file)
+    return toks.count as int64 - 1
+}
+
+// A number literal where an f128 goes is read as one, exact to 113 bits,
+// as kelvinc's literal_to_f128: v, a literal in digits, inf or nan, with
+// a sign or none, becomes the f128's bits, (f128){lo, hi}, its node an
+// N_INIT of the type y; false of anything else, which stays
+let f128_lit(v:int64, y:int64):bool {
+    if v < 0 || !is_f128(y) { return false }
+    var neg = false
+    var w:int64 = v
+    while nodes[w].kind == N_UNARY && (tok_is(nodes[w].t, "-") || tok_is(nodes[w].t, "+")) && nodes[w].a >= 0 {
+        if tok_is(nodes[w].t, "-") { neg = !neg }
+        w = nodes[w].a
+    }
+    var x = f128(0)
+    if nodes[w].kind == N_NUM {
+        x = f128_of_tok(nodes[w].t)
+    } else if float_word(w) {
+        x = f128(word_no_case(nodes[w].t, "nan") ? "nan" : "inf")
+    } else {
+        return false
+    }
+    if neg { x = -x }
+    var lo:String = $`${x.lo.hex}`
+    var hi:String = $`${x.hi.hex}`
+    let a:int64 = make_node(N_NUM, made_number(&lo, nodes[v].t))
+    let b:int64 = make_node(N_NUM, made_number(&hi, nodes[v].t))
+    nodes[a].next = b
+    nodes[v].kind = N_INIT
+    nodes[v].a = 0 - 1
+    nodes[v].b = a
+    nodes[v].c = 0 - 1
+    nodes[v].ty = y
+    nodes[v].flag = 0
+    return true
+}
+
+// whether v is a number literal as f128_lit takes one
+let f128_lit_form(v:int64):bool {
+    var w:int64 = v
+    while w >= 0 && nodes[w].kind == N_UNARY && (tok_is(nodes[w].t, "-") || tok_is(nodes[w].t, "+")) { w = nodes[w].a }
+    return w >= 0 && (nodes[w].kind == N_NUM || float_word(w))
+}
+
+// f128(0.1) and float128(0.1): the literal read as an f128, not the f64
+// of it made one, as kelvinc's f128_of_literal; and c ? x : 0.5, the
+// literal arm beside an f128
+var f128_calls:Dictionary<int64, bool> = ${:}
+let resolve_f128_literal(n:int64) {
+    if nodes[n].kind == N_COND && nodes[n].b >= 0 && nodes[n].c >= 0 {
+        let yb:int64 = type_of(nodes[n].b)
+        if is_f128(yb) {
+            f128_lit(nodes[n].c, yb)
+        } else if is_f128(type_of(nodes[n].c)) {
+            f128_lit(nodes[n].b, type_of(nodes[n].c))
+        }
+        return
+    }
+    if nodes[n].kind != N_CALL || f128_calls.has(n) { return }
+    let a:int64 = nodes[n].a
+    if a < 0 || nodes[a].kind != N_ID { return }
+    let ns = tok_is(nodes[a].t, "Kelvin.f128") || tok_is(nodes[a].t, "Kelvin.float128")   // Kelvin.f128(0.1): the prelude's, as kc.k marks it (#600)
+    if !ns && (!(tok_is(nodes[a].t, "f128") || tok_is(nodes[a].t, "float128")) || var_type(nodes[a].t) >= 0) { return }
+    let arg:int64 = nodes[n].b
+    if arg < 0 || nodes[arg].next >= 0 { return }
+    var w:int64 = arg
+    while nodes[w].kind == N_UNARY && (tok_is(nodes[w].t, "-") || tok_is(nodes[w].t, "+")) && nodes[w].a >= 0 { w = nodes[w].a }
+    if !((nodes[w].kind == N_NUM && float_tok(nodes[w].t)) || float_word(w)) { return }
+    f128_calls[n] = true
+    let y:int64 = type_of(n)                             // the maker's result, the prelude's f128 or another's
+    if failed || !f128_lit(arg, y) { return }
+    nodes[n].kind = N_INIT
+    nodes[n].a = 0 - 1
+    nodes[n].b = nodes[arg].b
+    nodes[n].c = 0 - 1
+    nodes[n].ty = y
+    nodes[n].flag = 0
+}
+
 let type_of(n:int64):int64 {
     resolve_anon_word(n)                                 // red, rgb(v) (#694)
+    resolve_f128_literal(n)                              // f128(0.1), c ? x : 0.5 (#813)
     if nodes[n].kind == N_CALL && word_misused(n, false) { return 0 - 1 }   // int(x), cstr(p) (#612); a bare i32 where it is written
     resolve_op(n)                                        // a + b, a struct's operator, is the call of it (#471)
     resolve_bigbits(n)                                   // b.bits[k] of a BigInt, BigInt([b, ...]) (#531)
@@ -4018,6 +4156,7 @@ let zero_literal(t:int64):bool {
 let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
     if failed { return false }
     if want < 0 { return true }
+    if f128_lit(v, want) { return true }                 // a literal where an f128 goes is one (#813)
     let wk:ykind = types[want].kind
     if (wk == Y_PTR || wk == Y_CSTR) && zeros_computed_said(v) { return false }   // (#800)
     if wk == Y_C || wk == Y_FN || wk == Y_TYPEOF || wk == Y_VOID || wk == Y_PARAM { return true }
@@ -4165,6 +4304,7 @@ let var_type_or(a:int64):int64 {
 }
 
 let gen_arg_to(a:int64, p:int64, d:int64):bool {
+    if p >= 0 { f128_lit(a, nodes[p].ty) }               // half(0.1) of an f128's parameter (#813)
     if lent_param(d, p) && is_owner(type_of(a)) {       // an operand its caller keeps, read where it is (#501)
         gen_expr(a)
         return true
@@ -5368,6 +5508,33 @@ let choose_overload(n:int64, name:String^, wraps:bool):int64 {
     }
     if at <= 7 { ns = false }
     if !ns { bare = name^.copy() }
+    var lit_arg:int64 = nodes[n].b                       // a literal where each function of the name takes an f128 is one, as kelvinc's (#813)
+    var lit_k = 0
+    while lit_arg >= 0 {
+        if f128_lit_form(lit_arg) {
+            var fy:int64 = 0 - 1
+            var all = true
+            for i in 0..<decls.count as int64 {
+                let d:int64 = decls[i]
+                if !all || nodes[d].kind != D_FN || nodes[d].c >= 0 || tok_text(nodes[d].t) != bare { continue }
+                var p:int64 = nodes[d].a
+                var j = 0
+                while p >= 0 && j < lit_k {
+                    p = nodes[p].next
+                    j += 1
+                }
+                if p < 0 { continue }
+                if is_f128(nodes[p].ty) {
+                    fy = nodes[p].ty
+                } else {
+                    all = false
+                }
+            }
+            if all && fy >= 0 { f128_lit(lit_arg, fy) }
+        }
+        lit_arg = nodes[lit_arg].next
+        lit_k += 1
+    }
     for i in 0..<decls.count as int64 {
         let d:int64 = decls[i]
         if nodes[d].kind != D_FN || nodes[d].c >= 0 || tok_text(nodes[d].t) != bare { continue }
@@ -5683,6 +5850,10 @@ let resolve_op(n:int64) {
     let ya:int64 = is_word_value(a) ? 0 - 1 : type_of(a)
     let yb:int64 = b < 0 || is_word_value(b) ? 0 - 1 : type_of(b)
     if failed { return }
+    if !unary && (f128_lit(b, ya) || f128_lit(a, yb)) { // x + 0.1 (#813): the literal beside an f128 is one, exactly
+        resolve_op(n)
+        return
+    }
     if builtin_kind(ya) != Y_VOID || builtin_kind(yb) != Y_VOID { // a String's, an Array's: their own, or their errors
         op_settled[n] = true
         return
@@ -12526,6 +12697,7 @@ let wrong_for_array(v:int64, y:int64):cstr {
 let member_value_ok(v:int64, f:int64, s:int64):bool {
     let y:int64 = nodes[f].ty
     if y < 0 || failed { return !failed }
+    if f128_lit(v, y) { return true }                    // {0.1, 2} of a struct whose member is an f128 (#813)
     let k:ykind = types[y].kind
     if k == Y_FN { return !fn_name_refused(v, y) }       // {twice, 1} of a member that is a function: the overload of its type (#764)
     var lead = $"'"
@@ -12567,6 +12739,7 @@ let bare_init(n:int64):bool {
 // (#217, #229); a bool or any number where a number goes (#415)
 let fits_value(n:int64, t:int64):bool {
     if t < 0 { return false }
+    if f128_lit(n, t) { return true }                    // 0.1 as some(0.1) of an f128? (#813)
     let k:nkind = nodes[n].kind
     let tk:ykind = types[t].kind
     let literal = k == N_NUM || k == N_CHAR || k == N_BOOL || (k == N_UNARY && tok_is(nodes[n].t, "-") && nodes[nodes[n].a].kind == N_NUM)
@@ -17613,6 +17786,11 @@ let braces_refused(a:int64):bool {
 
 let gen_assign(n:int64) {
     if (tok_is(nodes[n].t, "=") || tok_is(nodes[n].t, ":=")) && bare_declaration(nodes[n].a) { return }
+    if tok_is(nodes[n].t, "=") && nodes[n].a >= 0 && nodes[n].b >= 0 && f128_lit_form(nodes[n].b) {   // xs[0] = 0.3, b.a = 0.3 of an f128's place (#813)
+        let py:int64 = type_of(nodes[n].a)
+        if failed { return }
+        f128_lit(nodes[n].b, py)
+    }
     if tok_is(nodes[n].t, "=") && nodes[n].b >= 0 && (nodes[nodes[n].b].kind == N_ARRAY || nodes[nodes[n].b].kind == N_DICT || nodes[nodes[n].b].kind == N_SET) && literal_names_overload(n, nodes[n].b) { return }
     if tok_is(nodes[n].t, "=") && nodes[n].b >= 0 && (nodes[nodes[n].b].kind == N_DICT || nodes[nodes[n].b].kind == N_SET) && nodes[nodes[n].b].b >= 0 && untyped_key_refused(nodes[nodes[n].b].b) { return }   // s = ${1.5}: an assignment's ${...} is of its elements' type, no key's (#774)   // a = $[twice]: an assignment's $[...] is of its elements' type, which an overloaded name has not, as kelvinc says it (#769)
     if tok_is(nodes[n].t, ":=") && nodes[nodes[n].a].kind == N_ID && nodes[n].b >= 0 && (nodes[nodes[n].b].kind == N_EMPTY || (nodes[nodes[n].b].kind == N_ARRAY && nodes[nodes[n].b].b < 0)) && var_type(nodes[nodes[n].a].t) >= 0 {   // a := $[]: := of a value first, as kelvinc says it, before the empty Array is asked its type (#764)
@@ -22434,6 +22612,7 @@ let fn_type_text(fn:int64):String {
 // check_typed_value says it: text and numbers by what they are, else its
 // type; "" where it is one, or what only C sees (#339, #340)
 let value_mismatch_text(v:int64, vy:int64):String {
+    if f128_lit(v, vy) { return $"" }                   // var x:f128 = 0.1 (#813): the literal read as an f128
     let k:nkind = nodes[v].kind
     let vk:ykind = types[vy].kind
     let number = k == N_NUM || k == N_CHAR || k == N_BOOL || (k == N_UNARY && tok_is(nodes[v].t, "-") && nodes[nodes[v].a].kind == N_NUM)
@@ -26110,6 +26289,7 @@ let gen_program() {
             }
             if nodes[d].ty < 0 { set_ty(d, inferred(d)) }       // (#214)
             if failed { return }
+            if nodes[d].a >= 0 { f128_lit(nodes[d].a, nodes[d].ty) }   // let G:f128 = 0.1 (#813)
             write_type(nodes[d].ty)                      // a function type inferred, let f := g (#428)
             if lazy_externs.contains(d) {                // a module's global, given its value at its first use by its module: read through its getter, as kelvinc's (#493, #730)
                 first_use[tok_text(nodes[d].t)] = d

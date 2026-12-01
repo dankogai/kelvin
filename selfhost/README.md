@@ -2345,6 +2345,23 @@ kc reads what it is written in, and little more.
     array_pointer_element_other.k, array_pointer_case_other.k,
     zeros_in_array_literal.k and zeros_in_dictionary_literal.k have
     them.
+- **A literal where an f128 goes** (#813), as kelvinc's
+  literal_to_f128.
+  - gen.k's f128_lit makes the node of a literal in digits, `inf` or
+    `nan`, with a sign or none, an N_INIT of the f128's type, its two
+    members numbers that kc writes, the bits.
+    - The bits are reckoned by the prelude's own f128, which kc has
+      as every program has: f128(text) of a float's digits, and an
+      integer's in f128s, exactly.
+  - It is asked where a typed value is checked: typed_value_ok,
+    value_mismatch_text, fits_value and member_value_ok; gen_arg_to of
+    an argument, and choose_overload where each function of the name
+    takes an f128 there; gen_assign of a place; gen_program of a
+    global; resolve_op of an operand beside an f128.
+  - resolve_f128_literal, asked first by type_of, makes `f128(0.1)`
+    the literal, and an arm of a choice beside an f128.
+  - tests/run's f128_literal.k and f128_literals.k, 234 literals, have
+    them.
 - **`f128`, the prelude's module** (#811), as kelvinc's.
   - kc.k's load_prelude reads f128.kh where the files name `f128` or
     `float128`, after RegExp's and BigInt's, and what it imports,

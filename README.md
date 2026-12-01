@@ -1051,3 +1051,5 @@ So far the changes from C are these, by topic.
   compared and shown, every digit of 36 (#811)
 - `f128`'s arithmetic, `+ - * /` and the square root, each the nearest
   f128, with an `i64`, a `u64` or an `f64` on either side (#812)
+- A number literal where an `f128` goes is an f128, exact to 113 bits:
+  `var x:f128 = 0.1`, `x + 0.1`, `f128(0.1)` (#813)

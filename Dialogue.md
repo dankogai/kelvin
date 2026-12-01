@@ -15590,3 +15590,17 @@ still; the next part reads it as an f128.
 Details are provisional P817.
 
 There are 1842 tests, and all pass with clang and with gcc 15.
+
+### 860. A literal where an f128 goes
+
+**Claude** wrote #812, f128's arithmetic, pushed when its battery was
+clean, its CI green, and made #813, the literal: a number literal
+where an f128 goes is read as one by both compilers, exact to 113
+bits, as the user answered. kelvinc, which is C and has no BigInt,
+reads the digits in a routine of its own, checked against exact
+arithmetic; kc reads them by the prelude's f128 itself. `f128(0.1)`
+is the literal too; a variable's value and `0.1:f64` are the f64's.
+
+Details are provisional P818.
+
+There are 1846 tests, and all pass with clang and with gcc 15.

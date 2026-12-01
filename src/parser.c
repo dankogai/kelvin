@@ -802,6 +802,8 @@ static Type *cstr_type(Pos pos);
 static bool is_cstr(Type *t);
 static Expr *drop_cstr(Expr *v, Type *target);
 static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos);
+static bool literal_to_f128(Expr *v, Type *want);
+static bool is_f128(Type *t);
 static bool count_var(Expr *e);
 static void member_value(Expr *v, Type *want, const char *lead, Pos pos);
 static bool computed_decl; /* while a declaration's value is read, at computed_decl_pos (#779) */
@@ -6496,6 +6498,10 @@ static Expr *parse_choice(void) {
     expect_p(":");
     e->c = parse_conditional();
     chain_temps = saved_chain;
+    if (is_f128(value_type(e->b))) /* c ? x : 0.5 (#813): the literal arm beside an f128 is one */
+        literal_to_f128(e->c, value_type(e->b));
+    else if (is_f128(value_type(e->c)))
+        literal_to_f128(e->b, value_type(e->c));
     e->is_bool = seen_bool(e); /* C would promote two bools to int */
     if (is_owner(value_type(e->b)) && owner_place(e->b) != owner_place(e->c)) { /* an error unless it is returned (#203) */
         Expr *place = owner_place(e->b) ? e->b : e->c;
@@ -8415,6 +8421,8 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
     if (!want)
         return;
     dollar_retarget(v, want); /* $["a"] where a $[cstr] goes is of cstrs, in place (#616) */
+    if (literal_to_f128(v, want)) /* var x:f128 = 0.1 (#813): the literal read as an f128 */
+        return;
     bool want_ptr = want->kind == T_PTR; /* as written: unqualified reads an array as its first element's address */
     want = unqualified(want);
     Decl *rec;
@@ -8642,7 +8650,82 @@ static void kelvin_name(Token *t) {
 
 static void resolve_call_of(Expr *call);
 
+/* is t the prelude's f128 (#811): the struct of modules/f128.k, which a
+   program's own type of the name is not */
+static bool is_f128(Type *t) {
+    Decl *r = NULL;
+    t = t ? unqualified(t) : NULL;
+    if (!t || t->kind != T_BASE || type_class(t, &r) != 's' || !r || !r->name || strcmp(r->name, "f128"))
+        return false;
+    const char *slash = r->pos.file ? strrchr(r->pos.file, '/') : NULL;
+    const char *base = slash ? slash + 1 : r->pos.file;
+    return base && (!strcmp(base, "f128.k") || !strcmp(base, "f128.kh"));
+}
+
+/* A number literal where an f128 goes is read as one (#813), exact to
+   113 bits, the user's answer: 0.1 is the nearest f128 to a tenth, where
+   an f64 first would be the f64's. v, a literal in digits, inf or nan,
+   with a sign or none, becomes the f128's bits, (f128){lo, hi}, by
+   f128lit.c's f128_literal; false of anything else, which stays */
+static bool literal_to_f128(Expr *v, Type *want) {
+    if (!v || !is_f128(want))
+        return false;
+    bool neg = false;
+    Expr *lit = v;
+    while (lit->kind == E_PREFIX && lit->op && (!strcmp(lit->op, "-") || !strcmp(lit->op, "+")) && lit->a) {
+        neg = neg != (lit->op[0] == '-');
+        lit = lit->a;
+    }
+    if (lit->kind != E_LITERAL || !lit->text)
+        return false;
+    const char *s = lit->text;
+    if (!(isdigit((unsigned char)s[0]) || (s[0] == '.' && isdigit((unsigned char)s[1])) || !strcmp(s, "inf") || !strcmp(s, "nan")))
+        return false;
+    uint64_t hi, lo;
+    if (!f128_literal(s, neg, &hi, &lo))
+        return false;
+    Pos pos = v->pos;
+    bool paren = v->paren;
+    Expr *init = new_expr(E_INIT, pos);
+    Expr *l = new_expr(E_LITERAL, pos), *h = new_expr(E_LITERAL, pos);
+    l->text = strfmt("0x%llx", (unsigned long long)lo);
+    h->text = strfmt("0x%llx", (unsigned long long)hi);
+    list_push(&init->items, l);
+    list_push(&init->designators, NULL);
+    list_push(&init->items, h);
+    list_push(&init->designators, NULL);
+    *v = (Expr){0};
+    v->kind = E_COMPOUND;
+    v->pos = pos;
+    v->paren = paren;
+    v->type = unqualified(want);
+    v->a = init;
+    return true;
+}
+
+/* f128(0.1) and float128(0.1) (#813): the literal read as an f128, not
+   the f64 of it made one; an integer's digits are exact either way */
+static bool f128_of_literal(Expr *call) {
+    if (!call->a || call->a->kind != E_IDENT || !call->a->text || call->items.len != 1 ||
+        (strcmp(call->a->text, "f128") && strcmp(call->a->text, "float128")) || names_local(call->a)) /* a local of the name is the program's own */
+        return false;
+    Type *t = base_type("struct f128", call->pos);
+    Expr *arg = call->items.data[0], *lit = arg;
+    while (lit->kind == E_PREFIX && lit->a)
+        lit = lit->a;
+    if (lit->kind != E_LITERAL || !lit->text || !literal_type(lit) || strcmp(literal_type(lit), "f64"))
+        return false;
+    if (!literal_to_f128(arg, t))
+        return false;
+    bool paren = call->paren;
+    *call = *arg;
+    call->paren = paren;
+    return true;
+}
+
 static void resolve_call(Expr *call) {
+    if (f128_of_literal(call))
+        return;
     resolve_call_of(call);
     if (call->a && call->a->kind == E_IDENT)
         ns_mark(call, call->a->text);
@@ -8699,6 +8782,19 @@ static void resolve_call_of(Expr *call) {
     }
     List cands = overloads_of(callee->text, NULL);
     Decl *only = cands.len == 1 ? cands.data[0] : NULL;
+    for (int k = 0; k < call->items.len; k++) { /* a literal where each function of the name takes an f128 is one (#813) */
+        Type *ft = NULL;
+        bool all = cands.len > 0;
+        for (int c = 0; c < cands.len && all; c++) {
+            Decl *cd = cands.data[c];
+            if (k >= cd->params.len)
+                continue;
+            ft = ((Var *)cd->params.data[k])->type;
+            all = is_f128(ft);
+        }
+        if (all && ft)
+            literal_to_f128(call->items.data[k], ft);
+    }
     if (only) {
         reject_unfit_only(only, (Expr **)call->items.data, call->items.len, call->pos, strfmt("'%s'", callee->text));
         typed_args(call, only);
@@ -8922,6 +9018,10 @@ static bool user_operator_on(const char *op, Type *t) {
 static Expr *resolve_operator(Expr *e, const char *op, Expr *a, Expr *b) {
     Decl *r;
     Type *ta = arg_type(a), *tb = b ? arg_type(b) : NULL;
+    if (b && is_f128(ta) && literal_to_f128(b, ta)) /* x + 0.1 (#813): the literal beside an f128 is one, exactly */
+        tb = arg_type(b);
+    else if (b && is_f128(tb) && literal_to_f128(a, tb))
+        ta = arg_type(a);
     bool record = (ta && type_class(ta, &r) == 's') || (tb && type_class(tb, &r) == 's') || may_be_record(a) ||
                   (b && may_be_record(b));
     List cands = overloads_of(NULL, op);
@@ -11449,6 +11549,8 @@ static Expr *parse_initializer_for(Type *t) {
         }
         bool braced = is_p(peek(), "{") || is_p(peek(), "[");
         Expr *value = string_of_literal(drop_cstr(parse_initializer_for(item), item), item); /* a cstr into a u8^ member (#52) */
+        if (item) /* {0.1, 2} of a struct whose member is an f128, [0.1] of an array of them (#813) */
+            literal_to_f128(value, item);
         if (item && item->kind == T_ARRAY && value->kind == E_COMPOUND && value->type && value->type->kind == T_ARRAY) {
             if (record) {
                 const char *mn = d ? d->text : ((Var *)record->members.data[next])->name;
@@ -14409,6 +14511,7 @@ static void implicit_return_of(Decl *d) {
                      kelvin_type(d->ret));
         last->kind = S_RETURN;
         last->closed = false; /* its owner is returned, not dropped (#81) */
+        literal_to_f128(last->expr, d->ret); /* { 0.1 } of an f128's function (#813) */
         reject_unfit_literal(last->expr, d->ret); /* (#663) */
         pick_overload(last->expr, d->ret);
         last->expr = optional_of(string_of_ranged(last->expr, d->ret), d->ret, last->expr->pos); /* a T, or none, of a T? result, as return wraps it (#114) */
