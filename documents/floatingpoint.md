@@ -28,12 +28,16 @@ text, print and show as text. Integers are in
 |--------|---|
 | `f32` `f64` | `float`, `double` |
 | `float32` `float64` | the same, by their full names (#151) |
+| `clongdouble` | `long double`, C's own, of the platform's size (#810) |
 
 - **The types:** `f32` and `f64`, also by their full names `float32`
   and `float64` (#151), the same type by another name, `var x:float64`,
   `float32(n)`, `float64.pi`.
   - C's `float` and `double` are errors that suggest the Kelvin name.
-  - `long double` has no Kelvin spelling yet, and `f128` waits too.
+  - C's `long double` is `clongdouble` (#810), of the platform's size,
+    for C's interfaces: see
+    [C's long double](#cs-long-double-clongdouble).
+  - `f128`, the same on every platform, is not yet.
   - C99's `_Complex` is left out on purpose (#404); Kelvin's own
     complex numbers, `c64` and `c32`, are in modules/math.k, with the
     functions of `math.h` as functions and methods, `x.sin()`, and the
@@ -223,9 +227,54 @@ text, print and show as text. Integers are in
   - The bits are the system's, with no seed, as an integer type's
     are: [integers.md](integers.md).
 
+### C's long double: `clongdouble`
+
+```swift
+#import <stdlib.h> as C
+#import <math.h> as C
+let q:clongdouble = strtold("2.5", nowhere)             // C's long double, as the platform has it
+println(sqrtl(q * 10), " ", q / 2, " ", f64(q) + 1)     // 5.0 1.25 3.5
+```
+
+- **`clongdouble`** is C's `long double` (#810), named as `cstr` is:
+  C's type, not one of Kelvin's.
+  - Its size is the platform's:
+    - an `f64`'s 53 bits on Apple's arm64;
+    - x87's 64 bits on x86 Linux;
+    - 113 bits on arm64 Linux.
+  - So it is for C's interfaces: `strtold`, `sqrtl`, a member of a
+    struct that a header declares.
+    - A number that is the same everywhere is an `f64`.
+  - `long double` itself is an error that names it.
+- **Its arithmetic is C's:** `+ - * /`, the comparisons, `+=` and its
+  kin, and `**`, C's `powl`.
+  - With an `f64`, an `f32` or an integer, the result is a
+    `clongdouble`.
+- **It converts** to and from every number.
+  - `clongdouble(x)` and `x as clongdouble` make one.
+  - `f64(q)`, `f32(q)` and `i64(q)` give the nearest value the type
+    holds, as every converter does.
+  - Where one goes, a number is converted as C converts it:
+    `var q:clongdouble = d`, `var d:f64 = q`.
+  - A literal is an `f64` first, as C's `0.1` with no suffix is a
+    double.
+    - `clongdouble("0.1")` reads every digit the platform keeps, by
+      C's `strtold`.
+- **It prints** as an `f64` does, with the digits its size needs:
+  `println(q)`, a template's `${q}`, `String(q)` and `q.cstr`.
+  - So its text reads back, `clongdouble(text)`, on the platform that
+    printed it.
+- **What it has not** is what Kelvin's own floats have.
+  - The type's constants, `f64.pi` and the rest, and `T.random()`.
+  - `.abs`, `.sign`, `.exponent`, `.significand`, `.isNaN` and its
+    kin, `.dec` and `.hex`, and the methods of the mathematics,
+    `x.sin()`.
+  - Convert it, `f64(q).hex`, or call C's function, `fabsl(q)`.
+  - It is no key of a Dictionary or a Set, as no float is.
+
 ## Where it lives
 
-The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing linked. Their text (`.cstr`, `.dec`, `.hex`), printing them, and reading them from text (`f64("1.5")`) are the prelude's, `libkelvin`, linked without an import. Complex numbers of Kelvin's own come with `#import <math>`.
+The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing linked. `clongdouble` is C's `long double`, and of Kelvin's it has its text and its reading alone, the prelude's `kv_cstr_f80`, `kv_string_f80` and `kv_text_f80`. Their text (`.cstr`, `.dec`, `.hex`), printing them, and reading them from text (`f64("1.5")`) are the prelude's, `libkelvin`, linked without an import. Complex numbers of Kelvin's own come with `#import <math>`.
 
 ## Properties and methods
 
@@ -237,6 +286,8 @@ The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing 
 | | `.radix` | 2, an `i64` (#546) |
 | | `T.random()` | a number from 0.0 up to 1.0, without it, by the system's random bits (#547) |
 | | `T.random(lim)`, `T.random(start, lim)` | from 0.0, or from `start`, up to `lim`, without it (#547) |
+| `clongdouble` | `clongdouble(x)`, `clongdouble(text)` | C's `long double` of a number, or read from text by C's `strtold` (#810) |
+| | `.size`, `.align`, `.type`, `.typename`, `.cstr` | as an `f64`'s, of C's `long double` (#810) |
 | `f32`, `f64` | `.size` | `sizeof`, a `size_t` |
 | | `.align` | `alignof` of its type, a `size_t` (#395) |
 | | `.type`, `.typename` | the type, where a type goes; its name as text |

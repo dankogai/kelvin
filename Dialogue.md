@@ -15528,3 +15528,31 @@ confirmed by #809.
 Details are P814, confirmed by #809 itself.
 
 There are 1816 tests, and all pass with clang and with gcc 15.
+
+### 857. clongdouble, C's long double
+
+**User:** give `long double` and `f128` a Kelvin spelling. Hmm... the
+true FP128 arithmetic is not yet standard in C. Your suggestion?
+
+- We already have BigFloat so we can implement that!
+- Just the same as C's `long double`, leaving it to the platform
+
+**Claude** checked the platforms first: on this Mac C's long double is
+a double and there is no _Float128; on x86 Linux it is x87's 64 bits,
+on arm64 Linux binary128; binary128 is software wherever Kelvin
+builds. It suggested both, as two types: `f128` as Kelvin's own
+binary128, the same bits everywhere, a plain value with BigFloat for
+its text and its functions; and C's long double under a name that
+claims no size, for C's interfaces.
+
+**User:** both, two types (recommended); clongdouble (recommended)
+
+**Claude** made #810, the small one first: `clongdouble` in both
+compilers, with C's arithmetic, conversions, text out and in, and
+errors in Kelvin's words for what Kelvin's own floats alone have. It
+listed in TODO.md the older differences it found on the way, and
+`f128` as ordered and not begun.
+
+Details are provisional P815.
+
+There are 1835 tests, and all pass with clang and with gcc 15.

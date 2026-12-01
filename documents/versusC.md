@@ -48,6 +48,7 @@ marks one *(provisional)*.
 | `unsigned long v = 10UL;` | `var v:u64 = 10` |
 | `int64_t n; uint8_t b; double x;` | `var n:i64; var b:u8; var x:f64`, or by the full names, `int64`, `uint8`, `float64` (#151) |
 | `float f = 1.5f;` | `var f:f32 = 1.5` |
+| `long double q = strtold(s, NULL);` | `let q:clongdouble = strtold(s, nowhere)`: C's type, by a name that claims no size (#810) |
 | `1UL << 40` | `1:u64 << 40` |
 | `uint16_t u = 0xdead;` | `var u = 0xdead:u16` (inferred as `u16`) |
 | `const char *s;`, `char *s;` | `var s:cstr` (immutable text, #52), or `var s:u8^` for bytes to write |
@@ -235,9 +236,11 @@ These C features stay out, as decided (#294):
 
 - **`typedef`**: Kelvin names a type anew with `typealias A = T`
   (#149), so a `typedef` is an error that says so (#294).
-- **`long double`**: its meaning is the platform's, and aarch64 has no
-  binary128 in hardware.
-  - `f128` stays on the wishlist until that is resolved.
+- **`long double`**, the words: the type's meaning is the platform's,
+  so Kelvin's name for it claims no size, `clongdouble` (#810), for
+  C's interfaces.
+  - See [floatingpoint.md](floatingpoint.md#cs-long-double-clongdouble).
+  - `f128`, the same bits on every platform, is not yet.
 - **`register`**: C's hint to keep a variable in a register, which
   compilers decide for themselves, is an error that says so (#640).
 - **`_Noreturn`**: no word is needed, as kelvinc marks a function that

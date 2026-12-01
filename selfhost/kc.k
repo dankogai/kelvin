@@ -1035,7 +1035,7 @@ let kelvin_names():bool {
         let x:int64 = t + 2
         var name:tok = toks[x]
         let call = x + 1 < n && toks[x + 1].kind == T_PUNCT && tok_is(x + 1, "(")
-        let words:[cstr] = ["i8", "i16", "i32", "i64", "i128", "u8", "u16", "u32", "u64", "u128", "f32", "f64", "bool", "String", "cstr", "Bytes", "Array", "Dictionary", "Set", "Optional", "Result", "Task", "Iterator", "Range", "SYS", "int8", "int16", "int32", "int64", "int128", "uint8", "uint16", "uint32", "uint64", "uint128", "float32", "float64", "print", "println"]
+        let words:[cstr] = ["i8", "i16", "i32", "i64", "i128", "u8", "u16", "u32", "u64", "u128", "f32", "f64", "clongdouble", "bool", "String", "cstr", "Bytes", "Array", "Dictionary", "Set", "Optional", "Result", "Task", "Iterator", "Range", "SYS", "int8", "int16", "int32", "int64", "int128", "uint8", "uint16", "uint32", "uint64", "uint128", "float32", "float64", "print", "println"]
         var word = false
         for w in words {
             if tok_is(x, w) { word = true }

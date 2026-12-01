@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #808.
+What is left, checked against the code after #810.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -9,8 +9,28 @@ What is left, checked against the code after #808.
 
 ## Open
 
-- kc: no difference from kelvinc is listed.
-- kelvinc: no fault is listed.
+- `f128`, ordered with `clongdouble` (#810), the user's answer: IEEE
+  binary128 in Kelvin's own software, the same bits on every platform.
+  - A 16-byte value as `rat64` is, no owner; its arithmetic in integer
+    code; BigFloat for its text and its functions.
+  - Not C's `_Float128`: Apple's clang has none.
+  - In parts, none begun: the type with its literals and text, its
+    arithmetic, the type's attributes, the functions, then `c128`.
+- kc, where it differs from kelvinc, each of any number type (#810
+  found):
+  - `(unsigned long)d`, `(long long)d` and `(unsigned char)d`, a C
+    cast of two words other than `long double`: kelvinc's `C casts are
+    not Kelvin: ...`, kc's `expected ')', found 'long'`, at the second
+    word.
+  - `a.type(2)` of a number: kelvinc's `f64 has no member 'type'`,
+    kc's `this method is not known`.
+  - `(a, b) = (b, a)` is kelvinc's `what ',' gives is a value, and no
+    place to set`, and built by kc.
+  - `enum e { v(i64), w }`, a case written as a call: kelvinc's
+    `expected '}', found '('`, kc's words another sentence.
+- Both, C's error where Kelvin's words could come (#810 found):
+  - `String(x)` of an `i128` or a `u128`.
+  - `x % 1`, `x & 1` and `x << 1` of a float.
 
 ## Not ordered
 
@@ -19,7 +39,6 @@ Larger than a fix, each waiting for the user's word.
 - Self-hosting's mid goal, no C emission, has no number yet.
 - Closures and protocols: neither is in 0.4.0, and protocols come
   first when one is taken up.
-- `long double` and `f128` have no Kelvin spelling yet.
 - Safe primes of `<Prime>`, `BigInt.generateSafePrime(bits)`: not now,
   as the user answered for #672.
 
@@ -56,23 +75,24 @@ Looked at and decided, or the same in both compilers: no item to do.
   - A change of what a program means, or of what it must write, is
     0.5.0.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #809 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #810 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P814, and a review's own
-  detail row is confirmed by that review (#675).
+- P815, the details of #810, until reviewed; the reviews confirmed
+  every row to P814, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 546 programs of tests/run and examples, and
+- kc builds each of the 547 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1243 programs of tests/error in kelvinc's words
+- kc says each of the 1261 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -93,7 +113,8 @@ The numbers:
     written after it, which holds one of the C's types (#807).
 - Additions, each leaving every program as it was: `#import <Prime>`
   (#668), `_` among a literal's digits (#671),
-  `BigInt.generatePrime(bits)` (#672).
+  `BigInt.generatePrime(bits)` (#672), `clongdouble`, C's `long
+  double` (#810).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

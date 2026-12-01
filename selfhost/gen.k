@@ -602,6 +602,7 @@ let put_ctype(y:int64) {
     case Y_U128: put("unsigned __int128")
     case Y_F64: put("double")
     case Y_F32: put("float")
+    case Y_CLD: put("long double")
     case Y_BOOL: put("bool")
     case Y_CSTR: put(types[y].name == 2 ? "const uint8_t *restrict" : "const uint8_t *")   // cstr restrict (#718)
     case Y_STRING: put("kv_string")
@@ -1402,6 +1403,10 @@ let gen_random(n:int64) {
     let tn:String = mangled(y)
     let a:int64 = nodes[n].b
     let count:int64 = count_args(a)
+    if k == Y_CLD {                                      // as kelvinc says it (#810)
+        gen_error(nodes[n].a, "'.random()' is of an integer's type, of f32, f64 or of bool, and clongdouble is C's long double: convert one, as in 'clongdouble(f64.random())'")
+        return
+    }
     if k == Y_BOOL {
         if count != 0 {
             gen_error(nodes[n].a, "bool.random() takes nothing: it is true or false, each as likely")
@@ -1413,7 +1418,7 @@ let gen_random(n:int64) {
     put("((")
     put_ctype(y)
     put(")")
-    if k == Y_F64 || k == Y_F32 {
+    if is_float_kind(k) {
         if count > 2 {
             var m:String = tn.copy()
             m += ".random takes nothing, a limit, or a start and a limit, as in '"
@@ -1854,8 +1859,8 @@ let index_fits(a:int64, t:int64, strict:bool):bool {
     if k == N_NUM || (k == N_UNARY && tok_is(nodes[a].t, "-") && nodes[nodes[a].a].kind == N_NUM) {
         let ay:int64 = type_of(a)
         if strict { return ay == t }
-        let float_lit = ay >= 0 && (types[ay].kind == Y_F64 || types[ay].kind == Y_F32)
-        return float_lit ? tk == Y_F64 || tk == Y_F32 : is_int_kind(tk)
+        let float_lit = ay >= 0 && (is_float_kind(types[ay].kind))
+        return float_lit ? is_float_kind(tk) : is_int_kind(tk)
     }
     if k == N_CHAR { return false }
     let ay:int64 = type_of(a)
@@ -2285,10 +2290,10 @@ let arith_type(n:int64):int64 {
     if ya < 0 || yb < 0 { return ya }
     let ak:ykind = types[ya].kind
     let bk:ykind = types[yb].kind
-    let af = ak == Y_F64 || ak == Y_F32
-    let bf = bk == Y_F64 || bk == Y_F32
+    let af = is_float_kind(ak)
+    let bf = is_float_kind(bk)
     if !(is_int_kind(ak) || af) || !(is_int_kind(bk) || bf) { return ya }
-    if af || bf { return ak == Y_F64 || bk == Y_F64 ? base_type(Y_F64) : base_type(Y_F32) }
+    if af || bf { return ak == Y_CLD || bk == Y_CLD ? base_type(Y_CLD) : ak == Y_F64 || bk == Y_F64 ? base_type(Y_F64) : base_type(Y_F32) }   // C's long double the widest (#810)
     let t:int64 = nodes[n].t
     if tok_is(t, "<<") || tok_is(t, ">>") { return promoted_int(ya) }
     let la = nodes[a].kind == N_NUM || nodes[a].kind == N_CHAR
@@ -3376,7 +3381,7 @@ let type_of(n:int64):int64 {
         }
         let yk:ykind = types[y].kind
         if tok_is(t, "bits") && (is_int_kind(yk) || enum_int(y)) { return type_of_kind(Y_ARRAY, base_type(Y_BOOL), -1) }   // x.bits, its width of bools (#530), an enum's value's an i32's (#469)
-        if tok_is(t, "bits") && (yk == Y_BOOL || yk == Y_F64 || yk == Y_F32) {   // as kelvinc says it
+        if tok_is(t, "bits") && (yk == Y_BOOL || is_float_kind(yk)) {   // as kelvinc says it
             var m = $"'.bits' is an integer's bits, each a bool, and this is "
             if yk == Y_BOOL { m += "a bool" } else {
                 let w:String = kelvin_type_text(y)
@@ -4332,6 +4337,7 @@ let c_number_type(x:int64):int64 {
         let ak:ykind = types[a].kind
         let bk:ykind = types[b].kind
         if tok_is(t, "<<") || tok_is(t, ">>") { return is_int_kind(ak) ? promoted_int(a) : 0 - 1 }
+        if ak == Y_CLD || bk == Y_CLD { return base_type(Y_CLD) }
         if ak == Y_F64 || bk == Y_F64 { return base_type(Y_F64) }
         if ak == Y_F32 || bk == Y_F32 { return base_type(Y_F32) }
         if !is_int_kind(ak) || !is_int_kind(bk) { return -1 }
@@ -4340,7 +4346,7 @@ let c_number_type(x:int64):int64 {
     let y:int64 = type_of(x)
     if y < 0 { return -1 }
     let yk:ykind = types[y].kind
-    return is_int_kind(yk) || yk == Y_F64 || yk == Y_F32 ? y : 0 - 1
+    return is_int_kind(yk) || is_float_kind(yk) ? y : 0 - 1
 }
 
 // whether text, a number's, starts with a 0 and so is no decimal
@@ -4752,6 +4758,7 @@ let mangled(y:int64):String {
     case Y_U128: return $"u128"
     case Y_F64: return $"f64"
     case Y_F32: return $"f32"
+    case Y_CLD: return $"clongdouble"
     case Y_BOOL: return $"bool"
     case Y_CSTR: return types[y].name == 2 ? $"cstr restrict" : $"cstr"
     case Y_STRING: return $"String"
@@ -5282,7 +5289,7 @@ let put_ns_name(d:int64) {
 
 // a number to choose overloads by, as kelvinc's numeric_type: bool too, as C's _Bool
 let is_number_kind(k:ykind):bool {
-    return is_int_kind(k) || k == Y_F64 || k == Y_F32 || k == Y_BOOL
+    return is_int_kind(k) || is_float_kind(k) || k == Y_BOOL
 }
 
 // whether x is a word with no type of its own, none, ok(v) or err(e): not
@@ -5510,7 +5517,7 @@ let number_kind_of(a:int64):int64 {
 let param_kind_of(y:int64):int64 {
     if y < 0 { return 0 }
     if is_int_kind(types[y].kind) { return 1 }
-    if types[y].kind == Y_F64 || types[y].kind == Y_F32 { return 2 }
+    if is_float_kind(types[y].kind) { return 2 }
     return 0
 }
 
@@ -6182,7 +6189,7 @@ let put_record_word(y:int64) {
 // whether print shows v as it is: a number, a bool, text
 let plain_shown(v:int64):bool {
     let k:ykind = types[v].kind
-    return is_int_kind(k) || k == Y_F64 || k == Y_F32 || k == Y_BOOL || k == Y_STRING || k == Y_BYTES || k == Y_CSTR
+    return is_int_kind(k) || is_float_kind(k) || k == Y_BOOL || k == Y_STRING || k == Y_BYTES || k == Y_CSTR
 }
 
 // whether print shows v inside a value by its text, as kelvinc's
@@ -6511,7 +6518,7 @@ let show_value(v:int64, path:cstr, t:int64, level:cstr) {
         put(");\n")
     } else {
         put("{ uint8_t _kv_b[256]; ")
-        put(k == Y_BOOL ? "kv_cstr_bool" : k == Y_I128 ? "kv_cstr_i128" : k == Y_U128 ? "kv_cstr_u128" : is_unsigned_kind(k) ? "kv_cstr_u64" : k == Y_F64 ? "kv_cstr_f64" : k == Y_F32 ? "kv_cstr_f32" : "kv_cstr_i64")
+        put(k == Y_BOOL ? "kv_cstr_bool" : k == Y_I128 ? "kv_cstr_i128" : k == Y_U128 ? "kv_cstr_u128" : is_unsigned_kind(k) ? "kv_cstr_u64" : k == Y_F64 ? "kv_cstr_f64" : k == Y_F32 ? "kv_cstr_f32" : k == Y_CLD ? "kv_cstr_f80" : "kv_cstr_i64")
         put("(")
         put_self(path, t)
         put(", _kv_b); kv_out_put(o, _kv_b); }\n")
@@ -7543,7 +7550,7 @@ let gen_io_method(n:int64, a:int64) {
         let k:ykind = xy >= 0 ? types[xy].kind : Y_C
         let text = nodes[x].kind == N_STR || nodes[x].kind == N_TPL || k == Y_CSTR
         if letter == 'i' || letter == 'f' {
-            let ok = k == Y_C || (letter == 'f' ? is_number_kind(k) : (is_number_kind(k) && k != Y_F64 && k != Y_F32))
+            let ok = k == Y_C || (letter == 'f' ? is_number_kind(k) : (is_number_kind(k) && !is_float_kind(k)))
             if !ok || text {
                 var e = $"argument "
                 e += String(i + 1)
@@ -7936,7 +7943,7 @@ let put_os_args(n:int64, args:const String^):bool {
         let text = nodes[x].kind == N_STR || nodes[x].kind == N_TPL || k == Y_CSTR
         if i > 0 { put(", ") }
         if letter == 'i' || letter == 'f' {
-            let ok = k == Y_C || (letter == 'f' ? is_number_kind(k) : (is_number_kind(k) && k != Y_F64 && k != Y_F32))
+            let ok = k == Y_C || (letter == 'f' ? is_number_kind(k) : (is_number_kind(k) && !is_float_kind(k)))
             if !ok || text {
                 var e = $"argument "
                 e += String(i + 1)
@@ -8190,7 +8197,7 @@ let put_text_count(y:int64) {
 
 // the longest text of a number or a bool of kind k, as kelvinc's text_bound, or "" (#707)
 let scalar_bound(k:ykind):cstr {
-    return k == Y_I8 ? "4" : k == Y_U8 ? "3" : k == Y_I16 ? "6" : k == Y_U16 ? "5" : k == Y_I32 ? "11" : k == Y_U32 ? "10" : k == Y_I64 || k == Y_U64 ? "20" : k == Y_I128 ? "40" : k == Y_U128 ? "39" : k == Y_F32 ? "15" : k == Y_F64 ? "24" : k == Y_BOOL ? "5" : ""
+    return k == Y_I8 ? "4" : k == Y_U8 ? "3" : k == Y_I16 ? "6" : k == Y_U16 ? "5" : k == Y_I32 ? "11" : k == Y_U32 ? "10" : k == Y_I64 || k == Y_U64 ? "20" : k == Y_I128 ? "40" : k == Y_U128 ? "39" : k == Y_F32 ? "15" : k == Y_F64 ? "24" : k == Y_CLD ? "44" : k == Y_BOOL ? "5" : ""
 }
 
 // the longest text of a value of y, a C constant, as kelvinc's text_bound (#707)
@@ -8281,7 +8288,7 @@ let put_text_write(y:int64, lv:cstr, depth:int64) {
         put(")")
     } else if is_number_kind(k) {
         put("kv_cstr_end(")
-        put(k == Y_BOOL ? "kv_cstr_bool" : k == Y_I128 ? "kv_cstr_i128" : k == Y_U128 ? "kv_cstr_u128" : is_unsigned_kind(k) ? "kv_cstr_u64" : k == Y_F64 ? "kv_cstr_f64" : k == Y_F32 ? "kv_cstr_f32" : "kv_cstr_i64")
+        put(k == Y_BOOL ? "kv_cstr_bool" : k == Y_I128 ? "kv_cstr_i128" : k == Y_U128 ? "kv_cstr_u128" : is_unsigned_kind(k) ? "kv_cstr_u64" : k == Y_F64 ? "kv_cstr_f64" : k == Y_F32 ? "kv_cstr_f32" : k == Y_CLD ? "kv_cstr_f80" : "kv_cstr_i64")
         put("(")
         put(lv)
         put(", _kv_p))")
@@ -8645,7 +8652,7 @@ let number_text(n:int64):bool {
     if y < 0 { return false }
     let k = types[y].kind
     if text_unseen(y) { return true }                   // of what only C sees, which C's _Generic tells (#37, #612)
-    return is_int_kind(k) || k == Y_F64 || k == Y_F32 || ((k == Y_PTR || k == Y_CSTR || k == Y_FN) && tok_is(nodes[n].t, "hex"))   // a function value's too, as kelvinc's #37 (#729)
+    return is_int_kind(k) || is_float_kind(k) || ((k == Y_PTR || k == Y_CSTR || k == Y_FN) && tok_is(nodes[n].t, "hex"))   // a function value's too, as kelvinc's #37 (#729)
 }
 
 // whether x.dec and the rest of a receiver of kind k are refused, as
@@ -8654,7 +8661,16 @@ let number_text(n:int64):bool {
 let number_text_refused(n:int64, k:ykind):bool {
     let t:int64 = nodes[n].t
     let w:String = tok_text(t)
-    let floating = k == Y_F64 || k == Y_F32
+    let floating = is_float_kind(k)
+    if k == Y_CLD && (tok_is(t, "dec") || tok_is(t, "hex")) {   // C's long double has neither, as kelvinc says it (#810)
+        var ms = $"'."
+        ms += &w
+        ms += "' is a property of integers and of f32/f64, and this is clongdouble, C's long double: convert it, as in 'f64(x)."
+        ms += &w
+        ms += "'"
+        gen_error(n, ms.cstr)
+        return true
+    }
     if is_int_kind(k) || (floating && (tok_is(t, "dec") || tok_is(t, "hex"))) || ((k == Y_PTR || k == Y_CSTR || k == Y_FN) && tok_is(t, "hex")) { return false }
     if k == Y_FIXED && tok_is(t, "hex") {                // as kelvinc says it
         gen_error(n, "'.hex' of an array: an array is no pointer; write '(&a[0]).hex'")
@@ -8753,6 +8769,7 @@ let tpl_bound(v:int64):String {
     let k = types[y].kind
     if k == Y_I128 { return $"40" }                      // the longest, as kelvinc's (#472)
     if k == Y_U128 { return $"39" }
+    if k == Y_CLD { return $"44" }                       // C's long double's (#810)
     if is_number_kind(k) { return $"24" }
     if k == Y_BOOL { return $"5" }
     return $"KV_TEMPLATE_STR"
@@ -9442,8 +9459,8 @@ let put_text_arg(v:int64) {
 // kelvinc's text_number: an integer's base and limits, clamped to them
 let put_text_read(y:int64) {
     let k = types[y].kind
-    if k == Y_F64 || k == Y_F32 {
-        put(k == Y_F64 ? "kv_text_f64" : "kv_text_f32")
+    if is_float_kind(k) {
+        put(k == Y_CLD ? "kv_text_f80" : k == Y_F64 ? "kv_text_f64" : "kv_text_f32")   // clongdouble(text), strtold's (#810)
         return
     }
     put(k == Y_I128 ? "kv_text_i128" : k == Y_U128 ? "kv_text_u128" : is_unsigned_kind(k) ? "kv_text_uint" : "kv_text_int")
@@ -9451,7 +9468,7 @@ let put_text_read(y:int64) {
 
 let put_text_rest(y:int64, base:int64) {
     let k = types[y].kind
-    if k == Y_F64 || k == Y_F32 {
+    if is_float_kind(k) {
         put(")")
         return
     }
@@ -9495,7 +9512,8 @@ let kind_widens(from:ykind, to:ykind):bool {
         if fs == ts { return fb <= tb }
         return !fs && ts && fb < tb
     }
-    if fb > 0 && (to == Y_F64 || to == Y_F32) { return true }
+    if fb > 0 && (is_float_kind(to)) { return true }
+    if to == Y_CLD { return is_float_kind(from) }       // C's long double holds every f32 and f64 (#810)
     return to == Y_F64 && (from == Y_F32 || from == Y_F64)
 }
 
@@ -9526,7 +9544,7 @@ let base_ok(base:int64):bool {
     let lit:int64 = neg ? nodes[base].a : base
     let by:int64 = nodes[lit].kind == N_NUM ? (float_tok(nodes[lit].t) ? base_type(Y_F64) : base_type(Y_I64)) : type_of(base)
     if failed { return false }
-    if by >= 0 && (types[by].kind == Y_F64 || types[by].kind == Y_F32) {
+    if by >= 0 && (is_float_kind(types[by].kind)) {
         gen_error(base, "a base is an integer from 2 to 36")
         return false
     }
@@ -9671,7 +9689,7 @@ let gen_converter(n:int64) {
         callee_error(n, "bool(...) reads no text, and this text is never nowhere, so it would always be true")
         return
     }
-    if base >= 0 && (k == Y_F64 || k == Y_F32) {
+    if base >= 0 && (is_float_kind(k)) {
         var m = $"a base is for reading an integer from text; "
         m += &name
         m += "(text) reads decimal, or C's hex floats as in \"0x1.8p1\""
@@ -9788,7 +9806,7 @@ let gen_call(n:int64) {
                 gen_error(args, "IO takes a descriptor number here: an IO's is 'f.fd'")
                 return
             }
-            let by_fd = fy >= 0 && is_number_kind(types[fy].kind) && types[fy].kind != Y_F64 && types[fy].kind != Y_F32
+            let by_fd = fy >= 0 && is_number_kind(types[fy].kind) && !is_float_kind(types[fy].kind)
             put(by_fd ? "kv_io_fdopen(" : "kv_io_open(")     // IO(fd, mode), a descriptor's, as kelvinc's #86 (#452)
             if fy >= 0 && types[fy].kind == Y_STRING && is_place(args) {   // a String's text, as kelvinc's .cstr of it (#463)
                 put("kv_bytes_cstr(&(")
@@ -9971,6 +9989,7 @@ let number_code(y:int64):cstr {
     case Y_I64: return "KV_N_I64"
     case Y_F32: return "KV_N_F32"
     case Y_F64: return "KV_N_F64"
+    case Y_CLD: return "KV_N_F80"
     default: return ""
     }
 }
@@ -11810,7 +11829,7 @@ let require_bool(n:int64):int64 {
             hint = $"f != nowhere"
         } else if is_int_kind(yk) || enum_int(y) {
             hint = $"x != 0"
-        } else if yk == Y_F64 || yk == Y_F32 {
+        } else if is_float_kind(yk) {
             hint = $"x != 0.0"
         }
     }
@@ -12551,7 +12570,7 @@ let fits_value(n:int64, t:int64):bool {
     let k:nkind = nodes[n].kind
     let tk:ykind = types[t].kind
     let literal = k == N_NUM || k == N_CHAR || k == N_BOOL || (k == N_UNARY && tok_is(nodes[n].t, "-") && nodes[nodes[n].a].kind == N_NUM)
-    let number = is_int_kind(tk) || tk == Y_F64 || tk == Y_F32
+    let number = is_int_kind(tk) || is_float_kind(tk)
     if literal && number { return true }
     let y:int64 = number && !literal ? type_of(n) : 0 - 1
     if y >= 0 && is_number_kind(types[y].kind) { return true }   // a bool or a number of another kind, as kelvinc converts it; none of a bool? (#415)
@@ -14529,7 +14548,7 @@ let gen_bit_method(n:int64):bool {
     let y:int64 = type_of(a)
     if y < 0 { return false }
     let flag = types[y].kind == Y_BOOL
-    if !flag && (types[y].kind == Y_F64 || types[y].kind == Y_F32) {
+    if !flag && (is_float_kind(types[y].kind)) {
         var m = $"'."
         m += tok_text(t)
         m += tok_is(t, "bit") ? "' is no more (#530): an integer's bit is 'x.bits[n]', and this is " : "' is a bool's, '.flip()', as an integer's bit is, 'x.bits[n].flip()', and this is "
@@ -15433,7 +15452,7 @@ let gen_expr_of(n:int64) {
             if tok_is(t, "~") { put("^") } else { put_tok(t) }   // Kelvin's XOR is ~ (#276)
             put(" ")
             let b:int64 = nodes[n].b
-            if tok_is(t, "/") && nodes[b].kind == N_NUM && tok_is(nodes[b].t, "0") && y >= 0 && (types[y].kind == Y_F64 || types[y].kind == Y_F32) {
+            if tok_is(t, "/") && nodes[b].kind == N_NUM && tok_is(nodes[b].t, "0") && y >= 0 && (is_float_kind(types[y].kind)) {
                 put("0.0")                               // f / 0, IEEE's infinity, of which gcc warns as of an int 0, as kelvinc writes it (#662)
             } else {
                 gen_expr(b)
@@ -15788,6 +15807,7 @@ let type_text(y:int64):String {
     case Y_U128: return $"u128"
     case Y_F64: return $"f64"
     case Y_F32: return $"f32"
+    case Y_CLD: return $"clongdouble"
     case Y_BOOL: return $"bool"
     case Y_CSTR: return types[y].name == 2 ? $"cstr restrict" : $"cstr"
     case Y_STRING: return $"String"
@@ -16541,7 +16561,7 @@ let computed_ok(n:int64, y:int64, v:int64):bool {
             let c0:int64 = 0 - 10 - types[cf].name
             let cy0:int64 = type_of(c0)
             if failed { return false }
-            if nodes[c0].kind == N_STR || (cy0 >= 0 && (types[cy0].kind == Y_F64 || types[cy0].kind == Y_F32)) {
+            if nodes[c0].kind == N_STR || (cy0 >= 0 && (is_float_kind(types[cy0].kind))) {
                 var m = $"an array's count is an integer, and this is "
                 let w:String = nodes[c0].kind == N_STR ? $"text" : kelvin_type_text(cy0)
                 m += &w
@@ -16569,7 +16589,7 @@ let computed_ok(n:int64, y:int64, v:int64):bool {
         if types[f].name <= 0 - 10 {
             let c:int64 = 0 - 10 - types[f].name
             let cy:int64 = type_of(c)
-            if nodes[c].kind == N_STR || cy < 0 || !is_number_kind(types[cy].kind) || types[cy].kind == Y_F64 || types[cy].kind == Y_F32 {
+            if nodes[c].kind == N_STR || cy < 0 || !is_number_kind(types[cy].kind) || is_float_kind(types[cy].kind) {
                 var m = $"an array's count is an integer, and this is "
                 let w:String = nodes[c].kind == N_STR ? $"text" : cy >= 0 ? kelvin_type_text(cy) : $"not one"
                 m += &w
@@ -18251,7 +18271,7 @@ let empty_kind(n:int64):int64 {
     if k == Y_ITER { return 5 }
     if k == Y_STRUCT && field_type(y, nodes[n].t) >= 0 { return 0 }
     if k == Y_STRUCT && (iterator_next(y) >= 0 || sequence_maker(y) >= 0 || is_lazy_type(y)) { return 5 }
-    if is_int_kind(k) || k == Y_F64 || k == Y_F32 || k == Y_BOOL { return 0 - 1 }
+    if is_int_kind(k) || is_float_kind(k) || k == Y_BOOL { return 0 - 1 }
     if k == Y_PTR { return 0 - 2 }
     return 0
 }
@@ -18438,7 +18458,7 @@ let arith_one_type(e:int64):int64 {
     let seen:int64 = ta >= 0 ? ta : tb
     let lit:int64 = ta >= 0 ? b : a
     if seen < 0 || nodes[lit].kind != N_NUM { return 0 - 1 }
-    if float_tok(nodes[lit].t) && types[seen].kind != Y_F64 && types[seen].kind != Y_F32 { return 0 - 3 }
+    if float_tok(nodes[lit].t) && !is_float_kind(types[seen].kind) { return 0 - 3 }
     return seen
 }
 
@@ -19760,7 +19780,7 @@ let prefix_arg(n:int64, ey:int64):int64 {
     let k:ykind = types[cy].kind
     if !is_int_kind(k) && k != Y_C {
         var m = $"'.prefix' takes a count, an integer, or a function that says whether to keep each value, and this is "
-        let w:String = k == Y_BOOL ? $"a bool" : k == Y_F64 || k == Y_F32 ? $"a floating-point number" : kelvin_type_text(cy)
+        let w:String = k == Y_BOOL ? $"a bool" : is_float_kind(k) ? $"a floating-point number" : kelvin_type_text(cy)
         m += &w
         gen_error(b, m.cstr)
         return 0 - 1
@@ -19930,7 +19950,7 @@ let gen_range_stride(n:int64) {
     let k:ykind = types[vy].kind
     if !is_int_kind(k) && k != Y_C {
         var m = $"'.stride' takes an integer, and this is "
-        let w:String = k == Y_BOOL ? $"a bool" : k == Y_F64 || k == Y_F32 ? $"a floating-point number" : type_text(vy)
+        let w:String = k == Y_BOOL ? $"a bool" : is_float_kind(k) ? $"a floating-point number" : type_text(vy)
         m += &w
         gen_error(v, m.cstr)
         return
@@ -19991,7 +20011,7 @@ let int_view(y:int64):int64 {
 }
 
 let power_float(y:int64):bool {
-    return y >= 0 && (types[y].kind == Y_F64 || types[y].kind == Y_F32)
+    return y >= 0 && (is_float_kind(types[y].kind))
 }
 
 // whether v is a literal in digits, possibly negated: an integer, or a
@@ -20024,6 +20044,7 @@ let power_type(a:int64, b:int64):int64 {
     if power_float(ay) || power_float(by) {
         let fa = !power_float(ay) || (types[ay].kind == Y_F32 && !power_float_literal(a))
         let fb = !power_float(by) || (types[by].kind == Y_F32 && !power_float_literal(b))
+        if types[ay].kind == Y_CLD || types[by].kind == Y_CLD { return base_type(Y_CLD) }   // powl where either is C's long double (#810)
         return base_type(fa && fb ? Y_F32 : Y_F64)
     }
     return power_promoted(a)
@@ -20176,9 +20197,10 @@ let gen_power(a:int64, b:int64) {
             return
         }
         let single = types[power_type(a, b)].kind == Y_F32
-        put(single ? "__builtin_powf((float)(" : "__builtin_pow((double)(")
+        let wider = types[power_type(a, b)].kind == Y_CLD
+        put(wider ? "__builtin_powl((long double)(" : single ? "__builtin_powf((float)(" : "__builtin_pow((double)(")
         gen_expr(a)
-        put(single ? "), (float)(" : "), (double)(")
+        put(wider ? "), (long double)(" : single ? "), (float)(" : "), (double)(")
         gen_expr(b)
         put("))")
         return
@@ -20389,7 +20411,7 @@ let gen_range_member(n:int64) {
     let k:ykind = types[vy].kind
     if !is_int_kind(k) && k != Y_C {
         var m = $"'.contains' takes an integer, and this is "
-        let w:String = k == Y_BOOL ? $"a bool" : k == Y_F64 || k == Y_F32 ? $"a floating-point number" : type_text(vy)
+        let w:String = k == Y_BOOL ? $"a bool" : is_float_kind(k) ? $"a floating-point number" : type_text(vy)
         m += &w
         gen_error(v, m.cstr)
         return
@@ -21145,7 +21167,7 @@ let sort_operator(ey:int64):int64 {
 // whether the elements of ey have a < of their kind, else the error
 let sort_by_kind(n:int64, ey:int64):bool {
     let k:ykind = types[ey].kind
-    if is_int_kind(k) || k == Y_F64 || k == Y_F32 || k == Y_BOOL || k == Y_C || k == Y_STRING || k == Y_BYTES || k == Y_CSTR { return true }
+    if is_int_kind(k) || is_float_kind(k) || k == Y_BOOL || k == Y_C || k == Y_STRING || k == Y_BYTES || k == Y_CSTR { return true }
     let w:String = kelvin_type_text(ey)
     var m = $"'."
     m += tok_text(nodes[n].t)

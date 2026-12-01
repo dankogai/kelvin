@@ -35,7 +35,8 @@ the design decisions, numbered `#N` throughout, are in
   conversions of any number, numbers from text, powers, `**`, `b.pow(e)`
   and `b.pow(e, m)` (#380), and bits, `x.bits` and `x.bits[n]` (#530).
 - [floatingpoint.md](floatingpoint.md): `float32` and `float64`, their
-  literals, reading, printing and text, `x ** y`.
+  literals, reading, printing and text, `x ** y`; `clongdouble`, C's
+  `long double`.
 - [bool.md](bool.md): `bool`, `true` and `false`, where a `bool` comes
   from, conditions, converting, `b.flip()`.
 - [bits.md](bits.md): a number's bits, each a `bool` by its place,

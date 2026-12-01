@@ -603,7 +603,7 @@ static char *expect_ident(const char *what) {
 /* Kelvin's numeric types always say their size. C's own names for them
    are rejected with a suggestion. */
 static const char *base_words[] = {"i8",  "i16",  "i32", "i64",  "i128",     "u8",   "u16",    "u32",
-                                   "u64", "u128", "f32", "f64", "bool", "any", "cstr", "Bytes", "String", "Array", "Dictionary", "Set", "Optional", "Result", "IO", "Task", "Iterator", "Range", NULL};
+                                   "u64", "u128", "f32", "f64", "clongdouble", "bool", "any", "cstr", "Bytes", "String", "Array", "Dictionary", "Set", "Optional", "Result", "IO", "Task", "Iterator", "Range", NULL};
 
 static const struct { const char *c, *kelvin; } dead_words[] = {
     {"char", "u8 (or i8)"},
@@ -617,6 +617,10 @@ static const struct { const char *c, *kelvin; } dead_words[] = {
     {"_Bool", "bool"},
     {"void", "any^ for C's void *; a function without a result omits ': type'"},
 };
+
+/* is n the name of a floating-point type: f32, f64, or clongdouble, C's
+   long double, of the platform's size (#810) */
+static bool is_float_name(const char *n) { return !strcmp(n, "f32") || !strcmp(n, "f64") || !strcmp(n, "clongdouble"); }
 
 static bool is_base_word(Token *t) {
     for (int i = 0; base_words[i]; i++)
@@ -674,7 +678,7 @@ static bool paren_type_ahead(bool in_sizeof) {
 /* the Kelvin replacement for a C type name, or NULL */
 static const char *kelvin_for_c_word(Token *t) {
     if (is_kw(t, "long") && t[0].kind != TK_EOF && is_kw(&t[1], "double"))
-        return "f64 (long double has no Kelvin type yet)";
+        return "clongdouble"; /* (#810) */
     for (size_t i = 0; i < sizeof dead_words / sizeof dead_words[0]; i++)
         if (is_kw(t, dead_words[i].c))
             return dead_words[i].kelvin;
@@ -1604,7 +1608,7 @@ static Type *parse_type_in0(TypeContext ctx) {
                 bool null = a->size->kind == E_LITERAL && a->size->text && !strcmp(a->size->text, "nowhere");
                 bool text = a->size->kind == E_STRING || is_text_expr(a->size);
                 bool flt = (lit && (!strcmp(lit, "f64") || !strcmp(lit, "f32"))) ||
-                           (cu && cu->kind == T_BASE && (!strcmp(cu->name, "f64") || !strcmp(cu->name, "f32")));
+                           (cu && cu->kind == T_BASE && is_float_name(cu->name));
                 Decl *cr;
                 bool other = cu && !text && !flt &&
                              !(cu->kind == T_BASE && (number_kind(cu) || !strcmp(cu->name, "bool") || type_class(cu, &cr) == 'u')) &&
@@ -4106,7 +4110,7 @@ static const char *number_kind(Type *t) {
         return "i128";
     if (!strcmp(t->name, "i128") || !strcmp(t->name, "u128"))
         return "i128";
-    if (!strcmp(t->name, "f32") || !strcmp(t->name, "f64"))
+    if (is_float_name(t->name))
         return "f64";
     return NULL;
 }
@@ -4156,6 +4160,9 @@ static Type *shown_type(Expr *e) {
             if (!strcmp(k, "f64") || (!strcmp(k, "i128") && strcmp(kind, "f64")))
                 kind = k;
         }
+        if ((a && a->kind == T_BASE && !strcmp(a->name, "clongdouble")) ||
+            (b && b->kind == T_BASE && !strcmp(b->name, "clongdouble")))
+            kind = "clongdouble"; /* C's long double, where either is one (#810) */
         break;
     }
     case E_PREFIX:
@@ -6680,7 +6687,7 @@ static char type_class(Type *t, Decl **record) {
     for (int i = 0; ints[i]; i++)
         if (!strcmp(n, ints[i]))
             return 'i';
-    if (!strcmp(n, "f32") || !strcmp(n, "f64"))
+    if (is_float_name(n))
         return 'f';
     if (!strncmp(n, "enum ", 5))
         return 'i';
@@ -7519,8 +7526,10 @@ static bool widens(Type *from, const char *to) {
     bool fi = int_kind(from->name, &fs, &fb), ti = int_kind(to, &ts, &tb);
     if (fi && ti)
         return fs == ts ? fb <= tb : (!fs && ts && fb < tb);
-    if (fi && (!strcmp(to, "f64") || !strcmp(to, "f32")))
+    if (fi && is_float_name(to))
         return true;
+    if (!strcmp(to, "clongdouble")) /* C's long double holds every f32 and f64 (#810) */
+        return is_float_name(from->name);
     return !strcmp(to, "f64") && (!strcmp(from->name, "f32") || !strcmp(from->name, "f64"));
 }
 
@@ -7588,7 +7597,7 @@ static Expr *convert(Token *t, const char *name, Expr *v, Expr *base) {
     }
     bool text = is_text_expr(v);
     bool is_bool = !strcmp(name, "bool");
-    bool floating = !strcmp(name, "f32") || !strcmp(name, "f64");
+    bool floating = is_float_name(name);
     if (is_bool && text && !is_text_type(value_type(v)))
         error_at(t->pos, "bool(...) reads no text, and this text is never nowhere, so it would always be true");
     if (base && (floating || is_bool))
@@ -7797,8 +7806,8 @@ static Decl *enum_of(const char *name) {
    number types (and bool): the type of a op b, or of op a with b NULL */
 static const char *arith_result(const char *a, const char *b) {
     static const char *names[] = {"bool", "i8", "u8", "i16", "u16", "i32", "u32", "i64", "u64", "i128", "u128",
-                                  "f32", "f64", NULL};
-    static const int ranks[] = {1, 8, 8, 16, 16, 32, 32, 64, 64, 128, 128, 1000, 2000};
+                                  "f32", "f64", "clongdouble", NULL};
+    static const int ranks[] = {1, 8, 8, 16, 16, 32, 32, 64, 64, 128, 128, 1000, 2000, 3000};
     const char *ts[2] = {a, b ? b : a};
     int rank[2];
     for (int i = 0; i < 2; i++) {
@@ -9116,6 +9125,9 @@ static Expr *random_call(Token *t) {
     const char *tn = kelvin_type(ty);
     int w = int_width(ty);
     bool flt = !strcmp(ty->name, "f64") || !strcmp(ty->name, "f32"), is_b = !strcmp(ty->name, "bool");
+    if (!strcmp(ty->name, "clongdouble")) /* (#810) */
+        error_at(t->pos, "'.random()' is of an integer's type, of f32, f64 or of bool, and clongdouble is C's long double: "
+                         "convert one, as in 'clongdouble(f64.random())'");
     if (!w && !flt && !is_b)
         error_at(t->pos, "'.random()' is of a number's type or of bool, and %s is neither", tn);
     advance();
@@ -9272,6 +9284,8 @@ static Type *bits_number_type(Expr *e) {
     Type *a = promoted_number(bits_number_type(e->a)), *b = promoted_number(bits_number_type(e->b));
     if (!a || !b)
         return NULL;
+    if (!strcmp(a->name, "clongdouble") || !strcmp(b->name, "clongdouble"))
+        return base_type("clongdouble", e->pos); /* C's long double, the widest (#810) */
     if (!strcmp(a->name, "f64") || !strcmp(b->name, "f64"))
         return base_type("f64", e->pos);
     if (!strcmp(a->name, "f32") || !strcmp(b->name, "f32"))
@@ -9297,7 +9311,7 @@ static Expr *int_bits(Expr *e, Token *name) {
         return NULL;
     Type *t = bits_number_type(e);
     bool flag = e->is_bool || seen_bool(e) || bool_shape(e) || (t && !strcmp(t->name, "bool"));
-    if (flag || (t && (!strcmp(t->name, "f32") || !strcmp(t->name, "f64"))))
+    if (flag || (t && is_float_name(t->name)))
         error_at(name->pos, "'.bits' is an integer's bits, each a bool, and this is %s", flag ? "a bool" : kelvin_type(t));
     if (!int_width(t))
         return NULL;
@@ -9440,7 +9454,7 @@ static Expr *bit_method(Expr *e, Token *name, const char *member) {
     Type *t = seen_number_type(e);
     bool flag = e->is_bool || seen_bool(e) || bool_shape(e) || (t && !strcmp(t->name, "bool"));
     int width = flag ? 0 : int_width(t);
-    if (!flag && t && (!strcmp(t->name, "f32") || !strcmp(t->name, "f64")))
+    if (!flag && t && is_float_name(t->name))
         error_at(name->pos, "'.%s' is %s, and this is %s", member,
                  !strcmp(member, "bit") ? "no more (#530): an integer's bit is 'x.bits[n]'"
                                         : "a bool's, '.flip()', as an integer's bit is, 'x.bits[n].flip()'",
@@ -9619,15 +9633,16 @@ static Expr *power_of(Expr *a, Expr *b, Pos pos) {
         return n;
     }
     if (ca == 'f' || cb == 'f') { /* pow or powf: an f32 where neither is an f64, nor a literal one */
-        bool f32 = true;
+        bool f32 = true, ld = false; /* powl where either is C's long double (#810) */
         for (int k = 0; k < 2; k++) {
+            Type *t = power_type(sides[k]);
+            ld = ld || (t && t->kind == T_BASE && !strcmp(t->name, "clongdouble"));
             if (cls[k] != 'f')
                 continue;
-            Type *t = power_type(sides[k]);
             f32 = f32 && !literal_type(sides[k]) && t && t->kind == T_BASE && !strcmp(t->name, "f32");
         }
         x->op = "pow_float";
-        x->type = base_type(f32 ? "f32" : "f64", pos);
+        x->type = base_type(ld ? "clongdouble" : f32 ? "f32" : "f64", pos);
         return x;
     }
     unsigned long long bm, em;
@@ -10013,6 +10028,8 @@ static Type *seen_number_type(Expr *e) {
     Type *a = promoted_number(seen_number_type(e->a)), *b = promoted_number(seen_number_type(e->b));
     if (!a || !b)
         return NULL;
+    if (!strcmp(a->name, "clongdouble") || !strcmp(b->name, "clongdouble"))
+        return base_type("clongdouble", e->pos); /* C's long double, the widest (#810) */
     if (!strcmp(a->name, "f64") || !strcmp(b->name, "f64"))
         return base_type("f64", e->pos);
     if (!strcmp(a->name, "f32") || !strcmp(b->name, "f32"))
@@ -10405,6 +10422,12 @@ static Expr *property(Expr *e, Token *name, char *member) {
                                           : "");
     if (is_text && c == 'f' && (!strcmp(member, "oct") || !strcmp(member, "bin")))
         error_at(name->pos, "'.%s' is a property of integers; f32 and f64 have .dec and .hex", member);
+    if (is_text && c != 's' && c != 'c') { /* C's long double has neither (#810) */
+        Type *ld = seen_number_type(e);
+        if (ld && ld->kind == T_BASE && !strcmp(ld->name, "clongdouble"))
+            error_at(name->pos, "'.%s' is a property of integers and of f32/f64, and this is clongdouble, C's long double: "
+                                "convert it, as in 'f64(x).%s'", member, member);
+    }
     Expr *x = new_expr(E_PROPERTY, name->pos);
     x->a = e;
     x->text = member;

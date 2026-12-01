@@ -174,6 +174,7 @@ const samples = [
     ['#inline C { static int one(void) { return \'}\' + "{"; } }', [['#inline', 'keyword.control.directive'], ['C', 'support.constant.language'], [' static int one(void) ', 'meta.embedded.block.c'], ["'}'", 'string.quoted.single.c'], ['"{"', 'string.quoted.double.c']]],
     ['let after = 1', [['let', 'storage.type']]],
     ['var bv:u8 = 0; bv.bits[0] = !!n', [['u8', 'support.type.primitive'], ['0', 'constant.numeric']]],
+    ['var q:clongdouble = 1.5', [['clongdouble', 'support.type.primitive'], ['1.5', 'constant.numeric']]],
     ['switch n { case 1: fallthrough }', [['switch', 'keyword.control'], ['case', 'keyword.control'], ['fallthrough', 'keyword.control']]],
     ['static_assert(n == 1)', [['static_assert', 'keyword.control']]],
     ['let a = alignof(f64)', [['alignof', 'keyword.operator.word']]],

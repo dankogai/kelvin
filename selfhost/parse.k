@@ -113,7 +113,8 @@ enum ykind {                    // the kinds of types (#210)
     Y_TYPEOF,   // x.type of a local whose type is inferred (#423): its name x's node, whose type gen tells
     Y_FN,       // a function type (#428), (T, U):R: its result elem, -1 of none; its parameters name, a Y_PARAM or -1
     Y_PARAM,    // a parameter of a function type (#428): its type elem; the next name, a Y_PARAM or -1
-    Y_C         // what only C sees: a name of a C header (#207)
+    Y_C,        // what only C sees: a name of a C header (#207)
+    Y_CLD       // clongdouble, C's long double, of the platform's size (#810)
 }
 
 // whether k is an integer's kind; signed; unsigned (#472)
@@ -127,6 +128,11 @@ let is_unsigned_kind(k:ykind):bool {
 
 let is_int_kind(k:ykind):bool {
     return is_signed_kind(k) || is_unsigned_kind(k)
+}
+
+// whether k is a floating-point kind: f64, f32, or clongdouble, C's long double (#810)
+let is_float_kind(k:ykind):bool {
+    return k == Y_F64 || k == Y_F32 || k == Y_CLD
 }
 
 struct node {
@@ -376,6 +382,7 @@ let number_word(t:int64):int64 {
     if tok_is(t, "uint128") || tok_is(t, "u128") { return base_type(Y_U128) }
     if tok_is(t, "float64") || tok_is(t, "f64") { return base_type(Y_F64) }
     if tok_is(t, "float32") || tok_is(t, "f32") { return base_type(Y_F32) }
+    if tok_is(t, "clongdouble") { return base_type(Y_CLD) }   // C's long double (#810)
     return 0 - 1
 }
 
@@ -450,7 +457,7 @@ var kept_words:Dictionary<String, bool>
 let kept_word(t:int64):bool {
     if toks[t].kind != T_ID { return false }
     if kept_words.count == 0 {
-        let all:cstr := "as i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 bool true false String any nowhere nullptr cstr Bytes Array Dictionary Set Optional Result IO OS SYS try let var Task async await Iterator Range fallthrough static_assert alignof alignas typeof auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while _Alignas _Alignof _Atomic _Bool _Generic _Imaginary _Noreturn _Static_assert _Thread_local"
+        let all:cstr := "as i8 i16 i32 i64 i128 u8 u16 u32 u64 u128 f32 f64 clongdouble bool true false String any nowhere nullptr cstr Bytes Array Dictionary Set Optional Result IO OS SYS try let var Task async await Iterator Range fallthrough static_assert alignof alignas typeof auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while _Alignas _Alignof _Atomic _Bool _Generic _Imaginary _Noreturn _Static_assert _Thread_local"
         var w = $""
         var i = 0
         while all[i] != 0 {
@@ -1096,6 +1103,7 @@ let type_word(y:int64):String {
     case Y_U128: return $"u128"
     case Y_F64: return $"f64"
     case Y_F32: return $"f32"
+    case Y_CLD: return $"clongdouble"
     case Y_BOOL: return $"bool"
     case Y_CSTR: return types[y].name == 2 ? $"cstr restrict" : $"cstr"
     case Y_STRING: return $"String"
@@ -1837,7 +1845,7 @@ let type_suffixes(y0:int64):int64 {
 // what kelvinc says to use for token t, a type word of C's that is none
 // of Kelvin's, as its dead_words have it (#611, #612); "" of any other
 let c_word_hint(t:int64):cstr {
-    return tok_is(t, "char") ? "u8 (or i8)" : tok_is(t, "short") ? "i16 or u16" : tok_is(t, "int") ? "i32 or u32" : tok_is(t, "long") && tok_is(t + 1, "double") ? "f64 (long double has no Kelvin type yet)" : tok_is(t, "long") ? "i64 or u64 (or i128/u128)" : tok_is(t, "signed") ? "i8, i16, i32, i64 or i128" : tok_is(t, "unsigned") ? "u8, u16, u32, u64 or u128" : tok_is(t, "float") ? "f32" : tok_is(t, "double") ? "f64" : tok_is(t, "_Bool") ? "bool" : tok_is(t, "void") ? "any^ for C's void *; a function without a result omits ': type'" : ""
+    return tok_is(t, "char") ? "u8 (or i8)" : tok_is(t, "short") ? "i16 or u16" : tok_is(t, "int") ? "i32 or u32" : tok_is(t, "long") && tok_is(t + 1, "double") ? "clongdouble" : tok_is(t, "long") ? "i64 or u64 (or i128/u128)" : tok_is(t, "signed") ? "i8, i16, i32, i64 or i128" : tok_is(t, "unsigned") ? "u8, u16, u32, u64 or u128" : tok_is(t, "float") ? "f32" : tok_is(t, "double") ? "f64" : tok_is(t, "_Bool") ? "bool" : tok_is(t, "void") ? "any^ for C's void *; a function without a result omits ': type'" : ""
 }
 
 // IO is a module, which a program imports (#144, #612): its name at token
@@ -2113,7 +2121,7 @@ let parse_bare_type():int64 {
         if named && tok_is(v + 1, ")") && written_type(v) >= 0 {
             y = written_type(v)
             let yk:ykind = types[y].kind
-            if written_let(v) && (is_int_kind(yk) || yk == Y_F64 || yk == Y_F32 || yk == Y_BOOL) && types[y].konst == 0 { y = const_number(y) }   // a let's const kept, as kelvinc's (#708)
+            if written_let(v) && (is_int_kind(yk) || is_float_kind(yk) || yk == Y_BOOL) && types[y].konst == 0 { y = const_number(y) }   // a let's const kept, as kelvinc's (#708)
             advance()
         } else if named || toks[v].kind == T_NUM || at_word("(") || at_word("-") || at_word("!") || at_word("&") {   // of an expression, or of a variable whose type is inferred: as gen tells it, else __typeof__ of it, as kelvinc's (#696)
             let saved = brace_ends
@@ -3903,7 +3911,7 @@ let c_cast_ahead(t:int64):bool {
     if toks[i].kind != T_ID { return false }
     let word:int64 = i
     if tok_is(i, "long") && tok_is(i + 1, "double") && tok_is(i + 2, ")") {   // (long double)d
-        parse_error_at(t, "'long' is not a Kelvin type, use f64 (long double has no Kelvin type yet)")
+        parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type; 'long' is not a Kelvin type, use clongdouble")   // kelvinc's whole sentence (#810)
         return true
     }
     i += 1

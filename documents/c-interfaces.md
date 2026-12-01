@@ -190,6 +190,10 @@ let main():int32 {
 - `let main(argc:i32, argv:[cstr]):i32` is C's `main`, and `argv` is
   written `char **`.
 - `u8` and C's `char` mix freely; see [cstr.md](cstr.md).
+- C's `long double` is `clongdouble` (#810), of the platform's size.
+  - A header's function of one is called with it:
+    `let q:clongdouble = strtold(text, nowhere)`.
+  - See [floatingpoint.md](floatingpoint.md#cs-long-double-clongdouble).
 - A Kelvin function may overload a C function of the same name, which
   still takes the numbers: `let sqrt(v:vec):f64` beside C's `sqrt`
   ([functions.md](functions.md)).

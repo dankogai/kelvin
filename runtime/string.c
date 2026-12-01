@@ -454,6 +454,7 @@ uint64_t kv_text_uint(const void *text, long long base, uint64_t max) {
 
 double kv_text_f64(const void *text) { return text ? strtod(text, NULL) : 0; }
 float kv_text_f32(const void *text) { return text ? strtof(text, NULL) : 0; }
+long double kv_text_f80(const void *text) { return text ? strtold(text, NULL) : 0; } /* clongdouble(text) (#810) */
 
 #ifdef __SIZEOF_INT128__
 static int digit_value(char c) {
@@ -578,6 +579,10 @@ kv_string kv_string_f32(float v) {
 kv_string kv_string_f64(double v) {
     uint8_t buf[KV_CSTR_SCALAR];
     return kv_string_text(kv_cstr_f64(v, buf));
+}
+kv_string kv_string_f80(long double v) { /* String(x) of a clongdouble (#810) */
+    uint8_t buf[KV_CSTR_SCALAR];
+    return kv_string_text(kv_cstr_f80(v, buf));
 }
 
 /* s.escape() and s.unescape() (#164) are written in Kelvin, in

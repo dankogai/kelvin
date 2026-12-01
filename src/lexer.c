@@ -18,7 +18,7 @@
    `in` is a keyword only in `for i in ...`. */
 static const char *keywords[] = {
     "as", "i8", "i16", "i32", "i64", "i128", "u8", "u16", "u32", "u64", "u128",
-    "f32", "f64", "bool", "true", "false", "String", "any", "nowhere", "nullptr", "cstr", "Bytes", "Array", "Dictionary", "Set", "Optional", "Result", "IO", "OS", "SYS", "try", "let", "var",
+    "f32", "f64", "clongdouble", "bool", "true", "false", "String", "any", "nowhere", "nullptr", "cstr", "Bytes", "Array", "Dictionary", "Set", "Optional", "Result", "IO", "OS", "SYS", "try", "let", "var",
     "Task", "async", "await", "Iterator", "Range", "fallthrough", "static_assert", "alignof", "alignas", "typeof",
     "auto", "break", "case", "char", "const", "continue", "default", "do",
     "double", "else", "enum", "extern", "float", "for", "goto", "if",

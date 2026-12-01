@@ -199,7 +199,7 @@ static const char *c_type_name(const char *name) {
         {"i8", "int8_t"},   {"i16", "int16_t"},   {"i32", "int32_t"},   {"i64", "int64_t"},
         {"u8", "uint8_t"},  {"u16", "uint16_t"},  {"u32", "uint32_t"},  {"u64", "uint64_t"},
         {"i128", "__int128"}, {"u128", "unsigned __int128"},
-        {"f32", "float"},     {"f64", "double"},
+        {"f32", "float"},     {"f64", "double"},     {"clongdouble", "long double"}, /* (#810) */
         {"any", "void"}, /* any^ is void * */
         {"Bytes", "kv_bytes"}, /* an owner (#54) */
         {"String", "kv_string"}, /* codepoints on a Bytes (#55) */
@@ -1616,7 +1616,9 @@ static char *expr_bare(Expr *e) {
             const char *a = expr(e->a), *b = expr(e->items.data[0]);
             if (!strcmp(e->op, "pow_float"))
                 return !strcmp(e->type->name, "f32") ? strfmt("__builtin_powf((float)(%s), (float)(%s))", a, b)
-                                                     : strfmt("__builtin_pow((double)(%s), (double)(%s))", a, b);
+                       : !strcmp(e->type->name, "clongdouble")
+                           ? strfmt("__builtin_powl((long double)(%s), (long double)(%s))", a, b)
+                           : strfmt("__builtin_pow((double)(%s), (double)(%s))", a, b);
             if (!strcmp(e->op, "pow_mod"))
                 return strfmt("(%s)kv_pow_mod((__int128)(%s), (__int128)(%s), (__int128)(%s))",
                               e->type ? decl(e->type, "") : strfmt("__typeof__((%s) %% (%s))", a,
@@ -2121,7 +2123,7 @@ static const char *number_code(Type *t) {
     static const char *names[][2] = {
         {"bool", "KV_N_BOOL"}, {"i8", "KV_N_I8"},     {"u8", "KV_N_U8"},     {"i16", "KV_N_I16"}, {"u16", "KV_N_U16"},
         {"i32", "KV_N_I32"},   {"u32", "KV_N_U32"},   {"i64", "KV_N_I64"},   {"u64", "KV_N_U64"}, {"i128", "KV_N_I128"},
-        {"u128", "KV_N_U128"}, {"f32", "KV_N_F32"},   {"f64", "KV_N_F64"}};
+        {"u128", "KV_N_U128"}, {"f32", "KV_N_F32"},   {"f64", "KV_N_F64"},   {"clongdouble", "KV_N_F80"}};
     if (t->kind != T_BASE)
         return NULL;
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++)
@@ -2334,8 +2336,8 @@ static char *text_number(Expr *e) {
     const char *name = e->type->name, *type = decl(e->type, ""), *bits = name + 1;
     char *base = e->b ? strfmt("(%s)", expr_bare(e->b)) : "10";
     char *read, *rest;
-    if (!strcmp(name, "f32") || !strcmp(name, "f64")) {
-        read = strfmt("kv_text_%s", name);
+    if (!strcmp(name, "f32") || !strcmp(name, "f64") || !strcmp(name, "clongdouble")) {
+        read = !strcmp(name, "clongdouble") ? "kv_text_f80" : strfmt("kv_text_%s", name); /* strtold's (#810) */
         rest = "";
     } else if (!strcmp(name, "i128") || !strcmp(name, "u128")) {
         read = strfmt("kv_text_%s", name);
@@ -2706,7 +2708,7 @@ static bool zero_unset;
 /* whether t is a number's or a bool's type, whose zero is written 0 */
 static bool zero_scalar(Type *t) {
     static const char *names[] = {"i8", "i16", "i32", "i64", "i128", "u8",   "u16",
-                                  "u32", "u64", "u128", "f32", "f64", "bool", NULL};
+                                  "u32", "u64", "u128", "f32", "f64", "clongdouble", "bool", NULL};
     for (int i = 0; t->kind == T_BASE && names[i]; i++)
         if (!strcmp(t->name, names[i]))
             return true;
@@ -3717,7 +3719,7 @@ static char *text_bound(Type *t, const char *lv) {
     static const struct { const char *type, *bound; } scalars[] = {
         {"i8", "4"},    {"u8", "3"},    {"i16", "6"},   {"u16", "5"},   {"i32", "11"},
         {"u32", "10"},  {"i64", "20"},  {"u64", "20"},  {"i128", "40"}, {"u128", "39"},
-        {"f32", "15"},  {"f64", "24"},  {"bool", "5"},
+        {"f32", "15"},  {"f64", "24"},  {"clongdouble", "44"}, {"bool", "5"},
     };
     for (size_t i = 0; i < sizeof scalars / sizeof scalars[0]; i++)
         if (!strcmp(t->name, scalars[i].type))
@@ -3784,7 +3786,7 @@ static const char *template_bound(Expr *x) {
         return "KV_TEMPLATE_STR";
     static const struct { const char *type, *bound; } numbers[] = {
         {"i8", "4"},   {"u8", "3"},   {"i16", "6"},   {"u16", "5"},    {"i32", "11"}, {"u32", "10"}, {"i64", "20"},
-        {"u64", "20"}, {"i128", "40"}, {"u128", "39"}, {"f32", "15"}, {"f64", "24"}, {"bool", "5"},
+        {"u64", "20"}, {"i128", "40"}, {"u128", "39"}, {"f32", "15"}, {"f64", "24"}, {"clongdouble", "44"}, {"bool", "5"},
     };
     for (size_t i = 0; i < sizeof numbers / sizeof numbers[0]; i++)
         if (!strcmp(t->name, numbers[i].type))
@@ -3821,6 +3823,7 @@ static char *text_writer(Type *t, const char *lv) {
         {"i8", "kv_cstr_i64"},    {"i16", "kv_cstr_i64"},  {"i32", "kv_cstr_i64"},  {"i64", "kv_cstr_i64"},
         {"u8", "kv_cstr_u64"},    {"u16", "kv_cstr_u64"},  {"u32", "kv_cstr_u64"},  {"u64", "kv_cstr_u64"},
         {"i128", "kv_cstr_i128"}, {"u128", "kv_cstr_u128"}, {"f32", "kv_cstr_f32"}, {"f64", "kv_cstr_f64"},
+        {"clongdouble", "kv_cstr_f80"},
         {"bool", "kv_cstr_bool"},
     };
     for (size_t i = 0; i < sizeof direct / sizeof direct[0]; i++)

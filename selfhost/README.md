@@ -2345,6 +2345,23 @@ kc reads what it is written in, and little more.
     array_pointer_element_other.k, array_pointer_case_other.k,
     zeros_in_array_literal.k and zeros_in_dictionary_literal.k have
     them.
+- **`clongdouble`, C's long double** (#810), as kelvinc's.
+  - parse.k's Y_CLD is its kind, the last of ykind, and is_float_kind
+    tells it with f64 and f32; number_word reads the word, and
+    kept_word keeps it from a variable's name.
+  - gen.k asks is_float_kind wherever any floating-point number goes.
+    - Arithmetic's type is a clongdouble where either side is one, by
+      arith_type and c_number_type; `**` is C's powl.
+    - Its text is kv_cstr_f80's, 44 bytes at most in a template, and
+      clongdouble(text) is kv_text_f80's.
+    - What only f32 and f64 have stays theirs: the type's constants,
+      x.abs, x.sign, x.exponent, x.significand, x.isNaN and its kin.
+    - x.dec, x.hex and T.random() are refused in kelvinc's words.
+  - `(long double)d` says kelvinc's whole sentence, the C cast's,
+    where kc said its end alone, which selfhost/errors.sh took as the
+    same, the test's line being that end.
+  - tests/run's clongdouble.k and tests/error's 18 of clongdouble_
+    have them.
 - **Braces where a function goes are its body** (#808), as kelvinc
   reads them by the type wanted, which kc's parser does not know.
   - parse.k's body_ahead tells braces that hold statements, which no

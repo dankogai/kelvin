@@ -1043,3 +1043,6 @@ So far the changes from C are these, by topic.
 - A function written before an `#inline C` may take a struct written
   after it that holds one of the C's types, where it was C's error
   (#807)
+- `clongdouble` is C's `long double`, of the platform's size, for C's
+  interfaces: C's arithmetic, converted, printed and read as text
+  (#810)
