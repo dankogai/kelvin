@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #825.
+What is left, checked against the code after #826.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -11,9 +11,8 @@ What is left, checked against the code after #825.
 
 - `f128`, what is left of it, each found as it was made (#811 to
   #815):
-  - Its division is a bit at a time, 116 steps, its square root
-    BigInt's, and its functions BigFloat's at 180 bits: right, and
-    slow.
+  - Its functions are BigFloat's at 180 bits: right, and slow. Its
+    text is BigInt's.
   - `x.sign = 2` of an f128, a number written out that is neither -1
     nor 1, ends the program, where an f64's is an error before it is
     built: the module's setter, not the compiler's (#825).
@@ -121,14 +120,14 @@ Looked at and decided, or the same in both compilers: no item to do.
       `cf64`. The version's number changes with the chores, when they
       are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #825 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #826 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P828 to P830, the details of #823 to #825, until reviewed; the
+- P828 to P831, the details of #823 to #826, until reviewed; the
   reviews confirmed every row to P827, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -136,7 +135,7 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 568 programs of tests/run and examples, and
+- kc builds each of the 569 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1270 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -173,7 +172,8 @@ The numbers:
     `log2`, `log10`, `expm1`, `log1p` and `hypot` (#823); a literal
     beside an f128 in a function of many overloads, `pow(x, 0.5)`
     (#824); `x.sign`, `x.exponent` and `x.significand` set, kc reading
-    a var attribute of a module's header (#825).
+    a var attribute of a module's header (#825); a faster division and
+    square root, the same bits (#826).
 - The complex numbers' names, the user's order after #817: `c64` and
   `c32` are `cf64` and `cf32`, `complex64` and `complex32`
   `complexFloat64` and `complexFloat32`, and the old names name nothing

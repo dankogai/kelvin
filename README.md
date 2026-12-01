@@ -1077,3 +1077,5 @@ So far the changes from C are these, by topic.
 - `f128`'s `x.sign`, `x.exponent` and `x.significand` are set, as an
   `f64`'s are: `x.sign = -1`, `x.exponent += 1`; and kc reads a
   settable attribute of a module's header (#825)
+- `f128`'s division and square root are faster, the same to the last
+  bit: a quotient by two steps, a root in 128-bit integers (#826)

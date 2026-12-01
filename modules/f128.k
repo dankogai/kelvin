@@ -237,8 +237,25 @@ let f128_mul(a:f128, b:f128):f128 {
     return f128_pack(neg, x.pow + y.pow + 98, top, sticky)
 }
 
-// a / b, the nearest: the quotient of the two significands a bit at a
-// time, 116 of them, and whether a remainder is left
+// one step of a long division (#826): k bits of the quotient of r * 2^k
+// by d, r below d, d of 113 bits, and what is left, in r. The guess is
+// of the two's top 63 bits, the divisor's one more, so it is never
+// above the quotient and 1 below it at most; what is left is reckoned
+// in 128 bits that wrap, and is right since it is less than three d's
+let f128_div_step(r:u128^, d:u128, k:i64):u128 {
+    var q:u128 = ((r^ >> 50) << k) / ((d >> 50) + 1)
+    var left:u128 = (r^ << k) - q * d
+    while left >= d {
+        left -= d
+        q += 1
+    }
+    r^ = left
+    return q
+}
+
+// a / b, the nearest: the quotient of the two significands, 116 bits, a
+// first bit and two steps of 58 and of 57 (#826), where it was a bit at
+// a time; and whether a remainder is left
 let f128_div(a:f128, b:f128):f128 {
     if f128_is_nan(a) || f128_is_nan(b) { return f128_a_nan() }
     let neg = f128_neg_of(a) != f128_neg_of(b)
@@ -254,15 +271,22 @@ let f128_div(a:f128, b:f128):f128 {
         r -= y.sig
         q = 1
     }
-    for i in 0..<115 {
-        r = r << 1
-        q = q << 1
-        if r >= y.sig {
-            r -= y.sig
-            q |= 1
-        }
-    }
+    q = (q << 58) | f128_div_step(&r, y.sig, 58)
+    q = (q << 57) | f128_div_step(&r, y.sig, 57)
     return f128_pack(neg, x.pow - y.pow - 115, q, r != 0)
+}
+
+// the whole square root of n, which is 2^114 or more and below 2^116:
+// Newton's steps down from 2^58, which is above it, until one does not
+// go down
+let f128_root_small(n:u128):u128 {
+    var x:u128 = (1 as u128) << 58
+    while true {
+        let y:u128 = (x + n / x) >> 1
+        if y >= x { break }
+        x = y
+    }
+    return x
 }
 
 // a % b, C's fmod, exact (#823): what is left of a when b is taken from
@@ -291,8 +315,13 @@ let f128_rem(a:f128, b:f128):f128 {
 }
 
 // the square root of x, the nearest: the integer square root of its
-// significand moved up, 116 bits, by BigInt, and whether it is
-// short of it. Of a negative number a NaN, of -0.0 itself
+// significand moved up, 116 bits, and whether it is short of it. Of a
+// negative number a NaN, of -0.0 itself. The root is reckoned in 128-bit
+// integers (#826), where it was BigInt's: the number under it is four
+// digits of 58 bits, the low two 0; the root of the top two is the
+// root's top digit, s, with r left, and r * 2^58 over twice s its low
+// one, q, with u left; u * 2^58 less q's square is left of the whole,
+// and where that is below 0 the root is one less (Zimmermann's step)
 let f128_sqrt(x:f128):f128 {
     if f128_is_nan(x) || f128_is_zero(x) { return x }
     if f128_neg_of(x) { return f128_a_nan() }
@@ -300,10 +329,20 @@ let f128_sqrt(x:f128):f128 {
     let p = f128_parts(x)
     var up:i64 = 118                                     // the significand's 113 bits and 118 more, or 119: an even power left
     if ((p.pow - up) & 1) != 0 { up += 1 }
-    let n = BigInt(p.sig as i128) << up
-    let r = n.isqrt()
-    let sticky = r * r != n
-    return f128_pack(false, (p.pow - up) / 2, f128_low(r), sticky)
+    let top:u128 = p.sig << (up - 116)                   // the top two digits: 115 bits or 116
+    let s:u128 = f128_root_small(top)
+    let r:u128 = top - s * s
+    let twice:u128 = s << 1
+    let num:u128 = r << 58
+    let q:u128 = num / twice
+    let u:u128 = num - q * twice
+    var root:u128 = (s << 58) + q
+    var left:i128 = ((u << 58) as i128) - ((q * q) as i128)
+    if left < 0 {
+        left += ((root << 1) as i128) - 1
+        root -= 1
+    }
+    return f128_pack(false, (p.pow - up) / 2, root, left != 0)
 }
 let sqrt(x:f128):f128 { f128_sqrt(x) }
 

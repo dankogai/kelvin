@@ -15770,3 +15770,15 @@ compilers gave the same for each statement tried.
 Details are provisional P830.
 
 There are 1865 tests, and all pass with clang and with gcc 15.
+
+### 873. f128's faster division and square root
+
+**Claude** made #826 in the copy: f128's quotient by two steps and
+its square root in 128-bit integers, checked against exact
+arithmetic, 62111 results with none differing, and timed: 2.4 times
+as fast for a division with an addition, 9 times for a square root.
+With it the four gaps the user chose are made.
+
+Details are provisional P831.
+
+There are 1866 tests, and all pass with clang and with gcc 15.
