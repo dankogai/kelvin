@@ -36,8 +36,20 @@ are one type, and either goes wherever a type does.
 |--------|---|
 | `i8` `i16` `i32` `i64` | `int8_t` `int16_t` `int32_t` `int64_t` |
 | `u8` `u16` `u32` `u64` | `uint8_t` `uint16_t` `uint32_t` `uint64_t` |
-| `i128` `u128` | `__int128`, `unsigned __int128` (where the C compiler has them) |
+| `i128` `u128` | `__int128`, `unsigned __int128`, which Kelvin needs (#828) |
 | `int8` ... `int128`, `uint8` ... `uint128` | the same, by their full names (#151) |
+
+`i128` and `u128` are always there (#828): Kelvin needs a C compiler
+that has `__int128`.
+
+- Every 64-bit target of gcc and of clang has it.
+- A 32-bit target has not, and Kelvin does not build there: the
+  prelude's header says so, the compiler's first error.
+- The prelude is built on them: `BigInt`'s limbs are added and
+  multiplied in a `u128`, and `f128` and the rationals reckon in them.
+  - So `BigInt` cannot stand in for them where they are missing.
+  - They would be Kelvin's own there, two `u64`s, as `f128` is: not
+    made, listed in TODO.md.
 
 C's `char`, `short`, `int`, `long`, `signed` and `unsigned` are errors
 that suggest the Kelvin name, as `float`, `double` and `_Bool` are (see

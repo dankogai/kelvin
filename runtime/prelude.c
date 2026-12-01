@@ -93,7 +93,6 @@ char *kv_f80_text(long double v, char *buf) {
     return float_text(buf, fabsl(v) <= ldexpl(1, LDBL_MANT_DIG));
 }
 
-#ifdef __SIZEOF_INT128__
 static char *u128_text(unsigned __int128 v, char *buf) {
     char *p = buf + 40;
     *--p = '\0';
@@ -112,7 +111,6 @@ static char *i128_text(__int128 v, char *buf) {
     *--p = '-';
     return p;
 }
-#endif
 
 /* ---------- print ---------- */
 
@@ -162,7 +160,6 @@ void kv_fprint_f80(void *fp, long double v) {
 }
 void kv_print_f80(long double v) { kv_fprint_f80(stdout, v); }
 
-#ifdef __SIZEOF_INT128__
 void kv_fprint_u128(void *fp, unsigned __int128 v) {
     char buf[48];
     fputs(u128_text(v, buf), (FILE *)fp);
@@ -174,7 +171,6 @@ void kv_fprint_i128(void *fp, __int128 v) {
     fputs(i128_text(v, buf), (FILE *)fp);
 }
 void kv_print_i128(__int128 v) { kv_fprint_i128(stdout, v); }
-#endif
 
 /* ---------- template literals (#39) ---------- */
 
@@ -257,7 +253,6 @@ char *kv_template_f80(char *p, size_t max, long double v) {
     return put(p, max, t, strlen(t));
 }
 
-#ifdef __SIZEOF_INT128__
 char *kv_template_u128(char *p, size_t max, unsigned __int128 v) {
     char buf[48];
     const char *t = u128_text(v, buf);
@@ -269,7 +264,6 @@ char *kv_template_i128(char *p, size_t max, __int128 v) {
     const char *t = i128_text(v, buf);
     return put(p, max, t, strlen(t));
 }
-#endif
 
 /* ---------- where kelvinc's printers of a value write (#123, #124) ---------- */
 

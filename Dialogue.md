@@ -15800,3 +15800,23 @@ confirmed by #827.
 Details are P832, confirmed by #827 itself.
 
 There are 1867 tests, and all pass with clang and with gcc 15.
+
+### 875. Kelvin needs __int128
+
+**User:** When do we have u128 and i128? `documents/integer.md` says
+"where the C compiler has them" but we now have BigInt so we can use
+it to implement it should the platform lacks.
+
+**Claude** answered: always, on every 64-bit target of gcc and of
+clang, all that Kelvin builds on; and BigInt cannot stand in, as
+modules/BigInt.k reckons its limbs in a `u128`, and with it f128 and
+the rationals, so a compiler with no `__int128` builds none of the
+prelude. It suggested saying so: the document, an `#error` in the
+prelude's header, the guards gone, and a 32-bit target listed as not
+ordered.
+
+**User:** go ahead with #828
+
+Details are provisional P833.
+
+There are 1868 tests, and all pass with clang and with gcc 15.

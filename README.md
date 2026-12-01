@@ -1079,3 +1079,6 @@ So far the changes from C are these, by topic.
   settable attribute of a module's header (#825)
 - `f128`'s division and square root are faster, the same to the last
   bit: a quotient by two steps, a root in 128-bit integers (#826)
+- `i128` and `u128` are always there: Kelvin needs a C compiler that
+  has `__int128`, a 64-bit gcc or clang, and the prelude's header
+  says so where there is none (#828)

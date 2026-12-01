@@ -25,6 +25,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Kelvin needs __int128 (#828): i128 and u128 are C's, and the prelude's
+   BigInt, f128 and rationals are built on them. Every 64-bit target of
+   gcc and of clang has it. A compiler that has none, a 32-bit target's,
+   gets this sentence first, whatever it says of the rest */
+#ifndef __SIZEOF_INT128__
+#error "Kelvin needs a C compiler that has __int128, a 64-bit gcc or clang: i128 and u128 are C's, and BigInt, f128 and the rationals are built on them"
+#endif
+
 /* ---------- x.cstr (#22) ---------- */
 
 /* The text of a value, written into `buf` (a buffer on the caller's
@@ -693,11 +701,7 @@ uint8_t *kv_cstr_ptr(const volatile void *v, uint8_t *buf);
 #define KV_TYPENAME_LONG "i32"
 #define KV_TYPENAME_ULONG "u32"
 #endif
-#ifdef __SIZEOF_INT128__
 #define KV_TYPENAME_INT128 __int128: "i128", unsigned __int128: "u128",
-#else
-#define KV_TYPENAME_INT128
-#endif
 #define kv_typename(v) _Generic((v), \
     kv_bytes: "Bytes", kv_string: "String", \
     bool: "bool", char: "u8", signed char: "i8", short: "i16", int: "i32", \
@@ -710,13 +714,9 @@ uint8_t *kv_cstr_ptr(const volatile void *v, uint8_t *buf);
     signed char *: "i8^", const signed char *: "const i8^", void *: "any^", const void *: "const any^", \
     default: "?")
 
-#ifdef __SIZEOF_INT128__
 uint8_t *kv_cstr_i128(__int128 v, uint8_t *buf);
 uint8_t *kv_cstr_u128(unsigned __int128 v, uint8_t *buf);
 #define KV_INT128_cstr __int128: kv_cstr_i128, unsigned __int128: kv_cstr_u128,
-#else
-#define KV_INT128_cstr
-#endif
 
 /* kelvinc turns `v.cstr` into
    _Generic((v), KV_PROPERTY_cstr <Kelvin structs> default: kv_cstr_ptr)(v, buf).
@@ -793,7 +793,6 @@ uint8_t *kv_oct_char(char v, uint8_t *buf);
 uint8_t *kv_bin_signed(long long v, uint8_t *buf);
 uint8_t *kv_bin_unsigned(unsigned long long v, uint8_t *buf);
 uint8_t *kv_bin_char(char v, uint8_t *buf);
-#ifdef __SIZEOF_INT128__
 uint8_t *kv_dec_i128(__int128 v, uint8_t *buf);
 uint8_t *kv_dec_u128(unsigned __int128 v, uint8_t *buf);
 uint8_t *kv_hex_i128(__int128 v, uint8_t *buf);
@@ -803,9 +802,6 @@ uint8_t *kv_oct_u128(unsigned __int128 v, uint8_t *buf);
 uint8_t *kv_bin_i128(__int128 v, uint8_t *buf);
 uint8_t *kv_bin_u128(unsigned __int128 v, uint8_t *buf);
 #define KV_INT128_PROPERTY(p) __int128: kv_##p##_i128, unsigned __int128: kv_##p##_u128,
-#else
-#define KV_INT128_PROPERTY(p)
-#endif
 
 #define KV_INT_PROPERTY(p) \
     char: kv_##p##_char, \
@@ -858,11 +854,7 @@ enum {
     KV_N_BOOL = 1, KV_N_I8, KV_N_U8, KV_N_I16, KV_N_U16, KV_N_I32, KV_N_U32, KV_N_I64, KV_N_U64,
     KV_N_I128, KV_N_U128, KV_N_F32, KV_N_F64, KV_N_F80,
 };
-#ifdef __SIZEOF_INT128__
 #define KV_INT128_NUMBER __int128: KV_N_I128, unsigned __int128: KV_N_U128,
-#else
-#define KV_INT128_NUMBER
-#endif
 #define KV_NUMBER(v) _Generic((v), \
     bool: KV_N_BOOL, char: KV_N_U8, signed char: KV_N_I8, unsigned char: KV_N_U8, \
     short: KV_N_I16, unsigned short: KV_N_U16, int: KV_N_I32, unsigned int: KV_N_U32, \
@@ -893,11 +885,7 @@ enum {
     KV_K_DOUBLE, KV_K_LDOUBLE, KV_K_STR, KV_K_CHARS, KV_K_PTR, KV_K_CF, KV_K_CD, KV_K_CLD,
 };
 uint8_t *kv_cstr_kind(const void *p, int kind, size_t size, uint8_t *buf);
-#ifdef __SIZEOF_INT128__
 #define KV_INT128_KIND __int128: KV_K_I128, unsigned __int128: KV_K_U128,
-#else
-#define KV_INT128_KIND
-#endif
 #define kv_cstr_any(lv, buf) kv_cstr_kind((const void *)&(lv), _Generic((lv), \
     bool: KV_K_BOOL, char: KV_K_CHAR, signed char: KV_K_SCHAR, unsigned char: KV_K_UCHAR, \
     short: KV_K_SHORT, unsigned short: KV_K_USHORT, int: KV_K_INT, unsigned: KV_K_UINT, \
@@ -937,17 +925,12 @@ void kv_fprint_bool(void *fp, bool v);
 void kv_fprint_str(void *fp, const char *v);
 void kv_fprint_ptr(void *fp, const void *v);
 void kv_fprint_newline(void *fp);
-#ifdef __SIZEOF_INT128__
 void kv_print_i128(__int128 v);
 void kv_print_u128(unsigned __int128 v);
 void kv_fprint_i128(void *fp, __int128 v);
 void kv_fprint_u128(void *fp, unsigned __int128 v);
 #define KV_PRINT_INT128 __int128: kv_print_i128, unsigned __int128: kv_print_u128,
 #define KV_FPRINT_INT128 __int128: kv_fprint_i128, unsigned __int128: kv_fprint_u128,
-#else
-#define KV_PRINT_INT128
-#define KV_FPRINT_INT128
-#endif
 
 #define KV_FPRINT1(fp, v) _Generic((v), \
     kv_bytes: kv_fprint_bytes, kv_string: kv_fprint_string, \
@@ -994,10 +977,8 @@ uint64_t kv_text_uint(const void *text, long long base, uint64_t max);
 double kv_text_f64(const void *text);
 float kv_text_f32(const void *text);
 long double kv_text_f80(const void *text);
-#ifdef __SIZEOF_INT128__
 __int128 kv_text_i128(const void *text, long long base);
 unsigned __int128 kv_text_u128(const void *text, long long base);
-#endif
 
 /* Where kelvinc cannot see whether a value is text, _Generic tells:
    char *, signed char * and unsigned char * (u8^, i8^), const or not, are
@@ -1042,14 +1023,10 @@ typedef struct kv_text_tag kv_text_tag;
 #define KV_F32_PI 3.141592653589793
 #define KV_F32_ZERO 0.0
 #define KV_F32_LEAST_NONZERO __FLT_DENORM_MIN__
-#ifdef __SIZEOF_INT128__
 #define KV_I128_MAX ((__int128)(~(unsigned __int128)0 >> 1))
 #define KV_I128_MIN (-KV_I128_MAX - 1)
 #define KV_U128_MAX (~(unsigned __int128)0)
 #define KV_CLAMP_U128(T, hi, v) unsigned __int128: KV_CLAMP_U(T, hi, v),
-#else
-#define KV_CLAMP_U128(T, hi, v)
-#endif
 #define KV_CLAMP(T, lo, hi, v)                                                                                   \
     _Generic((v), float: KV_CLAMP_F(T, lo, hi, v), double: KV_CLAMP_F(T, lo, hi, v),                            \
              long double: KV_CLAMP_F(T, lo, hi, v), _Bool: (T)(v), unsigned char: KV_CLAMP_U(T, hi, v),          \
@@ -1107,15 +1084,10 @@ char *kv_template_f80(char *p, size_t max, long double v);
 /* copies the text built in another buffer into the storage, ends it
    with a NUL and returns it */
 char *kv_template_copy(char *storage, const char *built, const char *end);
-#ifdef __SIZEOF_INT128__
 char *kv_template_u128(char *p, size_t max, unsigned __int128 v);
 char *kv_template_i128(char *p, size_t max, __int128 v);
 #define KV_TEMPLATE_INT128 __int128: kv_template_i128, unsigned __int128: kv_template_u128,
 #define KV_TEMPLATE_INT128_BOUND __int128: 40, unsigned __int128: 39,
-#else
-#define KV_TEMPLATE_INT128
-#define KV_TEMPLATE_INT128_BOUND
-#endif
 /* The longest text of a value of v's type, as print shows it; 0 for a
    string, which is cut at the limit given. long double is 44 at most
    (36 digits and a 4-digit exponent, IEEE quad); a pointer is 0x and

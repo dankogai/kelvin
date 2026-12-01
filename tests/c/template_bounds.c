@@ -41,10 +41,8 @@ int main(void)
     LONGEST("unsigned", kv_template_u64, unsigned, UINT_MAX);
     LONGEST("unsigned long", kv_template_u64, unsigned long, ULONG_MAX);
     LONGEST("unsigned long long", kv_template_u64, unsigned long long, ULLONG_MAX);
-#ifdef __SIZEOF_INT128__
     LONGEST("__int128", kv_template_i128, __int128, -(__int128)(((unsigned __int128)1 << 127) - 1) - 1);
     LONGEST("unsigned __int128", kv_template_u128, unsigned __int128, ~(unsigned __int128)0);
-#endif
     LONGEST("float", kv_template_f32, float, -FLT_MIN, -FLT_MAX, -FLT_TRUE_MIN, -1.17549435e-38f, -16777216.0f,
             -0.000123456789f, -9.99999944e-05f, 1.0f / 0.0f, -1.0f / 0.0f, 0.0f / 0.0f);
     LONGEST("double", kv_template_f64, double, -DBL_MIN, -DBL_MAX, -DBL_TRUE_MIN, -2.2250738585072014e-308,

@@ -16,11 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef __SIZEOF_INT128__
 typedef unsigned __int128 umax;
-#else
-typedef unsigned long long umax;
-#endif
 
 /* digits of v in base 2, 8, 10 or 16 into out (at least 132 bytes) */
 static void digits(umax v, int base, bool upper, char *out) {
@@ -123,7 +119,6 @@ uint8_t *kv_cstr_ptr(const volatile void *v, uint8_t *buf) {
     return buf;
 }
 
-#ifdef __SIZEOF_INT128__
 uint8_t *kv_cstr_u128(unsigned __int128 v, uint8_t *buf) {
     char text[132];
     digits(v, 10, false, text);
@@ -138,7 +133,6 @@ uint8_t *kv_cstr_i128(__int128 v, uint8_t *buf) {
     strcat((char *)buf, text);
     return buf;
 }
-#endif
 
 /* ---------- the derived text of structs ---------- */
 
@@ -276,7 +270,6 @@ KV_INT_PROPERTIES(hex, 16)
 KV_INT_PROPERTIES(oct, 8)
 KV_INT_PROPERTIES(bin, 2)
 
-#ifdef __SIZEOF_INT128__
 #define KV_INT128_PROPERTIES(name, base) \
     uint8_t *kv_##name##_i128(__int128 v, uint8_t *buf) { \
         return number_text(true, v < 0, v < 0 ? (umax)0 - (umax)v : (umax)v, base, buf); \
@@ -288,7 +281,6 @@ KV_INT128_PROPERTIES(dec, 10)
 KV_INT128_PROPERTIES(hex, 16)
 KV_INT128_PROPERTIES(oct, 8)
 KV_INT128_PROPERTIES(bin, 2)
-#endif
 
 /* floats: always signed; a NaN has no meaningful sign and is "nan" */
 
@@ -456,7 +448,6 @@ double kv_text_f64(const void *text) { return text ? strtod(text, NULL) : 0; }
 float kv_text_f32(const void *text) { return text ? strtof(text, NULL) : 0; }
 long double kv_text_f80(const void *text) { return text ? strtold(text, NULL) : 0; } /* clongdouble(text) (#810) */
 
-#ifdef __SIZEOF_INT128__
 static int digit_value(char c) {
     if (c >= '0' && c <= '9')
         return c - '0';
@@ -517,7 +508,6 @@ unsigned __int128 kv_text_u128(const void *text, long long base) {
     }
     return m;
 }
-#endif
 
 /* ---------- values of types kelvinc cannot see ---------- */
 
@@ -535,10 +525,8 @@ uint8_t *kv_cstr_kind(const void *p, int kind, size_t size, uint8_t *buf) {
     case KV_K_ULONG: return kv_cstr_u64(*(const unsigned long *)p, buf);
     case KV_K_LLONG: return kv_cstr_i64(*(const long long *)p, buf);
     case KV_K_ULLONG: return kv_cstr_u64(*(const unsigned long long *)p, buf);
-#ifdef __SIZEOF_INT128__
     case KV_K_I128: return kv_cstr_i128(*(const __int128 *)p, buf);
     case KV_K_U128: return kv_cstr_u128(*(const unsigned __int128 *)p, buf);
-#endif
     case KV_K_FLOAT: return kv_cstr_f32(*(const float *)p, buf);
     case KV_K_DOUBLE: return kv_cstr_f64(*(const double *)p, buf);
     case KV_K_LDOUBLE: return kv_cstr_f80(*(const long double *)p, buf);

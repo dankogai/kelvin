@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #827.
+What is left, checked against the code after #828.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -79,6 +79,12 @@ Larger than a fix, each waiting for the user's word.
 - Self-hosting's mid goal, no C emission, has no number yet.
 - `cf128`, a complex number of two `f128`s, `c128` before #818's names:
   math.md says it is not made.
+- A 32-bit target, whose C has no `__int128`: kelvin_prelude.h refuses
+  such a compiler (#828).
+  - `i128` and `u128` would be Kelvin's own there, two `u64`s, as `f128`
+    is, each operator a call in both compilers.
+  - `BigInt`'s limbs, `f128` and the rationals, which reckon in a
+    `u128`, would be written again in 64 bits.
 - Closures and protocols: neither is in 0.4.0, and protocols come
   first when one is taken up.
 - Safe primes of `<Prime>`, `BigInt.generateSafePrime(bits)`: not now,
@@ -120,15 +126,16 @@ Looked at and decided, or the same in both compilers: no item to do.
       `cf64`. The version's number changes with the chores, when they
       are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #827 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #828 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P832, and a review's own
-  detail row is confirmed by that review (#675).
+- P833, the detail of #828, until reviewed; the reviews confirmed
+  every row to P832, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 

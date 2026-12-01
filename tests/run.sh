@@ -280,6 +280,15 @@ for f in tests/c/*.c; do
     done
 done
 
+# a C compiler with no __int128 gets Kelvin's sentence of it (#828): the macro that says it has one is taken away
+printf '#include <kelvin_prelude.h>\n' > "$tmp/no128.c"
+"$CC" -std=c11 -U__SIZEOF_INT128__ -fsyntax-only -isystem modules "$tmp/no128.c" > "$tmp/log" 2>&1
+if grep -q 'Kelvin needs a C compiler that has __int128' "$tmp/log"; then
+    ok
+else
+    bad "kelvin_prelude.h" "does not say that Kelvin needs __int128 where the C compiler has none"
+fi
+
 # one version (#467): kelvinc's, and the editor package's, which names the .vsix
 want=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' editors/vscode/package.json)
 have=$("$KELVINC" --version)

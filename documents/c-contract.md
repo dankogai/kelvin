@@ -85,7 +85,9 @@ cc -std=c11 -O0 -g0 -Wno-unknown-warning-option -Wno-pointer-sign \
     ends;
   - `__auto_type` and `__typeof__`, for a temporary of what an
     expression gives;
-  - `__int128`, for `i128` and `u128`.
+  - `__int128`, for `i128` and `u128`, and for the prelude, which is
+    built on them: kelvin_prelude.h's first line of C is an `#error`
+    where the compiler has none (#828).
 - **`_Generic`,** C11's, chooses a function by a value's type:
   `println`, `KV_STRING_APPEND`, `KV_STRING_OF`, and a method that only
   C sees.
