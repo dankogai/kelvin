@@ -108,9 +108,9 @@ marks one *(provisional)*.
 | `(uintptr_t)p`, `printf("%p", p)` | `p.addr`, `print(p.hex)` (#37) |
 | `#include "x.h"` and a separately compiled `x.c` | `#import "x.k"`, `#import <Rational>` (#40, #46) |
 | `x.h` and `libx.a`, built by `cc -c x.c` and `ar rcs`, linked with `-lx` | `kelvinc --lib x.k` builds `x.kh` and `libkx.a` into `modules/`, which `#import <x>` brings in and links by itself (#143, #146) |
-| `csin(z)` beside `sin(x)` | `let sin(z:c64):c64 { ... }` beside C's `sin` (#41) |
-| `cadd(a, b)` | `a + b`, given `let +(a:c64, b:c64):c64 { ... }` (#42) |
-| `double complex z = 1.0 + 2.0 * I;` | `let z:c64 = c64(1.0, 2.0)` (modules/math.k, #43) |
+| `csin(z)` beside `sin(x)` | `let sin(z:cf64):cf64 { ... }` beside C's `sin` (#41) |
+| `cadd(a, b)` | `a + b`, given `let +(a:cf64, b:cf64):cf64 { ... }` (#42) |
+| `double complex z = 1.0 + 2.0 * I;` | `let z:cf64 = cf64(1.0, 2.0)` (modules/math.k, #43) |
 | `sizeof(long)` | `sizeof(i64)` |
 | `#include <stdio.h>` | `#import <stdio.h> as C` |
 | C in the same file | `#inline C { ... }` (#197) |
@@ -146,7 +146,7 @@ Each document says so in its "Where it lives" section. In short:
 | Home | What | Needs |
 |---|---|---|
 | the core | numbers, `bool`, pointers, `cstr`, fixed arrays, structs, unions, enums, functions, operators, the statements, `#import` | kelvinc alone: the C is C's own, nothing linked |
-| the prelude | `print`, `println`, templates, the text of properties, `Bytes`, `String`, `Array<T>`, `Dictionary<K, V>`, `Set<T>`, the checks of `T?`, `Result<T, U>` and enums with values; `RegExp`, `BigInt`, and math's functions with `c64` and `c32` (#591), where a program names them | `kelvin_prelude.h` and `libkelvin`, which every program gets without an import |
+| the prelude | `print`, `println`, templates, the text of properties, `Bytes`, `String`, `Array<T>`, `Dictionary<K, V>`, `Set<T>`, the checks of `T?`, `Result<T, U>` and enums with values; `RegExp`, `BigInt`, and math's functions with `cf64` and `cf32` (#591), where a program names them | `kelvin_prelude.h` and `libkelvin`, which every program gets without an import |
 | loaded explicitly | `IO`; `OS` and `SYS`; the rationals; `JSON`; a C header's names | `#import <IO>`, `#import <OS>` (#144, #145), a header and a library each; `#import <Rational>`, a source; `#import <JSON>`; `#import <x.h> as C` |
 
 ### The documents
@@ -255,7 +255,7 @@ These C features stay out, as decided (#294):
     `Dictionary<K, V>`, `Set<T>` (#57, #65, #71), as they cannot be
     written otherwise.
   - A function over several types is written once per type, as
-    `modules/math.k` does for `c32` and `c64`; `Complex` is not
+    `modules/math.k` does for `cf32` and `cf64`; `Complex` is not
     generic, as there are only its two.
   - Generics in full need type constraints, as Swift's protocols are,
     which also make generics harder to use and to build; they wait for
@@ -283,7 +283,7 @@ These C features stay out, as decided (#294):
   - What it does is written with `fallthrough` (#386): the remainder by
     a cascade of cases, then whole blocks in a loop; see
     [flow-controls.md](flow-controls.md).
-- **`_Complex`** (#404), C99's complex type: `<math>`'s `c64` and `c32`
+- **`_Complex`** (#404), C99's complex type: `<math>`'s `cf64` and `cf32`
   are Kelvin's own, structs with their operators, functions and methods,
   `z ** w` too.
   - The word is an error that names them, and so are GNU's

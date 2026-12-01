@@ -752,8 +752,8 @@ let record_tagged(t:int64, tag:int64):bool {
 
 // the structs, unions and enums at the top of every file, by name, the
 // token of each one's word (#550): kc parses the program's file before
-// the files it imports, so a type of one of them, c64 of <math>, is not
-// declared so far where the program writes (c64){...} or sizeof(c64), as
+// the files it imports, so a type of one of them, cf64 of <math>, is not
+// declared so far where the program writes (cf64){...} or sizeof(cf64), as
 // it is to kelvinc, which reads an imported file where its #import stands
 var far_records:Dictionary<String, int64>
 
@@ -3330,7 +3330,7 @@ let parse_primary():int64 {
             }
         }
         if tok_is(t, "Self") && self_name >= 0 && at_word(".") { return make_node(N_ID, self_name) }   // Self.f(), Self.x (#140)
-        if tok_is(t, "Self") && self_name >= 0 && at_word("(") {   // Self(x), the type's own maker, c64(x), or a number's converter (#550)
+        if tok_is(t, "Self") && self_name >= 0 && at_word("(") {   // Self(x), the type's own maker, cf64(x), or a number's converter (#550)
             return make_node(tok_is(self_name, "String") || tok_is(self_name, "Bytes") ? N_TYPE : N_ID, self_name)
         }
         if tok_is(t, "IO") { io_required(t) }            // (#612)

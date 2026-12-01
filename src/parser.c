@@ -7713,7 +7713,7 @@ static char *fn_key(Type *t) {
 }
 
 /* A function's parameter types as Kelvin writes them, without a
-   parameter's own qualifiers: "c64,f64" */
+   parameter's own qualifiers: "cf64,f64" */
 static char *signature(Decl *d) {
     Buf b = {0};
     buf_puts(&b, "");
@@ -8025,7 +8025,7 @@ static int fit(Expr *arg, Type *param) {
 }
 
 /* Does arg, which is no struct where param is one, show that C's own
-   function of the name is meant, as sin(z.real) is in sin(z:c64)?
+   function of the name is meant, as sin(z.real) is in sin(z:cf64)?
    A struct passed where no struct is taken is a mistake C reports. */
 static bool record_mismatch(Expr *arg, Type *param) {
     Type *a = arg_type(arg);
@@ -9075,7 +9075,7 @@ static Expr *resolve_operator(Expr *e, const char *op, Expr *a, Expr *b) {
 }
 
 /* +x of a Kelvin struct or union (#563): x's value, where its type has a
-   unary -, as BigInt, c64 and a rational have: a value and no place, so of
+   unary -, as BigInt, cf64 and a rational have: a value and no place, so of
    a variable a copy, an owner's a new one as -x's is, and what an
    expression gives, +1n, is itself. e, C's own +, of a number and of what
    only C sees */
@@ -9686,7 +9686,7 @@ static char *power_operand_text(Expr *x) {
    2 ** 40 is 1099511627776. Of
    a floating-point number, C's pow of the operands converted as '*'
    converts them, two literals worked out here too; of a struct, the operator it
-   defines, as c64's of <math> */
+   defines, as cf64's of <math> */
 static Expr *power_of(Expr *a, Expr *b, Pos pos) {
     Expr *e = new_expr(E_BINARY, pos);
     e->op = "**";
@@ -9850,7 +9850,7 @@ static Expr *pow_method(Expr *b, Token *name) {
     return x;
 }
 
-/* A C name made from a type, as c64, u8p for u8^, a3 for [3], and
+/* A C name made from a type, as cf64, u8p for u8^, a3 for [3], and
    F...E around a function type's parameters, its result after the E */
 static char *mangled_type(Type *t) {
     if (is_iter(t)) /* Iterator<T> is Iterator_<T> (#325) */
@@ -9892,7 +9892,7 @@ static char *mangled_type(Type *t) {
 /* The C names of functions and operators (#41, #42): an overloaded
    function, one an imported Kelvin file defines, and one that shares its
    name with a C function the program calls, is named by its parameter
-   types, as sin__complex64 (f__void with none); a function the program
+   types, as sin__complexFloat64 (f__void with none); a function the program
    declares but never defines is C's, and keeps its name; an operator is
    _kv_add_op__... Two that would get the same C name are an error. */
 static void name_functions(void) {
@@ -10428,7 +10428,7 @@ static Expr *property(Expr *e, Token *name, char *member) {
             bare_tags = true;
             char *text = xstrdup(kelvin_type(t));
             bare_tags = false;
-            for (char *own = text; (own = strstr(own, KV_OWN));) /* the program's own c64 is c64 (#600) */
+            for (char *own = text; (own = strstr(own, KV_OWN));) /* the program's own cf64 is cf64 (#600) */
                 memmove(own, own + strlen(KV_OWN), strlen(own + strlen(KV_OWN)) + 1);
             Buf lit = {0}; /* a C string literal */
             buf_puts(&lit, "\"");

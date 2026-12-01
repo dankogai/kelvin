@@ -6,7 +6,7 @@
 #import <shout>                 // shout.kh, and libkshout.a beside it (#143)
 let main():int32 {
     greet("modules")
-    println(abs(c64(3.0, 4.0)))
+    println(abs(cf64(3.0, 4.0)))
     shout("modules")
     return 0
 }

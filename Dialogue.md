@@ -15658,3 +15658,22 @@ row, confirmed by #817.
 Details are P822, confirmed by #817 itself.
 
 There are 1852 tests, and all pass with clang and with gcc 15.
+
+### 865. c64 and c32 renamed cf64 and cf32
+
+**User:** Before finishing f128's gaps, I would like `c32` and `c64`
+renamed to `cf32` and `cf64`, respectively. They are more consistent
+with CBF and CBR and now I found the need for Gaussian Integers. they
+should be `ci64` and `CBI`.
+
+**Claude** found the names in modules/math.k alone, and `2.i` of an
+integer and `2n.i` of a BigInt free for the new types. It asked four
+things, and the user took the first of each: the old names gone, with
+no alias kept; the long names `complexFloat64`, `complexFloat32`,
+`complexInt64` and `complexBigInt`; `/` and `%` of Gaussian integers
+truncated as C's, with `gcd` a function of its own; and each number
+pushed when clean, #818 the rename, #819 `ci64`, #820 `CBI`.
+
+Details are provisional P823.
+
+There are 1853 tests, and all pass with clang and with gcc 15.

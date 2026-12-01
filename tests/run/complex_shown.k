@@ -1,25 +1,25 @@
 // print of a complex number (#570): (a+b.i), its .string, where a struct's
-// derived text was, {real: a, imag: b}; a c64's and a c32's parts as print
+// derived text was, {real: a, imag: b}; a cf64's and a cf32's parts as print
 // writes a float, the imaginary part's sign joining the two, both parts
 // always and a zero with its sign; a CBR's parts each a BigRat's text, a +
-// between them; the type reads it back, c64(z.cstr) is z
+// between them; the type reads it back, cf64(z.cstr) is z
 #import <BigNum>
-struct holder { name: cstr; z: c64; w: c32 }
+struct holder { name: cstr; z: cf64; w: cf32 }
 struct exact { q: CBR }
 let main():int32 {
-    let z = c64(1.5, -2.0)
+    let z = cf64(1.5, -2.0)
     let q = CBR(1n.over(2n), (-1n).over(3n))
     // print, .cstr, .string and a template show the same text
     println(z, " ", z.conj(), " ", z.cstr, " ", z.string, " ", `<${z}>`, " ", $`<${z}>`, " ", z.string.typename)
     // both parts always, a zero with its sign
-    println(c64(1.5, 0.0), " ", c64(0.0, 2.0), " ", c64(1.5, -0.0), " ", c64(-0.0, 2.0), " ", c64(0.0, 0.0), " ", c64(-0.0, -0.0), " ", c64(0.0, -0.0))
+    println(cf64(1.5, 0.0), " ", cf64(0.0, 2.0), " ", cf64(1.5, -0.0), " ", cf64(-0.0, 2.0), " ", cf64(0.0, 0.0), " ", cf64(-0.0, -0.0), " ", cf64(0.0, -0.0))
     // a nan has no sign, so a + joins it; each part is print's f64
-    println(c64(f64.nan, f64.nan), " ", c64(f64.infinity, -f64.infinity), " ", c64(1e300, -1e-300), " ", c64(0.1, 1.0 / 3.0))
-    // a c32, of its f32 parts
-    let w = c32(0.1:f32, -2.0:f32)
-    println(w, " ", w.cstr, " ", `${w}`, " ", c32(0.0:f32, -0.0:f32), " ", c32(f32.nan, f32.infinity), " ", w.string.typename)
+    println(cf64(f64.nan, f64.nan), " ", cf64(f64.infinity, -f64.infinity), " ", cf64(1e300, -1e-300), " ", cf64(0.1, 1.0 / 3.0))
+    // a cf32, of its f32 parts
+    let w = cf32(0.1:f32, -2.0:f32)
+    println(w, " ", w.cstr, " ", `${w}`, " ", cf32(0.0:f32, -0.0:f32), " ", cf32(f32.nan, f32.infinity), " ", w.string.typename)
     // the type reads it back, and it pastes back as the number
-    println(c64(z.cstr) == z, " ", c64(&z.string) == z, " ", c32(w.cstr) == w, " ", c64(c64(-0.0, -0.0).cstr), " ", c64(c64(f64.infinity, -f64.infinity).cstr))
+    println(cf64(z.cstr) == z, " ", cf64(&z.string) == z, " ", cf32(w.cstr) == w, " ", cf64(cf64(-0.0, -0.0).cstr), " ", cf64(cf64(f64.infinity, -f64.infinity).cstr))
     println((1.5-2.0.i) == z, " ", (1.5-2.0.i).typename)
     // an element and a member are shown so too
     let zs = [z, 1.0.i]
@@ -44,7 +44,7 @@ let main():int32 {
 // out: (nan+nan.i) (inf-inf.i) (1.0000000000000001e+300-1e-300.i) (0.10000000000000001+0.33333333333333331.i)
 // out: (0.100000001-2.0.i) (0.100000001-2.0.i) (0.100000001-2.0.i) (0.0-0.0.i) (nan+inf.i) String
 // out: true true true (-0.0-0.0.i) (inf-inf.i)
-// out: true c64
+// out: true cf64
 // out: [(1.5-2.0.i), (0.0+1.0.i)] {name: "h", z: (1.5-2.0.i), w: (0.100000001-2.0.i)}
 // out: ((1n/2n)+(-1n/3n).i) ((1n/2n)+(1n/3n).i) ((1n/2n)+(-1n/3n).i) <((1n/2n)+(-1n/3n).i)> String
 // out: ((3n/1n)+(-4n/1n).i) ((0n/1n)+(0n/1n).i) ((0n/0n)+(0n/0n).i) ((0n/1n)+(1n/7n).i)

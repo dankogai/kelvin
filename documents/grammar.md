@@ -117,7 +117,7 @@ static var calls:int32
   before it, or a built-in type.
   - Or a function type (#403), `typealias op = (i64):i64`, read as
     that type wherever a type goes, `op^` a pointer to it.
-  - `complex64` is `typealias complex64 = c64` in modules/math.k
+  - `complexFloat64` is `typealias complexFloat64 = cf64` in modules/math.k
     (#150), and `a.typename` is `T`'s name.
   - C's `typedef` is an error that names `typealias` (#294).
   - The number types have full names built in (#151): `int64` is `i64`,
@@ -163,7 +163,7 @@ infers the type from the value:
   `let s := "hi"`, as is a `"""..."""` or a template (see Quoting text)
 - any other value whose type kelvinc sees is that type (#47):
   - a Kelvin function's or method's result
-    (`var z = c64(0.0, 1.0)`, `let n = p.norm()`), a variable
+    (`var z = cf64(0.0, 1.0)`, `let n = p.norm()`), a variable
     (`var q = p`), a field, `p^`, `a[i]`
   - `&x` (`let r := &q`, which points to `const` when `q` is a let)
   - a compound literal, a text property (`let s := n.cstr` is a `u8^`),

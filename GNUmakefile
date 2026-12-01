@@ -154,7 +154,7 @@ build/prelude/f128.o: modules/f128.k modules/BigInt.kh modules/UnicodeData.kh mo
 	cp build/prelude/f128.kh modules/f128.kh
 modules/f128.kh: build/prelude/f128.o
 
-# math (#43), math.h's functions, their constants and c64 and c32, is the
+# math (#43), math.h's functions, their constants and cf64 and cf32, is the
 # prelude's too (#590): a program that names one of its names has it, and
 # libkelvin holds it, so two objects that both do link
 build/prelude/math.o: modules/math.k modules/UnicodeData.kh modules/kelvin_prelude.h kelvinc

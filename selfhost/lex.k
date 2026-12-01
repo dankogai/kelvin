@@ -245,7 +245,7 @@ let foreign_hint(t:int64):cstr {
     if tok_is(t, "__typeof__") || tok_is(t, "__typeof") { return "typeof(x) or x.type" }
     if tok_is(t, "__typeof_unqual__") { return "x.type, whose own qualifiers do not come along" }
     if tok_is(t, "__int128") { return "i128 or u128" }
-    if tok_is(t, "__complex__") || tok_is(t, "__complex") { return "c64 or c32 of #import <math> (#404)" }
+    if tok_is(t, "__complex__") || tok_is(t, "__complex") { return "cf64 or cf32 of #import <math> (#404)" }
     if tok_is(t, "__asm__") || tok_is(t, "__asm") { return "#inline C { __asm__ __volatile__(\"...\"); }, as C" }
     if tok_is(t, "__volatile__") || tok_is(t, "__volatile") { return "volatile" }
     if tok_is(t, "__extension__") || tok_is(t, "__real__") || tok_is(t, "__real") || tok_is(t, "__imag__") || tok_is(t, "__imag") || tok_is(t, "_BitInt") || tok_is(t, "__auto_type") || tok_is(t, "__label__") || tok_is(t, "_Float16") || tok_is(t, "_Float128") || tok_is(t, "__float128") || tok_is(t, "__fp16") || tok_is(t, "__bf16") || tok_is(t, "_Decimal32") || tok_is(t, "_Decimal64") || tok_is(t, "_Decimal128") || tok_is(t, "__signed__") || tok_is(t, "__signed") { return "" }
@@ -1185,7 +1185,7 @@ let lex_range(from:int64, to:int64, file:int64) {
                 lex_error(file, line, m.cstr)
             }
             if tok_is(toks.count as int64 - 1, "_Complex") {   // C99's, left out on purpose (#404), as kelvinc says it
-                lex_error(file, line, "'_Complex' is C99's complex type, left out on purpose: #import <math> and write c64 or c32, Kelvin's own")
+                lex_error(file, line, "'_Complex' is C99's complex type, left out on purpose: #import <math> and write cf64 or cf32, Kelvin's own")
             }
         } else if is_digit(c) {
             let s:int64 = i

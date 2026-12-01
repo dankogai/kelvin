@@ -59,7 +59,7 @@ let main():int32 {
     // past what is reckoned, e^(2^32) and more, an infinity; far below, 0
     println(exp(BigRat(10000000000)), " ", exp(BigRat(-10000000000)), " ", sinh(BigRat(-10000000000)), " ", pow(BigRat(10), BigRat(100000000000, 3)))
     // math's own are as they were
-    println(sin(0.5) < 0.48, " ", sqrt(16.0), " ", abs(c64(3.0, 4.0)))
+    println(sin(0.5) < 0.48, " ", sqrt(16.0), " ", abs(cf64(3.0, 4.0)))
     return 0
 }
 // out: 3141592653589793238462643383279502884197169399375105820974944n

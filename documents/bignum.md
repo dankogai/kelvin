@@ -38,9 +38,9 @@ is `<Rational>`'s ([rational.md](rational.md)).
     `CBR` (#554), a `BigFloat` (#580) and a `CBF` (#582), each to a
     precision, and each a method too: below.
     - They were described in [math.md](math.md) until #592, which
-      has the functions of an `f64` and of a `c64` still.
+      has the functions of an `f64` and of a `cf64` still.
 - **What it imports** is the program's too: `<math>`, with the
-  functions of an `f64` and `c64`, and `<Rational>`, with `rat64` and
+  functions of an `f64` and `cf64`, and `<Rational>`, with `rat64` and
   down and `BigRat`.
   - A program that writes `#import <math>` or `#import <Rational>`
     beside it has them once.
@@ -67,13 +67,13 @@ let main():int32 {
     let z = CBR(1n.over(2n), 1n.over(3n))        // or complexBigRat(...), by the alias
     println(z * z.conj(), " ", norm(z))           // ((13n/36n)+(0n/1n).i) (13n/36n)
     println(1 / CBR(3, -4))                       // ((3n/25n)+(4n/25n).i)
-    println(abs(c64(CBR(3, -4))))                 // 5.0, by way of a c64
+    println(abs(cf64(CBR(3, -4))))                 // 5.0, by way of a cf64
     return 0
 }
 ```
 
 - **The type**: `CBR`, with `real` and `imag` of `BigRat`, a struct;
-  `complexBigRat` is its alias, as `complex64` is `c64`'s.
+  `complexBigRat` is its alias, as `complexFloat64` is `cf64`'s.
   - It is `<BigNum>`'s: a program with `<math>` and `<Rational>` and
     no `<BigNum>` neither sees it nor compiles it.
   - It was an overlay's before #590, `modules/math+Rational.k`, read
@@ -94,9 +94,9 @@ let main():int32 {
       and of each by a `CBR` that is 0, `1 / CBR(0)`.
     - `0 / 0` has NaN parts, which equal nothing, and a NaN part of
       `z` makes no 0 of the other.
-    - A `c64`'s is C's, of floats: `c64(1.0) / c64(0.0)` is
+    - A `cf64`'s is C's, of floats: `cf64(1.0) / cf64(0.0)` is
       `(inf+nan.i)`, a float's `0.0 / 0.0` being a `nan`.
-  - By an infinity it is 0, as a `c64`'s.
+  - By an infinity it is 0, as a `cf64`'s.
   - By a real `CBR`, one with an imaginary part of 0, it is part by
     part, as by a `BigRat`, and by an imaginary one too, with a
     quarter turn (#572).
@@ -131,8 +131,8 @@ let main():int32 {
 - **What does not** takes a precision (#554), as a BigRat's functions
   do, below: `abs`, `arg`, `sqrt`, `exp`, `log`, `pow`, `sin` and the
   rest, `exp(z, 64)`, `z.sqrt()`.
-  - `c64(z)` is the nearest `c64`, where 53 bits will do.
-  - No `CBR` is made of a `c64`: Rational makes no fraction of a float.
+  - `cf64(z)` is the nearest `cf64`, where 53 bits will do.
+  - No `CBR` is made of a `cf64`: Rational makes no fraction of a float.
 - **The text** of one is `(a+b.i)` too (#570): `print` writes
   `CBR(1n.over(2n), -1n.over(3n))` as `((1n/2n)+(-1n/3n).i)`, and so
   does a template.
@@ -158,7 +158,7 @@ let main():int32 {
   - A part is a BigRat's text, as `BigRat(text, base)` reads it,
     exactly: in parentheses of its own, which a sign may come before,
     or bare, so `CBR("(1.5+2.5.i)")` and `CBR("1/2-1/3.i")` are read.
-  - Spaces may be about the sign that joins the parts, as a `c64`'s:
+  - Spaces may be about the sign that joins the parts, as a `cf64`'s:
     `CBR("(1/2) - (1/3).i")`.
   - A part alone is read, and the other is 0: `CBR("(1/2)")`,
     `CBR("3")` and `CBR("(1/3).i")`.
@@ -215,7 +215,7 @@ let main():int32 {
     `pow(CBR(1, 1), CBR(128), 0)` is `2^64`; a `BigRat` may be on
     either side.
   - The inverses take their principal values, with C99's branch cuts,
-    as `c64`'s. A rational has no negative zero, so a point on a cut is
+    as `cf64`'s. A rational has no negative zero, so a point on a cut is
     on the side a float's `+0` is: `sqrt(CBR(-4))` is `2i`, and
     `asin(CBR(2))` has a positive imaginary part.
   - A part that is an infinity or a NaN gives NaNs, but where `exp`,
@@ -304,7 +304,7 @@ let main():int32 {
 
 ### Complex numbers of any precision: `CBF`
 
-`CBF` (#581) is a complex number whose parts are `BigFloat`s, as a `c64`'s are `f64`s, of as many bits as a
+`CBF` (#581) is a complex number whose parts are `BigFloat`s, as a `cf64`'s are `f64`s, of as many bits as a
 program asks.
 
 ```swift
@@ -317,8 +317,8 @@ let main():int32 {
     let e = BigFloat("0x1p-100")                 // 2^-100: (1 + e)(1 - e) - 1 is -e², exactly
     println((CBF(BigFloat(1) + e, BigFloat(1)) * CBF(BigFloat(1) - e, BigFloat(1))).hex)   // (-0x1p-200+0x1p+1.i)
     let w = CBF("(0.1-0.2.i)")                   // of its text, each part a BigFloat's
-    println(w, " ", w.dec, " ", w.round(8), " ", c64(w), " ", CBF(1) / CBF(0))   // (0.1-0.2.i) (+0.1-0.2.i) (0.10009765625-0.2001953125.i) (0.10000000000000001-0.20000000000000001.i) (inf+0.0.i)
-    println(complexBigFloat(1, 2) == CBF(1, 2), " ", CBF(c64(0.5, 0.25)), " ", CBR(CBF(1, 2) / 4))   // true (0.5+0.25.i) ((1n/4n)+(1n/2n).i)
+    println(w, " ", w.dec, " ", w.round(8), " ", cf64(w), " ", CBF(1) / CBF(0))   // (0.1-0.2.i) (+0.1-0.2.i) (0.10009765625-0.2001953125.i) (0.10000000000000001-0.20000000000000001.i) (inf+0.0.i)
+    println(complexBigFloat(1, 2) == CBF(1, 2), " ", CBF(cf64(0.5, 0.25)), " ", CBR(CBF(1, 2) / 4))   // true (0.5+0.25.i) ((1n/4n)+(1n/2n).i)
     return 0
 }
 ```
@@ -335,7 +335,7 @@ let main():int32 {
     `CBF(BigFloat("0.1"), BigFloat("0.2"))` the nearest to a tenth.
   - Both parts are of one kind: `CBF(1.5, 2.0)`, and `CBF(1.5, 2)` is
     an error that says to convert one.
-  - `CBF(z)` of a `c64` and of a `CBR` has the nearest to each part,
+  - `CBF(z)` of a `cf64` and of a `CBR` has the nearest to each part,
     and `CBF(z, precision)` at a precision.
 - **`+`, `-`, `*`, `/`**, prefix `-`, `==` and `!=`, of two, or with a
   `BigFloat`, a `BigInt` or an `i64` on either side.
@@ -361,9 +361,9 @@ let main():int32 {
   - `z.i` is `z` times `i`, and `x.i` of a `BigFloat` `CBF(0, x)`.
 - **`z.round(precision)`** is `z` with each part at that many bits,
   and `z.round(precision, rule)` by a rule, as `x.round` of a BigFloat.
-- **Back**: `CBR(z)` is its value exactly, and `c64(z)` the nearest
-  `c64`.
-- **Its text** is laid out as a `c64`'s: `(0.1-0.2.i)`, each part a
+- **Back**: `CBR(z)` is its value exactly, and `cf64(z)` the nearest
+  `cf64`.
+- **Its text** is laid out as a `cf64`'s: `(0.1-0.2.i)`, each part a
   BigFloat's text, the fewest digits that read back, the imaginary
   part's sign joining the two.
   - `print`, a template and `.cstr` give it, and `.string` a String;
@@ -373,7 +373,7 @@ let main():int32 {
 - **From text**: `CBF(text)` reads what `print` writes, and `z.dec`'s
   and `z.hex`'s, so `CBF(&z.string)` is `z`; `CBF(text, precision)` has
   each part at a precision.
-  - As a `c64`'s text is read: with the parentheses or with none, a
+  - As a `cf64`'s text is read: with the parentheses or with none, a
     part alone, `1.5` or `2.0.i`, the other 0, spaces about the sign
     that joins, and `{real: 0.1, imag: -0.2}`.
   - A part is a decimal, `1.5e-05`, a hex float, `inf` or `nan`, with a
@@ -384,7 +384,7 @@ let main():int32 {
 
 ### Functions of a `CBF`
 
-math's functions take a `CBF` (#582), as they take a `c64` and a
+math's functions take a `CBF` (#582), as they take a `cf64` and a
 `CBR`, and give each part to `BigFloat.precision` significant bits.
 
 ```swift
@@ -420,7 +420,7 @@ let main():int32 {
   - `abs` is always the nearest, and so is `sqrt` of a real number.
 - **A part that is 0 is exactly 0**: `exp` of a real number is real,
   `sqrt(CBF(-9))` is `(0.0+3.0.i)`, and `pow(CBF(-4), BigFloat("0.5"))`
-  `(0.0+2.0.i)`, where a `c64`'s has a real part of `1.2e-16`.
+  `(0.0+2.0.i)`, where a `cf64`'s has a real part of `1.2e-16`.
   - Of a real number, where the function of a real number is one, it
     is a BigFloat's: `sin(CBF(x)).real` is `sin(x)`.
   - The value of pi is rounded: `exp(CBF(0, pi))` has an imaginary
@@ -551,7 +551,7 @@ Of a `BigRat` and a `CBR` (#552 to #554):
 <!-- fragment -->
 ```swift
 CBR(real:BigRat, imag:BigRat):CBR, CBR(real:BigRat):CBR                    // and of BigInts, and of i64s
-c64(z:CBR):c64, conj(z:CBR):CBR, norm(z:CBR):BigRat
+cf64(z:CBR):cf64, conj(z:CBR):CBR, norm(z:CBR):BigRat
 CBR(text:cstr):CBR, CBR(text:cstr, base:int64):CBR                         // and of a String by reference (#569)
 sin(x:BigRat):BigRat, sin(x:BigRat, precision:int64):BigRat                // and so for each function of a BigRat (#553)
 sin(z:CBR):CBR, sin(z:CBR, precision:int64):CBR                            // and of a CBR (#554)
@@ -566,8 +566,8 @@ Of a `BigFloat` and a `CBF` (#580 to #582):
 <!-- fragment -->
 ```swift
 CBF(real:BigFloat, imag:BigFloat):CBF, CBF(real:BigFloat):CBF              // and of BigInts, of i64s and of f64s
-CBF(z:c64):CBF, CBF(z:CBR):CBF, CBF(z:c64, precision:int64):CBF, CBF(z:CBR, precision:int64):CBF
-CBR(z:CBF):CBR, c64(z:CBF):c64, conj(z:CBF):CBF, norm(z:CBF):BigFloat
+CBF(z:cf64):CBF, CBF(z:CBR):CBF, CBF(z:cf64, precision:int64):CBF, CBF(z:CBR, precision:int64):CBF
+CBR(z:CBF):CBR, cf64(z:CBF):cf64, conj(z:CBF):CBF, norm(z:CBF):BigFloat
 CBF(text:cstr):CBF, CBF(text:cstr, precision:int64):CBF                    // and of a String by reference
 sin(z:CBF):CBF, sin(z:CBF, precision:int64):CBF                            // and so for each function of a CBF (#582)
 abs(z:CBF):BigFloat, abs(z:CBF, precision:int64):BigFloat, arg(z:CBF):BigFloat, arg(z:CBF, precision:int64):BigFloat
@@ -615,9 +615,9 @@ atan2(y:BigFloat, x:BigFloat):BigFloat, atan2(y:BigFloat, x:BigFloat, precision:
 | | `.cstr` | the same text, a `cstr` |
 | | `.dec`, `.hex` | `(+0.1-0.2.i)` and `(+0x1.8p0-0x1p+1.i)`, exact: its parts' texts and `.i`, a `String` |
 | | `CBF(text)`, `CBF(text, precision)` | of its text: `(0.1-0.2.i)`, `z.dec`, `z.hex`, `{real: 0.1, imag: -0.2}`, or a part alone, `1.5`, `2.0.i`; a `cstr` or a `String` by reference; text that is none is a NaN in both parts |
-| | `CBF(z)`, `CBF(z, precision)` | of a `c64` or a `CBR`: each part the nearest |
+| | `CBF(z)`, `CBF(z, precision)` | of a `cf64` or a `CBR`: each part the nearest |
 | | `.abs()`, `.arg()`, `.abs(p)`, `.arg(p)` | to `BigFloat.precision` significant bits, or to `p`, a `BigFloat` (#582) |
 | | `.sqrt()`, `.exp()`, `.log()`, `.sin()`, ..., `.atanh()` | the function, each part to `BigFloat.precision` significant bits, a `CBF` (#582) |
 | | `.sqrt(p)`, `.exp(p)`, ..., `.pow(w)`, `.pow(w, p)` | the same, each part to `p` significant bits |
-| `CBR`, `c64` | `CBR(z)`, `c64(z)` | of a `CBF`: its value exactly, and the nearest `c64` |
+| `CBR`, `cf64` | `CBR(z)`, `cf64(z)` | of a `CBF`: its value exactly, and the nearest `cf64` |
 | `BigFloat` (#581) | `.i` | `CBF(0, x)`: the value rotated a quarter turn |

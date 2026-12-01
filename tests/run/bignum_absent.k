@@ -17,7 +17,7 @@ let sqrt(x:lent BigRat):i64 { 0 - 1 }
 let main():int32 {
     let c:CBR = {1.5, 2.5}
     println(c, " ", conj(c), " ", complexBigRat(c.carbon), " ", BigFloat(c.boron))
-    println(1n.over(2n).i, " ", sqrt(1n.over(4n)), " ", 1n.over(3n) + 1n.over(6n), " ", abs(c64(3.0, 4.0)), " ", sqrt(2.0))
+    println(1n.over(2n).i, " ", sqrt(1n.over(4n)), " ", 1n.over(3n) + 1n.over(6n), " ", abs(cf64(3.0, 4.0)), " ", sqrt(2.0))
     return 0
 }
 // out: {carbon: 1.5, boron: 2.5} {carbon: 2.5, boron: 1.5} 3.0 3.5

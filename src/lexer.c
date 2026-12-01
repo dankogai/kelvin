@@ -41,7 +41,7 @@ static const struct { const char *word, *hint; } foreign_keywords[] = {
     {"__auto_type", NULL}, {"__label__", NULL}, {"_Float16", NULL}, {"_Float128", NULL},
     {"__float128", NULL}, {"__fp16", NULL}, {"__bf16", NULL}, {"_Decimal32", NULL},
     {"_Decimal64", NULL}, {"_Decimal128", NULL}, {"__signed__", NULL}, {"__signed", NULL},
-    {"__complex__", "c64 or c32 of #import <math> (#404)"}, {"__complex", "c64 or c32 of #import <math> (#404)"},
+    {"__complex__", "cf64 or cf32 of #import <math> (#404)"}, {"__complex", "cf64 or cf32 of #import <math> (#404)"},
     /* GNU C's assembly, left out on purpose (#399): C's own, in #inline C */
     {"__asm__", "#inline C { __asm__ __volatile__(\"...\"); }, as C"},
     {"__asm", "#inline C { __asm__ __volatile__(\"...\"); }, as C"},
@@ -1148,8 +1148,8 @@ Token *lex(const char *file, const char *src, int *ntoks) {
                 error_at(pos, "Bits is no more (#532): an integer's bits are x.bits, an Array<bool>, and x.bits[n] its "
                               "bit n; a BigInt's are b.bits, of any width; and bools that grow are an Array<bool>");
             if (!strcmp(t->text, "_Complex")) /* C99's, left out on purpose (#404) */
-                error_at(pos, "'_Complex' is C99's complex type, left out on purpose: #import <math> and write c64 "
-                              "or c32, Kelvin's own");
+                error_at(pos, "'_Complex' is C99's complex type, left out on purpose: #import <math> and write cf64 "
+                              "or cf32, Kelvin's own");
             /* the full names of the number types (#151): int64 is i64, uint8 u8,
                float32 f32, each the keyword by another name */
             static const struct { const char *full, *name; } full_names[] = {

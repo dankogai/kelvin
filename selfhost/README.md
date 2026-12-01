@@ -811,12 +811,12 @@ kc reads what it is written in, and little more.
   - Before anything else it is a node of its own, written `(+x)`:
     `+b` of a `u8` is an `i32`, `+f` of an `f32` an `f32`.
   - It took no operator of a struct, as kelvinc's took none: `+z` of
-    a `c64` was C's error from both, until #563 and #564.
+    a `cf64` was C's error from both, until #563 and #564.
   - After `...` and `..<` it begins the range's end: `+1...+3`.
   - A line that begins with `+` goes on with the line before it, as
     it did: the binary one.
   - So a text with a sign pastes back into kc too: `+2.0`,
-    `+0x1.8p0`, `(+0x1.8p0-0x1p+1.i)` of a `c64` (#558, #559).
+    `+0x1.8p0`, `(+0x1.8p0-0x1p+1.i)` of a `cf64` (#558, #559).
   - tests/run's unary_plus.k, float_dec.k and complex_text.k are
     built by kc, and print what kelvinc's builds print; sample.k has
     a line of them.
@@ -887,7 +887,7 @@ kc reads what it is written in, and little more.
   file are taken away again.
   - parse.k: a header's `static let x:T` with no value is an extern,
     as kelvinc's, which `f64.tau` is; and an alias of a file no
-    `#import` reads, `complex64`, reaches the files read after it, the
+    `#import` reads, `complexFloat64`, reaches the files read after it, the
     program too.
   - kc.k names `pow`, so the stages are built with it.
 - **Programs that import math** (#550): kc builds what
@@ -904,14 +904,14 @@ kc reads what it is written in, and little more.
       read for.
     - An alias reaches what follows it there: the rest of its file, the
       files read for the imports in that rest, and what follows the
-      `#import` its own file was read for. `complex64` of math.k is
-      `c64` in the program that imports it, and the program's
-      `typealias cx = complex64` is `c64` too.
+      `#import` its own file was read for. `complexFloat64` of math.k is
+      `cf64` in the program that imports it, and the program's
+      `typealias cx = complexFloat64` is `cf64` too.
     - kelvinc's errors, in its words: a built-in type's name, a name
       declared already, no `=`, a target that is no type, and
       parentheses that hold no function type.
   - **A type of a file imported**, where the parser asks whether a name
-    is a type: `(c64){1.0, 2.0}` and `sizeof(c64)` in the program that
+    is a type: `(cf64){1.0, 2.0}` and `sizeof(cf64)` in the program that
     imports it, where kc knew a struct only once it was parsed, later
     than the program.
     - parse.k's `scan_records` notes the structs, unions and enums at
@@ -920,7 +920,7 @@ kc reads what it is written in, and little more.
     Bytes, where it was a struct of that name: `exp(self)` in
     `extend f64` picks the overload of an `f64`, as math.k's methods
     ask.
-  - **`Self(x)`**: the type's own maker, `c64(x)` in `extend c64`, or a
+  - **`Self(x)`**: the type's own maker, `cf64(x)` in `extend cf64`, or a
     number's converter, `f64(x)` in `extend f64`.
   - **A C header's name given to an overloaded function**:
     `copysign(INFINITY, y)` fits a parameter C converts it to, and
@@ -930,7 +930,7 @@ kc reads what it is written in, and little more.
   - **`-ffp-contract=off`**, kelvinc's (#43): kc's cc rounds `a * b + c`
     twice too, so `(z * conj(z)).imag == 0.0`, and `-Wno-psabi`.
   - Found on the way: an overloaded call whose argument is an
-    overloaded call, `pow(c64(0.0), NAN)`, left the inner one's choice
+    overloaded call, `pow(cf64(0.0), NAN)`, left the inner one's choice
     among the outer one's candidates, and kc ended on an index out of
     range; the candidates are cleared once the arguments are typed.
   - Not yet, and no part of importing: a pointer to a function type

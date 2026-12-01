@@ -142,7 +142,7 @@ of as many bits as a program asks. It is `#import <BigNum>`'s (#576,
   - They come with it, by the one import (#590); they were an
     overlay's before, read where `<math>` was imported too.
   - And `CBF`, `complexBigFloat` by its alias, is a complex number of
-    two BigFloats (#581), as a `c64` is of two `f64`s: `CBF(1, 2) /
+    two BigFloats (#581), as a `cf64` is of two `f64`s: `CBF(1, 2) /
     CBF(3, 4)` is `(0.44+0.08.i)`.
     - Each part of `+ - * /` is the exact one's, rounded once to
       `BigFloat.precision` bits.

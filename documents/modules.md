@@ -117,14 +117,14 @@ let main():int32 {
     program that names `f128` or `float128` has it.
   - `math` ([math.md](math.md), #43) is a module of the prelude too
     (#591), written in Kelvin over C's `math.h`: a program that names
-    one of its names, `sin`, `c64`, `f64.tau`, has it.
+    one of its names, `sin`, `cf64`, `f64.tau`, has it.
   - A module of the prelude is read before all else, written
     `#import <math>` or not, wherever that import stands (#601).
     - A module's header does not write the prelude's imports, so one
-      that names `c64` counts on math's being read before it.
-    - `BigNum.kh` writes `#import <math>`: a header that named `c64`
+      that names `cf64` counts on math's being read before it.
+    - `BigNum.kh` writes `#import <math>`: a header that named `cf64`
       and was imported before `<BigNum>` came before math, and C did
-      not know its `c64`.
+      not know its `cf64`.
   - A module of the prelude is linked from the static libkelvin.a, as
     the rest of it: a program that uses none of it links none of it.
   - `JSON` ([json.md](json.md)) is built the same from `JSON.k` alone
@@ -292,7 +292,7 @@ modules/                  in the source tree, or $PREFIX/lib/kelvin/modules
     BigInt.kh             the prelude's BigInt (#507, bigint.md), built by make from BigInt.k
     f128.kh               the prelude's f128 (#811, f128.md), built by make from f128.k
     kRegExp.h             its C header; the engine is libkelvin's (#504)
-    math.kh               the prelude's math (#148, #591, math.md), built by make from math.k: math.h for f64 and f32, c64 and c32
+    math.kh               the prelude's math (#148, #591, math.md), built by make from math.k: math.h for f64 and f32, cf64 and cf32
     Rational.k            #import <Rational> (#538-#540, rational.md): rat64 to rat8, BigRat, n.over(d)
     Rational.kh           its header, built by make from Rational.k with kelvinc --lib (#599)
     libkRational.a|.dylib|.so   its library, linked by the import
@@ -332,8 +332,8 @@ modules/                  in the source tree, or $PREFIX/lib/kelvin/modules
 `math` is `math.h` and its complex counterpart (#148), the prelude's
 since #591, with no import:
 the functions of `math.h` for `f64` and `f32`, each a method too,
-`x.sin()`, the constants as attributes of the type, `f64.pi`, and `c64`
-and `c32`, complex numbers, `complex64` and `complex32` by their
+`x.sin()`, the constants as attributes of the type, `f64.pi`, and `cf64`
+and `cf32`, complex numbers, `complexFloat64` and `complexFloat32` by their
 aliases (#150), with `x.i` a quarter turn: see [math.md](math.md).
 
 - Its functions of a `BigRat`, a `CBR`, a `BigFloat` and a `CBF` are

@@ -1,7 +1,7 @@
 // a CBR by 0 (#571): each part is infinite by its sign, and a part that is
 // 0 stays 0 beside one that is none, a rational's 0 being exactly 0, so
 // CBR(1) / CBR(0) is ((1n/0n)+(0n/1n).i), where its imaginary part was
-// 0 / 0, a NaN; 0 / 0 is NaNs still; a c64's is as it was, C's
+// 0 / 0, a NaN; 0 / 0 is NaNs still; a cf64's is as it was, C's
 #import <BigNum>
 let main():int32 {
     // by a CBR that is 0
@@ -20,8 +20,8 @@ let main():int32 {
     println(CBR(inf.copy(), BigRat(0)) / CBR(0), " ", CBR(BigRat(0), -inf) / CBR(0), " ", CBR(nan.copy(), BigRat(0)) / CBR(0), " ", CBR(BigRat(0), nan.copy()) / CBR(0), " ", CBR(nan.copy(), BigRat(1)) / CBR(0))
     // by what is not 0 it is as it was, and by an infinity 0
     println(CBR(1) / CBR(2), " ", CBR(1, 1) / CBR(0, 1), " ", CBR(1) / CBR(inf.copy(), BigRat(0)), " ", CBR(1) / inf)
-    // a c64 and a c32, of floats, are as they were
-    println(c64(1.0) / c64(0.0), " ", c64(0.0, 1.0) / c64(0.0), " ", c64(1.0, -1.0) / c64(0.0), " ", c64(1.0) / 0.0, " ", c32(1.0:f32) / c32(0.0:f32))
+    // a cf64 and a cf32, of floats, are as they were
+    println(cf64(1.0) / cf64(0.0), " ", cf64(0.0, 1.0) / cf64(0.0), " ", cf64(1.0, -1.0) / cf64(0.0), " ", cf64(1.0) / 0.0, " ", cf32(1.0:f32) / cf32(0.0:f32))
     return 0
 }
 // out: ((1n/0n)+(0n/1n).i) ((0n/1n)+(1n/0n).i) ((-1n/0n)+(0n/1n).i) ((0n/1n)+(-1n/0n).i)

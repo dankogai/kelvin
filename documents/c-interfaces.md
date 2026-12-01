@@ -198,7 +198,7 @@ let main():int32 {
   still takes the numbers: `let sqrt(v:vec):f64` beside C's `sqrt`
   ([functions.md](functions.md)).
 - C99's `_Complex` is left out on purpose (#404): the word is an error
-  that names `<math>`'s `c64` and `c32`, Kelvin's own complex numbers,
+  that names `<math>`'s `cf64` and `cf32`, Kelvin's own complex numbers,
   structs ([math.md](math.md)).
   - A value whose type only C sees, a header's typedef of one, still
     prints, `1.0+2.0i`, as C hands it over.

@@ -86,7 +86,7 @@ Each one ends with the output it prints, as `// out:` lines, which
 | [examples/tasks.k](examples/tasks.k) | `async f(x)` and `await`: four `Task<i64>`s in an Array count primes at once, and a `Task<String>` moves its owner out to the caller |
 | [examples/bfi.k](examples/bfi.k) | a brainfuck interpreter: a struct that owns a `Bytes` and an `Array`, `Result` and `if let err(why)`, a `switch` on bytes, `argv`, `IO`'s `f.bytes`, `IO.stdin.byte` and `IO.stdout.write`; `!` ends the program and starts its input |
 | [examples/bfc.k](examples/bfc.k) | a brainfuck compiler to Kelvin source, which kelvinc then compiles: slices, `for c in bytes`, a `String` built of escapes, `IO` for the file and for what it writes, `argv` |
-| [examples/complex.k](examples/complex.k) | the prelude's `c64` and `f64.pi`, overloaded functions beside C's, operators: roots of a quadratic and of unity, a Fourier transform; a number to four decimals by a template |
+| [examples/complex.k](examples/complex.k) | the prelude's `cf64` and `f64.pi`, overloaded functions beside C's, operators: roots of a quadratic and of unity, a Fourier transform; a number to four decimals by a template |
 | [examples/ski.k](examples/ski.k) | SKI combinator logic, and Iota and Jot compiled to it: terms as nodes of an `Array` of structs by index, a global owner, recursive descent through an `i64^` cursor, reduction to a normal form, `String` built with `+=` (#201) |
 | [examples/lambda.k](examples/lambda.k) | the untyped lambda calculus, written with `λ`: Church numerals and Wikipedia's definitions, `FACT 3` by `Y`, de Bruijn indices that never capture, names primed with `′` where they would; a `String` read by codepoint, functions over a `reader^` that call each other through a prototype (#202) |
 | [examples/quine.k](examples/quine.k) | a quine: a String holding the program with a mark where the String goes, printed with itself written as a literal at the mark, its quotes, backslashes and newlines escaped; `for c in s`, `.utf32` (#465) |
@@ -282,7 +282,7 @@ So far the changes from C are these, by topic.
   where `$0` and `$1` are the parameters
 - functions overload by their parameter types; C's function of a name
   is called only where no Kelvin function has it (#223): beside
-  `let sin(z:c64):c64`, C's is declared, `let sin(x:f64):f64`, as
+  `let sin(z:cf64):cf64`, C's is declared, `let sin(x:f64):f64`, as
   math declares it, so that `sin(0.5)` is C's
   - a function, a method, an operator or a function of a type may be
     called before it is written, as in Swift: kelvinc writes its
@@ -454,7 +454,7 @@ So far the changes from C are these, by topic.
 - math is `math.h` and its complex counterpart, the prelude's, with
   no import (#591): its functions for `f64` and `f32`, each a method
   too, `x.sin()`, its constants as attributes of the type, `f64.pi`,
-  and `c64` and `c32` with their arithmetic and elementary functions,
+  and `cf64` and `cf32` with their arithmetic and elementary functions,
   `x.i` a quarter turn
 - `#import <M>` of a Kelvin file is its source, from `./modules` or
   Kelvin's own `modules/`: `#import <SION>`
@@ -479,7 +479,7 @@ So far the changes from C are these, by topic.
     (#553)
   - and a `CBR` too: `exp(z, 64)`, `z.sqrt()`, `abs(z)`, each part
     within `2^-precision`, the inverses with C99's branch cuts (#554)
-- a complex number has the texts of its parts: `c64(1.5, -2.0).hex` is
+- a complex number has the texts of its parts: `cf64(1.5, -2.0).hex` is
   `(+0x1.8p0-0x1p+1.i)` and its `.dec` `(+1.5-2.0.i)`, which paste
   back as the number; a `CBR` has `.hex`, `.oct` and `.bin`, as a
   BigRat (#559)
@@ -495,20 +495,20 @@ So far the changes from C are these, by topic.
   `rat64("1.5")` is `(3/2)`, `rat64("2.5/1.5")` is `(5/3)`,
   `rat64("0.1")` is `(1/10)` and `rat64("1.5e-3")` is `(3/2000)`; all
   of the text is read, so `rat64("5x")` is a NaN (#568)
-- a complex number is read from its text by its type: `c64(z.dec)`,
-  `c64(z.hex)` and `c64("{real: 1.5, imag: -2.0}")` are `z`, the sign
-  of a zero too, and `c64("1.5")` and `c64("2.0.i")` a part alone;
-  `c32(text)` likewise, and with `<BigNum>` `CBR(text)` and
+- a complex number is read from its text by its type: `cf64(z.dec)`,
+  `cf64(z.hex)` and `cf64("{real: 1.5, imag: -2.0}")` are `z`, the sign
+  of a zero too, and `cf64("1.5")` and `cf64("2.0.i")` a part alone;
+  `cf32(text)` likewise, and with `<BigNum>` `CBR(text)` and
   `CBR(z.hex, 16)` (#569)
-- `print` of a complex number writes `(a+b.i)`: `c64(1.5, -2.0)` is
+- `print` of a complex number writes `(a+b.i)`: `cf64(1.5, -2.0)` is
   `(1.5-2.0.i)`, each part as `print` writes a float, both always, a
   zero with its sign, `(-0.0+0.0.i)`; a `CBR` is
   `((1n/2n)+(-1n/3n).i)`; it is the type's `.string`, in a template
-  and `.cstr` too, and `c64(text)` and `CBR(text)` read it back (#570)
+  and `.cstr` too, and `cf64(text)` and `CBR(text)` read it back (#570)
 - a `CBR` by 0 keeps a part that is 0: `CBR(1) / CBR(0)` is
   `((1n/0n)+(0n/1n).i)`, where its imaginary part was `0 / 0`, a NaN;
   each part that is not 0 is an infinity by its sign, and `0 / 0` is
-  NaNs still; a `c64`'s is C's, `(inf+nan.i)` (#571)
+  NaNs still; a `cf64`'s is C's, `(inf+nan.i)` (#571)
 - a `CBR` by a real `CBR`, or by an imaginary one, is part by part, as
   by a `BigRat`: `CBR(inf, 0) / CBR(2)`, of a BigRat's infinity, is
   `((1n/0n)+(0n/1n).i)`, where its imaginary part was 0 times an
@@ -562,9 +562,9 @@ So far the changes from C are these, by topic.
   is `(0.44+0.08.i)`; each part of `+ - * /` is the exact one's,
   rounded once to `BigFloat.precision` bits, so nothing is lost where
   products all but cancel; `conj`, `norm`, `z.i`, `z.round(precision)`;
-  its text is a `c64`'s, `(0.1-0.2.i)`, which `CBF(text)` reads back,
-  with `.dec` and `.hex`; `CBF(z)` of a `c64` and of a `CBR`, and
-  `CBR(z)` and `c64(z)` back (#581)
+  its text is a `cf64`'s, `(0.1-0.2.i)`, which `CBF(text)` reads back,
+  with `.dec` and `.hex`; `CBF(z)` of a `cf64` and of a `CBR`, and
+  `CBR(z)` and `cf64(z)` back (#581)
 - math's functions take a `CBF`: `abs` and `arg`, `sqrt`, `exp`, `log`,
   `pow`, the trigonometric and hyperbolic functions and their
   inverses, each a method too; each part of a result has
@@ -635,7 +635,7 @@ So far the changes from C are these, by topic.
   `BigRat` with its arithmetic, and `#import <BigFloat>` is an error
   that says what to write (#590)
 - math is the prelude's: `sin(0.5)`, `2.0.sqrt()`, `f64.tau` and
-  `c64(1.0, 2.0)` need no import, as in JavaScript and Perl; a program
+  `cf64(1.0, 2.0)` need no import, as in JavaScript and Perl; a program
   that names one of math's names has it, as it has `RegExp` and
   `BigInt`, and one that names none compiles as before; libkelvin
   holds it, so two objects that both use it link; `#import <math>` is
@@ -683,7 +683,7 @@ So far the changes from C are these, by topic.
   out; `Kelvin` is no name of a program's own (#600)
 - A module of the prelude that an import writes, `#import <math>`, is
   read where the prelude's is, before all else, and not where the
-  import stands: a module's header that names `c64`, imported before
+  import stands: a module's header that names `cf64`, imported before
   `<BigNum>`, whose header writes that import, came before math, and
   C did not know its type (#601)
 - `x.hex` of a floating-point number writes an exponent of 0 with no
@@ -703,7 +703,7 @@ So far the changes from C are these, by topic.
   cases of a `switch` may each move it, as only one of them runs;
   after them it is dead where any that goes on moved it (#605)
 - An operator of the prelude's own types is the prelude's alone:
-  `let +(a:c64, b:c64):c64` in a program is kelvinc's error, where it
+  `let +(a:cf64, b:cf64):cf64` in a program is kelvinc's error, where it
   was the linker's, a duplicate symbol, as an operator has no
   `Kelvin.` to say which is meant; an operator of other types stands
   beside the prelude's (#606)
@@ -1059,3 +1059,7 @@ So far the changes from C are these, by topic.
 - `f128`'s functions, with `#import <BigNum>`: `exp`, `log`, `sin` and
   their kin, `pow` and `atan2`, each the nearest f128, by `BigFloat`
   (#815)
+- Math's complex numbers are `cf64` and `cf32`, a complex of floats by
+  the name, and `complexFloat64` and `complexFloat32` by their long
+  names: they were `c64` and `c32`, `complex64` and `complex32`, which
+  name nothing of the prelude now (#818)

@@ -307,7 +307,7 @@ struct Decl {
     bool imported;        /* from a Kelvin file that #import brought in (#40) */
     const char *op;       /* D_FN: the operator it defines, as "+" (#42) */
     char *cname;          /* D_FN: its name in C, by its parameter types when
-                             overloaded or imported (#41), as sin__complex64 */
+                             overloaded or imported (#41), as sin__complexFloat64 */
     bool attribute;       /* D_FN: let T.x:R { }, a computed attribute read as v.x, its getter (#131) */
     bool setter;          /* D_FN: the set(v) { } of var T.x:R { get set }, self the caller's var (#132) */
     bool var_method;      /* D_FN: var T.m(...) { }, a method whose self is the caller's var (#318) */

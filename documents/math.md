@@ -1,17 +1,17 @@
 # Math: `math.h` and complex numbers, of the prelude
 
-The functions of C's `math.h` for `f64` and `f32`, their constants, and complex numbers `c64` and `c32`, with no import. Of a number of any size they are `<BigNum>`'s: [bignum.md](bignum.md).
+The functions of C's `math.h` for `f64` and `f32`, their constants, and complex numbers `cf64` and `cf32`, with no import. Of a number of any size they are `<BigNum>`'s: [bignum.md](bignum.md).
 
 ## Synopsis
 
 ```swift
 let main():int32 {
-    let i = c64(0.0, 1.0)                        // or complex64(0.0, 1.0), by the alias
-    let z = c64(1.0, 2.0)
-    let w = exp(z) * z + 1.0                     // operators, and exp of a c64
+    let i = cf64(0.0, 1.0)                        // or complexFloat64(0.0, 1.0), by the alias
+    let z = cf64(1.0, 2.0)
+    let w = exp(z) * z + 1.0                     // operators, and exp of a cf64
     println(`${w} ${abs(w)} ${sin(0.5)}`)        // sin of an f64 is C's
     println(abs(exp(i * float64.pi) + 1.0) < 1e-15)  // true: f64.pi, a constant of the type
-    println(2.0.sqrt(), " ", (0.5:float32).sin(), " ", z.exp(), " ", 1.0.i)   // the methods; 1.0.i is c64(0, 1)
+    println(2.0.sqrt(), " ", (0.5:float32).sin(), " ", z.exp(), " ", 1.0.i)   // the methods; 1.0.i is cf64(0, 1)
     return 0
 }
 ```
@@ -21,16 +21,16 @@ let main():int32 {
 `modules/math.k` (#43, #148) is `math.h` and its complex counterpart,
 as C's math and cmath are: the functions of `math.h` for `f64` and
 `f32`, each a method too, `x.sin()`; the constants of each type as
-attributes of it, `f64.pi`; `c64` and `c32`, complex numbers with `f64`
-and `f32` parts, named by the size of each part, `complex64` and
-`complex32` by their aliases (#150); and `x.i`, `x` rotated a quarter
+attributes of it, `f64.pi`; `cf64` and `cf32`, complex numbers with `f64`
+and `f32` parts, named by what each part is, `complexFloat64` and
+`complexFloat32` by their long names (#150); and `x.i`, `x` rotated a quarter
 turn on the Gaussian plane.
 
 It is the prelude's (#591), as `RegExp` and `BigInt` are: a program
 that names one of its names has it, with no import. Many languages
 have these built in, JavaScript and Perl among them.
 
-- **What names it**: a name the module declares, `sin`, `c64`,
+- **What names it**: a name the module declares, `sin`, `cf64`,
   `polar`, wherever the program writes it; and what it gives `f64` and
   `f32`, after a dot: `f64.tau`, `x.isnan`, `2.0.sqrt()`, `1.0.i`.
   - The names are read from the module itself: none is kept in the
@@ -42,10 +42,10 @@ have these built in, JavaScript and Perl among them.
 - **`#import <math>`** is accepted, and does nothing more.
   - Math is read where the prelude's is, before all else, wherever
     the import stands (#601): a file imported before it that names
-    `c64` and writes no import of math, as a module's header does
+    `cf64` and writes no import of math, as a module's header does
     not, has it all the same.
-- **A type of the program's own** named `c64`, `c32`, `complex64` or
-  `complex32` hides math's under the bare name, and `Kelvin.c64` is
+- **A type of the program's own** named `cf64`, `cf32`, `complexFloat64` or
+  `complexFloat32` hides math's under the bare name, and `Kelvin.cf64` is
   math's (#600), as with a `RegExp` of its own.
   - It kept all of math out before; the rest of math is there now,
     `sqrt(2.0)` too.
@@ -90,26 +90,31 @@ have these built in, JavaScript and Perl among them.
 - **Tests**: `x.isnan`, `x.isinf` and `x.isfinite`; the core's
   `x.isNaN` (#382), `x.isInfinite` and `x.isFinite` (#384) need no
   import.
-- **`x.i`** is `x` rotated a quarter turn: `1.0.i` is `c64(0.0, 1.0)`,
-  `(0.5:f32).i` a `c32`, and `z.i` of a complex number is `z` times
+- **`x.i`** is `x` rotated a quarter turn: `1.0.i` is `cf64(0.0, 1.0)`,
+  `(0.5:f32).i` a `cf32`, and `z.i` of a complex number is `z` times
   `i`, so `1.0.i.i` is `-1`.
 
-### Complex numbers: `c64` and `c32`
+### Complex numbers: `cf64` and `cf32`
 
-- **The types**: `c64`, with `real` and `imag` of `f64`, and `c32`,
+- **The types**: `cf64`, with `real` and `imag` of `f64`, and `cf32`,
   with `f32` parts, structs: C99's `_Complex` is left out on purpose
-  (#404), an error that names these; `complex64` and
-  `complex32` are their aliases (#150), the same types by the size of
-  the whole.
-  - `c128` waits for `f128`.
-- **Making one**: `c64(re, im)`, `c64(re)`, `polar(r, theta)`,
-  `(c64){re, im}`, and `c64(z)` of a `c32` (or `c32(z)` of a `c64`);
-  `c64(text)` of its text, below.
+  (#404), an error that names these; `complexFloat64` and
+  `complexFloat32` are their aliases (#150), the same types by their
+  long names.
+  - They were `c64` and `c32`, `complex64` and `complex32`, until
+    #818.
+    - Those name nothing of the prelude now: a program that writes one
+      is C's error, as of any name that is no type.
+    - Each is a program's own to give, with no hiding of math's.
+  - One of two `f128`s, `cf128`, is not made.
+- **Making one**: `cf64(re, im)`, `cf64(re)`, `polar(r, theta)`,
+  `(cf64){re, im}`, and `cf64(z)` of a `cf32` (or `cf32(z)` of a `cf64`);
+  `cf64(text)` of its text, below.
 - **Arithmetic**: `+ - * /` between two of one kind, or one and a real
   number of its parts' type (either way round), unary `-`, `==` and
-  `!=`. `c32` and `c64` do not mix: convert one.
+  `!=`. `cf32` and `cf64` do not mix: convert one.
   - `+z` is `z`'s value, as of any type with a unary `-` (#563).
-  - Each is written in `extend c64 { }` as
+  - Each is written in `extend cf64 { }` as
     `static let +(a:Self, b:Self):Self` (#135, #140), and a mixed one
     as `static let +(a:Self, b:f64):Self`.
 - **Powers**: `z ** w` is `pow(z, w)` (#380), of two of one kind or one
@@ -123,12 +128,12 @@ have these built in, JavaScript and Perl among them.
   `tanh` and their inverses, which take their principal values, with
   C99's branch cuts and its signs of zero on them.
   - Each is a method too, `z.exp()`, `z.abs()`, `z.pow(w)`; `z.pow`
-    takes a `c64`, since a method has one form per name, and `pow(z, x)`
+    takes a `cf64`, since a method has one form per name, and `pow(z, x)`
     a real.
   - They keep their accuracy near 0 and ±1, and no step overflows where
     the result does not.
 - **The text** of one is `(a+b.i)` (#570): `print` writes
-  `c64(1.5, -2.0)` as `(1.5-2.0.i)`, and so do a template, `${z}`, and
+  `cf64(1.5, -2.0)` as `(1.5-2.0.i)`, and so do a template, `${z}`, and
   `z.cstr`.
   - Each part is as `print` writes a float
     ([floatingpoint.md](floatingpoint.md)), and the imaginary part's
@@ -138,34 +143,34 @@ have these built in, JavaScript and Perl among them.
   - Both parts are always written, a zero with its sign:
     `(1.5+0.0.i)`, `(0.0+2.0.i)`, `(1.5-0.0.i)`, `(-0.0+2.0.i)`, and
     `(-0.0-0.0.i)` of two negative zeros.
-  - A `c32`'s is of its `f32` parts, `(0.100000001-2.0.i)`.
+  - A `cf32`'s is of its `f32` parts, `(0.100000001-2.0.i)`.
   - An element and a member are shown so too: `[(1.5-2.0.i), (0.0+1.0.i)]`
     and `{name: "h", z: (1.5-2.0.i)}`.
   - It is the type's `z.string`, a `String`
     ([structs.md](structs.md)), where a struct's derived text was,
     `{real: 1.5, imag: -2.0}`.
-  - It pastes back as the number, `1.5-2.0.i`, and `c64(text)` reads
+  - It pastes back as the number, `1.5-2.0.i`, and `cf64(text)` reads
     it, below, the sign of a zero too.
-- `z.typename` is `c64`, also through its alias.
+- `z.typename` is `cf64`, also through its alias.
 - **`z.hex` and `z.dec`** are its parts' `.hex` and `.dec`
   ([floatingpoint.md](floatingpoint.md)) and `.i`, in parentheses, a
   `String` (#559).
-  - `c64(1.5, -2.0).hex` is `(+0x1.8p0-0x1p+1.i)`, and its `.dec`
+  - `cf64(1.5, -2.0).hex` is `(+0x1.8p0-0x1p+1.i)`, and its `.dec`
     `(+1.5-2.0.i)`.
   - Each part's text has a sign, and the imaginary part's joins the
     two: `(+1.5+2.0.i)` of the conjugate.
     - A `nan` has none, so a `+` is written before it: `(nan+nan.i)`.
-  - It pastes back as the number, a `c64`: `+1.5-2.0.i` is 1.5 less
+  - It pastes back as the number, a `cf64`: `+1.5-2.0.i` is 1.5 less
     `2.0.i`.
     - One sign of a zero is lost so: `(-0.0+2.0.i)` reads as
-      `c64(0.0, 2.0)`, since `-0.0 + 0.0` is `0.0`.
+      `cf64(0.0, 2.0)`, since `-0.0 + 0.0` is `0.0`.
     - `inf` and `nan` are no names of Kelvin's.
-  - A `c32`'s is of its `f32` parts, `(+0.100000001-2.0.i)`.
+  - A `cf32`'s is of its `f32` parts, `(+0.100000001-2.0.i)`.
   - There is no `z.oct` or `z.bin`, as a float has none.
   - Each writes both parts, a zero and its sign too:
-    `c64(1.5, -0.0).dec` is `(+1.5-0.0.i)`.
+    `cf64(1.5, -0.0).dec` is `(+1.5-0.0.i)`.
 - **From text** (#569): the type reads its own text back, so
-  `c64(z.dec)`, `c64(z.hex)` and `c64(z.cstr)` are `z`, as
+  `cf64(z.dec)`, `cf64(z.hex)` and `cf64(z.cstr)` are `z`, as
   `f64("1.5")` is 1.5.
   - It reads what `print` writes, `(1.5-2.0.i)`, and `(+1.5-2.0.i)`,
     each with its parentheses or with none, and the text of a struct
@@ -173,17 +178,17 @@ have these built in, JavaScript and Perl among them.
     before #570.
   - Each part is read as `f64(text)` reads it, so a hex float, `inf`
     and `nan` are read, and the sign of a zero is kept:
-    `c64("(-0.0+2.0.i)")` is `c64(-0.0, 2.0)`.
-  - A part alone is read, and the other is 0: `c64("1.5")` is
-    `c64(1.5, 0.0)` and `c64("2.0.i")` is `c64(0.0, 2.0)`.
+    `cf64("(-0.0+2.0.i)")` is `cf64(-0.0, 2.0)`.
+  - A part alone is read, and the other is 0: `cf64("1.5")` is
+    `cf64(1.5, 0.0)` and `cf64("2.0.i")` is `cf64(0.0, 2.0)`.
   - Spaces may come first and last, inside the parentheses or the
     braces, and about the sign that joins the parts:
-    `c64("1.5 - 2.0.i")` is `c64(1.5, -2.0)`.
+    `cf64("1.5 - 2.0.i")` is `cf64(1.5, -2.0)`.
   - Text that is no complex number is an error, and gives a NaN in
-    both parts: `c64("abc")`, `c64("")`, `c64("1.5+2.0")`, with no
-    `.i`, and `c64("1.5x")`. All of the text is read.
-  - `c32(text)` is the same, of `f32` parts; the text is a `cstr`, or
-    a `String` by reference, `c64(&s)`.
+    both parts: `cf64("abc")`, `cf64("")`, `cf64("1.5+2.0")`, with no
+    `.i`, and `cf64("1.5x")`. All of the text is read.
+  - `cf32(text)` is the same, of `f32` parts; the text is a `cstr`, or
+    a `String` by reference, `cf64(&s)`.
 - C99's special values for infinities and NaNs are not attempted,
   except for `sqrt` and division by an infinity.
 - kelvinc compiles with `-ffp-contract=off`, so clang computes `a * b +
@@ -197,7 +202,7 @@ too, each to a precision, where a program imports `<BigNum>` (#590):
 `sqrt(BigRat(2), 64)`, `exp(BigFloat(1))`, `sin(CBF(1, 2))`.
 
 - `CBR` and `CBF` are complex numbers of two `BigRat`s and of two
-  `BigFloat`s, as a `c64` is of two `f64`s.
+  `BigFloat`s, as a `cf64` is of two `f64`s.
 - They are described with the library, in [bignum.md](bignum.md),
   since #592; they were here before.
 
@@ -209,12 +214,12 @@ too, each to a precision, where a program imports `<BigNum>` (#590):
 
 <!-- fragment -->
 ```swift
-sin(x:float64):float64, sin(x:float32):float32, sin(z:c64):c64, sin(z:c32):c32   // and so for each function above
-pow(x:float64, y:float64):float64, pow(z:c64, w:c64):c64, pow(z:c64, x:float64):c64
-abs(x:float64):float64, abs(x:float32):float32, abs(n:int64):int64, abs(z:c64):float64, abs(z:c32):float32
-conj(z:c64):c64, arg(z:c64):float64, norm(z:c64):float64                   // and of a c32
-c64(real:float64, imag:float64):c64, c64(real:float64):c64, c64(z:c32):c64, polar(r:float64, theta:float64):c64
-c64(text:cstr):c64, c32(text:cstr):c32                                      // and of a String by reference (#569)
+sin(x:float64):float64, sin(x:float32):float32, sin(z:cf64):cf64, sin(z:cf32):cf32   // and so for each function above
+pow(x:float64, y:float64):float64, pow(z:cf64, w:cf64):cf64, pow(z:cf64, x:float64):cf64
+abs(x:float64):float64, abs(x:float32):float32, abs(n:int64):int64, abs(z:cf64):float64, abs(z:cf32):float32
+conj(z:cf64):cf64, arg(z:cf64):float64, norm(z:cf64):float64                   // and of a cf32
+cf64(real:float64, imag:float64):cf64, cf64(real:float64):cf64, cf64(z:cf32):cf64, polar(r:float64, theta:float64):cf64
+cf64(text:cstr):cf64, cf32(text:cstr):cf32                                      // and of a String by reference (#569)
 ```
 
 ## Properties and methods
@@ -225,15 +230,15 @@ c64(text:cstr):c64, c32(text:cstr):c32                                      // a
 | | `.pow(y)`, `.atan2(y)`, `.hypot(y)`, `.fmod(y)`, `.fmin(y)`, `.fmax(y)`, `.copysign(y)`, `.fma(y, z)` | the two- and three-argument ones |
 | | `.abs()` | `fabs` |
 | | `.isnan`, `.isinf`, `.isfinite` | tests, a `bool` |
-| | `.i` | a `c64` or `c32`: the value rotated a quarter turn |
+| | `.i` | a `cf64` or `cf32`: the value rotated a quarter turn |
 | `f64.`, `f32.` | `.tau`, `.e`, `.ln2`, `.ln10`, `.log2e`, `.log10e`, `.sqrt2`, `.epsilon`, `.max`, `.min` | the constants, attributes of the type; `.pi`, `.infinity` and `.nan` need no import (#546) |
-| `c64`, `c32` | `.real`, `.imag` | the parts, fields |
+| `cf64`, `cf32` | `.real`, `.imag` | the parts, fields |
 | | `.exp()`, `.log()`, `.sqrt()`, `.sin()`, ..., `.conj()` | the function, as `z.exp()` |
 | | `.abs()`, `.arg()`, `.norm()` | an `f64` or `f32` |
-| | `.pow(w)` | `z` to the power `w`, a `c64` or `c32` |
-| | `z ** w` | `pow(z, w)`, with a `c64`, a `c32` or a real number of its parts' type on either side (#380) |
+| | `.pow(w)` | `z` to the power `w`, a `cf64` or `cf32` |
+| | `z ** w` | `pow(z, w)`, with a `cf64`, a `cf32` or a real number of its parts' type on either side (#380) |
 | | `.i` | `z` times `i` |
 | | `.string`, `${z}`, `println(z)` | `(1.5-2.0.i)`: each part as `print` writes a float, the imaginary part's sign joining them, both parts always; a `String` (#570) |
 | | `.cstr` | the same text, a `cstr` |
 | | `.hex`, `.dec` | `(+0x1.8p0-0x1p+1.i)` and `(+1.5-2.0.i)`: its parts' texts and `.i`, a `String` (#559) |
-| | `c64(text)`, `c32(text)` | of its text: `(1.5-2.0.i)`, `(+1.5-2.0.i)`, `{real: 1.5, imag: -2.0}`, or a part alone, `1.5`, `2.0.i`; a `cstr` or a `String` by reference; text that is none is a NaN in both parts (#569) |
+| | `cf64(text)`, `cf32(text)` | of its text: `(1.5-2.0.i)`, `(+1.5-2.0.i)`, `{real: 1.5, imag: -2.0}`, or a part alone, `1.5`, `2.0.i`; a `cstr` or a `String` by reference; text that is none is a NaN in both parts (#569) |

@@ -4,7 +4,7 @@
 // one's, rounded once to BigFloat.precision bits, so z * w is
 // CBF(CBR(z) * CBR(w)) whatever cancels; with a BigFloat, a BigInt or an
 // i64 on either side; conj, norm, z.i and x.i, z.round; its text is a
-// c64's, (0.1-0.2.i), which CBF(text) reads back, and .dec and .hex
+// cf64's, (0.1-0.2.i), which CBF(text) reads back, and .dec and .hex
 #import <BigNum>
 
 struct pair {
@@ -64,9 +64,9 @@ let main():int32 {
     let maybe:CBF? = CBF(2, 3)
     let zs = $[CBF(1, 2), CBF(3, 4)]
     println(p, " ", maybe, " ", zs)
-    // of a c64 and of a CBR, and back
-    println(CBF(c64(0.5, 0.25)), " ", CBF(c64(0.1, 0.2), 24), " ", CBF(CBR(1n.over(3n), 2n.over(3n)), 8), " ", CBF(CBR(1n.over(4n), BigRat(3))))
-    println(CBR(z / w), " ", c64(z / w), " ", CBF(CBR(z / w)) == z / w)
+    // of a cf64 and of a CBR, and back
+    println(CBF(cf64(0.5, 0.25)), " ", CBF(cf64(0.1, 0.2), 24), " ", CBF(CBR(1n.over(3n), 2n.over(3n)), 8), " ", CBF(CBR(1n.over(4n), BigRat(3))))
+    println(CBR(z / w), " ", cf64(z / w), " ", CBF(CBR(z / w)) == z / w)
     // by 0 it is infinite, a part that is 0 staying 0; by an infinity 0; 0 by 0 a NaN, which equals nothing
     let inf = BigFloat(1) / 0
     println(w / CBF(0), " ", z / 0, " ", CBF(1) / CBF(0), " ", CBF(0, -1) / CBF(0), " ", w / (w / CBF(0)), " ", CBF(0) / CBF(0), " ", CBF(0) / CBF(0) == CBF(0) / CBF(0))
@@ -108,7 +108,7 @@ let main():int32 {
     }
     println(bad)
     BigFloat.precision = 53
-    println(CBF(1, 2) / CBF(3, 4), " ", CBF(c64(0.1, 0.2)), " ", CBF(1) / 3)
+    println(CBF(1, 2) / CBF(3, 4), " ", CBF(cf64(0.1, 0.2)), " ", CBF(1) / 3)
     return 0
 }
 // out: (1.0+2.0.i) (3.0+4.0.i) CBF (5.0+0.0.i) true (1.5-2.5.i) (7.0+0.0.i)

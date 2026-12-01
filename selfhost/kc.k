@@ -238,7 +238,7 @@ let note_import(from:int64, path:String^) {
 // a file, and the name of a type of its own that one of the prelude's
 // has: one it defines, struct BigInt { ... }, or one a file it imports
 // sees. Such a type hides the prelude's under the bare name there, and
-// nowhere else: BigNum.kh's c64 is math's, whatever the program defines
+// nowhere else: BigNum.kh's cf64 is math's, whatever the program defines
 var sees_file:$[int64] = $[]
 var sees_name:$[int64] = $[]
 
@@ -674,7 +674,7 @@ let text_among(t:int64, at:$[int64]^):bool {
 // let log(...), and what it gives f64 and f32, after a dot, f64.tau. So it
 // is read first, and its tokens are taken away again where none of them
 // is named. A type of the files' own with the name of one of its types,
-// c64, hides math's there and names none of it (#600), where it kept all
+// cf64, hides math's there and names none of it (#600), where it kept all
 // of math out. The tokens of the UnicodeData that every program has are
 // not asked, file ucd of them
 let load_math(mods:String^, ucd:int64):bool {
@@ -733,7 +733,7 @@ let load_math(mods:String^, ucd:int64):bool {
     for t in 1..<first {
         if toks[t].kind != T_ID || toks[t].file == ucd { continue }
         if toks[t - 1].kind == T_ID && (tok_is(t - 1, "let") || tok_is(t - 1, "var")) { continue }
-        if own_name(t) { continue }                      // their own c64 names no math; Kelvin.c64 does
+        if own_name(t) { continue }                      // their own cf64 names no math; Kelvin.cf64 does
         let dot = toks[t - 1].kind == T_PUNCT && tok_is(t - 1, ".")
         if text_among(t, &names) || text_among(t, &types) || (dot && text_among(t, &members)) { named = true }
     }

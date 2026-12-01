@@ -37,7 +37,7 @@ let main():int32 {
         + 5
     println(t)
     // the texts with a sign paste back
-    let z = c64(1.5, -2.0)
+    let z = cf64(1.5, -2.0)
     println(+2.0, " ", +0x1.8p+0, " ", +0.10000000000000001 == 0.1, " ", (+0x1.8p+0-0x1p+1.i) == z, " ", (+1.5-2.0.i) == z, " ", (+1.5+2.0.i))
     println(+42 == 42, " ", +0x2a, " ", +0b101010, " ", -0x2a)
     return 0

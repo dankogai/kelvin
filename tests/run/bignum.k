@@ -19,7 +19,7 @@ let main():int32 {
     let v:complexBigRat = CBR(2n.over(1n))
     println(w.typename, " ", v.typename, " ", x.typename, " ", w == CBF(v))
     // what it imports is the program's too: math's own, and Rational's
-    println(sqrt(2.0), " ", abs(c64(3.0, 4.0)), " ", f64.tau, " ", rat64(1, 3) + rat64(1, 6), " ", 1n.over(3n) + 1n.over(6n))
+    println(sqrt(2.0), " ", abs(cf64(3.0, 4.0)), " ", f64.tau, " ", rat64(1, 3) + rat64(1, 6), " ", 1n.over(3n) + 1n.over(6n))
     return 0
 }
 // out: 0.333333333333333333333333333333333333334 1.41421356237309504880168872420969807857 3.14159265358979323851280895940618620443 +0x1.56p-2

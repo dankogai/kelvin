@@ -22,8 +22,8 @@
 // ========== CBR, and math's functions of a BigRat and of a CBR ==========
 
 // CBR (#551 to #554) is a complex number whose parts are BigRats,
-// fractions of any size, also complexBigRat by its alias, as c64 is
-// complex64. It was the overlay of math with Rational, math+Rational.k,
+// fractions of any size, also complexBigRat by its alias, as cf64 is
+// complexFloat64. It was the overlay of math with Rational, math+Rational.k,
 // before #590.
 //
 //     #import <BigNum>
@@ -34,8 +34,8 @@
 // BigRat, a BigInt or an i64 on either side; conj and norm, each a method
 // too; z.i, z rotated a quarter turn, and r.i of a BigRat, CBR(0, r).
 // What does not, abs, arg, exp and the rest of math's, of a BigRat
-// (#553) and of a CBR (#554), takes a precision, below; c64(z) is the
-// nearest c64. A part may be an infinity or a NaN, a BigRat's own
+// (#553) and of a CBR (#554), takes a precision, below; cf64(z) is the
+// nearest cf64. A part may be an infinity or a NaN, a BigRat's own
 // (rational.md): z / 0 is infinite, a part that is 0 staying 0 (#571),
 // and no division by zero.
 
@@ -44,7 +44,7 @@ struct CBR {
     imag: BigRat
 }
 
-// the same by what it is of, as an alias, as complex64 is c64's (#150)
+// the same by what it is of, as an alias, as complexFloat64 is cf64's (#150)
 typealias complexBigRat = CBR
 
 // ---------- making one ----------
@@ -158,8 +158,8 @@ let CBR(text:cstr):CBR { CBR_read(text, 10) }
 let CBR(text:const String^, base:i64):CBR { CBR_read(text^.cstr, base) }
 let CBR(text:const String^):CBR { CBR_read(text^.cstr, 10) }
 
-// the nearest c64, each part the f64 of its BigRat
-let c64(z:lent CBR):c64 { (c64){z.real.f64, z.imag.f64} }
+// the nearest cf64, each part the f64 of its BigRat
+let cf64(z:lent CBR):cf64 { (cf64){z.real.f64, z.imag.f64} }
 
 // ---------- arithmetic ----------
 
@@ -240,7 +240,7 @@ extend CBR {
     static let *(a:i64, b:Self):Self { BigRat(a) * b }
 
     // a times b's conjugate, over b's norm, a BigRat; by 0 it is infinite,
-    // CBR_by_zero's, and by an infinity 0, as c64's is. By a real number, b
+    // CBR_by_zero's, and by an infinity 0, as cf64's is. By a real number, b
     // with an imaginary part of 0, it is part by part, each of a's times
     // the reciprocal of b's, and by an imaginary one too, with a quarter
     // turn (#572): the same where all is finite, and no 0 of b's meets an
@@ -1007,7 +1007,7 @@ let CBR_to(z:lent CBR, p:i64):CBR { CBR_round(fx_of(z.real, p + 2), fx_of(z.imag
 // z to the w: of a whole real w the power itself, rounded; else
 // e^(w log z), the log to as many more bits as the power is large; 0 to
 // a w whose real part is above 0 is 0, to 0 it is 1, and to a negative
-// real w infinite, as c64's
+// real w infinite, as cf64's
 let pow(z:lent CBR, w:lent CBR, precision:i64):CBR {
     if CBR_wild(z) || CBR_wild(w) { return CBR_nan() }
     let p:i64 = precision > 0 ? precision : 0
@@ -2071,7 +2071,7 @@ extend BigFloat {
 //
 // And CBF, a complex number of two BigFloats, also complexBigFloat by
 // its alias (#581), below: its + - * /, each part the exact one's rounded
-// once, conj, norm, z.i and x.i, z.round, and its text, a c64's; and
+// once, conj, norm, z.i and x.i, z.round, and its text, a cf64's; and
 // math's functions of a CBF (#582), last.
 
 // ---------- by a BigRat's function ----------
@@ -2543,16 +2543,16 @@ let CBF(real:i64):CBF { (CBF){BigFloat(real), BigFloat_zero()} }
 let CBF(real:f64, imag:f64):CBF { (CBF){BigFloat(real), BigFloat(imag)} }
 let CBF(real:f64):CBF { (CBF){BigFloat(real), BigFloat_zero()} }
 
-// of a c64 and of a CBR, each part the nearest of BigFloat.precision bits,
+// of a cf64 and of a CBR, each part the nearest of BigFloat.precision bits,
 // or of the precision written
-let CBF(z:c64, precision:i64):CBF { (CBF){BigFloat(z.real, precision), BigFloat(z.imag, precision)} }
-let CBF(z:c64):CBF { (CBF){BigFloat(z.real), BigFloat(z.imag)} }
+let CBF(z:cf64, precision:i64):CBF { (CBF){BigFloat(z.real, precision), BigFloat(z.imag, precision)} }
+let CBF(z:cf64):CBF { (CBF){BigFloat(z.real), BigFloat(z.imag)} }
 let CBF(z:lent CBR, precision:i64):CBF { (CBF){BigFloat(z.real, precision), BigFloat(z.imag, precision)} }
 let CBF(z:lent CBR):CBF { (CBF){BigFloat(z.real), BigFloat(z.imag)} }
 
-// a CBF as a CBR, exactly, and the nearest c64
+// a CBF as a CBR, exactly, and the nearest cf64
 let CBR(z:lent CBF):CBR { (CBR){BigRat(z.real), BigRat(z.imag)} }
-let c64(z:lent CBF):c64 { (c64){z.real.f64, z.imag.f64} }
+let cf64(z:lent CBF):cf64 { (cf64){z.real.f64, z.imag.f64} }
 
 // ---------- of text ----------
 
@@ -2583,7 +2583,7 @@ let CBF_nan_at(text:cstr, at:i64):bool {
 
 // a CBF of its text, to precision bits in each part: what print writes,
 // (0.1-0.2.i), z.dec's, (+0.1-0.2.i), and z.hex's, (+0x1.8p0-0x1p+1.i), as
-// a c64's is laid out and read (#569): with the parentheses or with none,
+// a cf64's is laid out and read (#569): with the parentheses or with none,
 // a part alone, 1.5 or 2.0.i, spaces about the sign that joins. A part is
 // read as BigFloat(text) reads it. Text that is none is an error, a NaN
 // in both parts
@@ -2890,7 +2890,7 @@ extend CBF {
 
     // its text, which print shows whole and .cstr gives: (0.1-0.2.i), each
     // part a BigFloat's text, the imaginary part's sign joining the two,
-    // as a c64's (#570); .dec has the real part's sign too, (+0.1-0.2.i),
+    // as a cf64's (#570); .dec has the real part's sign too, (+0.1-0.2.i),
     // and .hex is of the parts' .hex, (+0x1.8p0-0x1p+1.i), exact
     let string:String {
         let real = self.real.string

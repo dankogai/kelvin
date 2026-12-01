@@ -5638,7 +5638,7 @@ let choose_among(n:int64, some:const $[int64]^, wraps:bool):int64 {
         if exacts == 1 { return exact }
     }
     while tied_cands.count > 0 { tied_cands.pop() }      // here, once its arguments are typed: one of them may be a call
-    var best = -1                                        // chosen so in turn, pow(c64(0.0), NAN), which left its own (#550)
+    var best = -1                                        // chosen so in turn, pow(cf64(0.0), NAN), which left its own (#550)
     var ties = 0
     for i in 0..<cands.count as int64 {
         var beaten = false
@@ -15068,7 +15068,7 @@ let gen_typename(n:int64) {
         if pointer { named += " const" } else { named += &raw }
         raw = named.copy()
     }
-    let w:String = shown_text(raw.cstr, false)           // the files' own c64 is c64 (#600)
+    let w:String = shown_text(raw.cstr, false)           // the files' own cf64 is cf64 (#600)
     put("\"")
     var after_q = false
     for c in w.codepoints {

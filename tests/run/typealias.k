@@ -1,6 +1,6 @@
 // typealias A = T (#149): from there on A is T wherever a name is read,
 // as a type, before a dot, as a converter, as an extend's; the aliases
-// of math.k, complex64 for c64 (#150); and the full names of the number
+// of math.k, complexFloat64 for cf64 (#150); and the full names of the number
 // types, int64 for i64, uint8 for u8, float32 for f32 (#151)
 #import <math>
 struct point { x: int64; y: int64 }
@@ -17,8 +17,8 @@ let main():int32 {
     let q = (pt){1, 2}
     var n:count = 7
     println(p.sum(), " ", q, " ", p.typename, " ", twice(real(1.5)), " ", real.pi == float64.pi, " ", n.typename)
-    let z:complex64 = complex64(1.0, 2.0)
-    println(z.typename, " ", z.conj(), " ", abs(complex32(3.0:float32, 4.0:float32)), " ", (1.0.i).typename)
+    let z:complexFloat64 = complexFloat64(1.0, 2.0)
+    println(z.typename, " ", z.conj(), " ", abs(complexFloat32(3.0:float32, 4.0:float32)), " ", (1.0.i).typename)
     let a:int64 = 5
     let b:uint8 = 200
     let c:float32 = 1.5
@@ -26,5 +26,5 @@ let main():int32 {
     return 0
 }
 // out: 7 {x: 1, y: 2} point 3.0 true i32
-// out: c64 (1.0-2.0.i) 5.0 c64
+// out: cf64 (1.0-2.0.i) 5.0 cf64
 // out: i64 u8 f32 2 3.0 2 2.7182818284590451

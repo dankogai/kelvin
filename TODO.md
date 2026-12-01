@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #817.
+What is left, checked against the code after #818.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -68,8 +68,8 @@ What is left, checked against the code after #817.
 Larger than a fix, each waiting for the user's word.
 
 - Self-hosting's mid goal, no C emission, has no number yet.
-- `c128`, a complex number of two `f128`s: math.md says it waits for
-  `f128`, which is made (#811 to #815).
+- `cf128`, a complex number of two `f128`s, `c128` before #818's names:
+  math.md says it is not made.
 - Closures and protocols: neither is in 0.4.0, and protocols come
   first when one is taken up.
 - Safe primes of `<Prime>`, `BigInt.generateSafePrime(bits)`: not now,
@@ -107,22 +107,26 @@ Looked at and decided, or the same in both compilers: no item to do.
     for `_` among a literal's digits (#671).
   - A change of what a program means, or of what it must write, is
     0.5.0.
+    - #818 is one, the user's order: a program that wrote `c64` writes
+      `cf64`. The version's number changes with the chores, when they
+      are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #817 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #818 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P822, and a review's own
-  detail row is confirmed by that review (#675).
+- P823, the detail of #818, until reviewed; the reviews confirmed
+  every row to P822, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 558 programs of tests/run and examples, and
+- kc builds each of the 559 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1267 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -152,6 +156,10 @@ The numbers:
   its text and its conversions (#811); its arithmetic (#812); a literal
   where one goes, exact to 113 bits, in both compilers (#813); its
   attributes (#814); its functions, with `#import <BigNum>` (#815).
+- The complex numbers' names, the user's order after #817: `c64` and
+  `c32` are `cf64` and `cf32`, `complex64` and `complex32`
+  `complexFloat64` and `complexFloat32`, and the old names name nothing
+  of the prelude (#818).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

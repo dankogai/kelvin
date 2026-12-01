@@ -52,8 +52,8 @@ let main():int32 {
     println(exp(CBR(ninf, BigRat(1))), " ", exp(CBR(inf, BigRat(1))), " ", exp(CBR(BigRat(10000000000), BigRat(2))), " ", exp(CBR(BigRat(1), inf)))
     println(log(CBR(0)), " ", log(CBR(inf, BigRat(1)), 8), " ", atanh(CBR(1)), " ", atanh(CBR(-1)), " ", atan(CBR(0, 1)))
     println(sin(CBR(inf, BigRat(1))), " ", tanh(CBR(inf, BigRat(1))), " ", tanh(CBR(ninf, BigRat(1))), " ", pow(CBR(0), CBR(0)), " ", pow(CBR(0), CBR(2, 1)), " ", pow(CBR(0), CBR(-1)))
-    // c64's own are as they were
-    println(abs(c64(3.0, 4.0)), " ", exp(c64(0.0, 0.0)), " ", abs(CBR(3, 4), 0))
+    // cf64's own are as they were
+    println(abs(cf64(3.0, 4.0)), " ", exp(cf64(0.0, 0.0)), " ", abs(CBR(3, 4), 0))
     return 0
 }
 // out: (9603838835n/4294967296n) (4755167535n/4294967296n) ((5463282795n/4294967296n)+(3376494457n/4294967296n).i)

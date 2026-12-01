@@ -396,7 +396,7 @@ static Token *with_imports(Token *toks, int n, int *out_n, const char *argv0) {
    the types of its own it sees that have the name of one of the prelude's:
    those it defines, struct BigInt { ... }, and those of the files it
    imports. Such a type hides the prelude's under the bare name there, and
-   nowhere else: BigNum.kh's c64 is math's, whatever the program defines */
+   nowhere else: BigNum.kh's cf64 is math's, whatever the program defines */
 typedef struct {
     const char *path;
     char *id;      /* its device and inode, as imported_already's, or its path */
@@ -586,9 +586,9 @@ static bool own_name(const Token *toks, int i) {
    read where the prelude's is (#601): before all else, as it would be
    were the import not written, and not where the import stands. A
    module's header does not write the prelude's imports, so one that
-   names c64 counts on math's being read before it; and BigNum's header
+   names cf64 counts on math's being read before it; and BigNum's header
    writes #import <math>, as a program from before #591 may, which put
-   math after a header imported before it, whose c64 C then did not know.
+   math after a header imported before it, whose cf64 C then did not know.
    The tokens the import was followed by, the file's and its end, go to
    the front after an import of their own, and the one written stays, an
    import of what is read already */
@@ -677,13 +677,13 @@ static Token *with_prelude(Token *toks, int n, int *out_n, const char *argv0) {
    that names one of its names imports it as if it began with #import
    <math>; one that names none compiles as before. The names are read
    from the module itself, math.kh, so that none is kept here: what it
-   declares, sin, c64, polar, wherever the program writes it but where it
+   declares, sin, cf64, polar, wherever the program writes it but where it
    declares one of its own, let log(...); and what it gives f64 and f32,
    after a dot, f64.tau, x.isnan, 1.0.i. What it gives its own types, z.real,
-   needs none: a program has no c64 that does not name one. A type of
-   the program's own with one of its types' names, c64, hides math's
+   needs none: a program has no cf64 that does not name one. A type of
+   the program's own with one of its types' names, cf64, hides math's
    there and names no math (#600), where it kept all of math out: what
-   else the program names of it brings it in, and Kelvin.c64 is math's.
+   else the program names of it brings it in, and Kelvin.cf64 is math's.
    A module of the prelude is built without it, and so is math */
 static List math_fns, math_types; /* char *: math's names, read or not: C's math.h declares its functions in every program (#604) */
 
@@ -738,7 +738,7 @@ static Token *with_math(Token *toks, int n, int *out_n, const char *argv0) {
         bool dot = i > 0 && toks[i - 1].kind == TK_PUNCT && !strcmp(toks[i - 1].text, ".");
         bool own = i > 0 && toks[i - 1].kind == TK_KEYWORD &&
                    (!strcmp(toks[i - 1].text, "let") || !strcmp(toks[i - 1].text, "var"));
-        if (own || own_name(toks, i)) /* its own c64 names no math; Kelvin.c64 does, and all else of math's */
+        if (own || own_name(toks, i)) /* its own cf64 names no math; Kelvin.cf64 does, and all else of math's */
             continue;
         named = name_in(&names, toks[i].text) || name_in(&types, toks[i].text) ||
                 (dot && name_in(&members, toks[i].text));

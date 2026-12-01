@@ -545,7 +545,7 @@ extend tm_tag {
 struct ma_pair { a: f64; b: f64 }
 typealias ma_p = ma_pair
 typealias ma_real = float64
-typealias ma_cx = complex64
+typealias ma_cx = complexFloat64
 typealias ma_op = (f64):f64
 extend ma_p {
     static let ma_of(x:ma_real):Self { (Self){x, x * 2.0} }
@@ -1540,15 +1540,15 @@ on a new line`
     let rn_r:Range<i16> = -3..<3
     let rn_s = i16.random(rn_r)
     println(rn_in, " ", rn_s >= -3 && rn_s < 3, " ", i64.random(7...7), " ", i64.random() != i64.random(), " ", u128.random().typename, " ", bool.random().typename, " ", f32.random(1.5).typename)
-    let ma_z:ma_cx = ma_cx(3.0, 4.0)                    // <math> (#550): complex64, its alias of c64, and ours of that
-    let ma_w = (c64){1.0, 2.0} * ma_z.conj()            // a type of a file imported, in a compound literal and in sizeof
+    let ma_z:ma_cx = ma_cx(3.0, 4.0)                    // <math> (#550): complexFloat64, its alias of cf64, and ours of that
+    let ma_w = (cf64){1.0, 2.0} * ma_z.conj()            // a type of a file imported, in a compound literal and in sizeof
     let ma_q:ma_p = ma_p.ma_of(ma_real(1.5))
     println(abs(ma_z), " ", ma_z.typename, " ", ma_w, " ", 1.0.i * 1.0.i, " ", 1.0 / ma_z, " ", sqrt(16.0), " ", 16.0.ma_root(), " ", 1.5.ma_twice())
-    println(ma_q, " ", ma_q.ma_sum(), " ", ma_q.typename, " ", ma_apply(ma_half, 9.0), " ", sizeof(c64), " ", sizeof(ma_cx) == sizeof(complex32) * 2, " ", 2.0.pow(10.0), " ", floor(2.5))
+    println(ma_q, " ", ma_q.ma_sum(), " ", ma_q.typename, " ", ma_apply(ma_half, 9.0), " ", sizeof(cf64), " ", sizeof(ma_cx) == sizeof(complexFloat32) * 2, " ", 2.0.pow(10.0), " ", floor(2.5))
     println(copysign(INFINITY, -1.0), " ", isnan(pow(ma_z, NAN).real) != 0, " ", fmax(NAN, 2.0), " ", f64.tau > 6.28)   // C's names, given to overloads
     let cb_z = CBR(1n.over(2n), 1n.over(3n))            // BigNum's, the overlay of math with Rational before (#551, #552, #590)
     let cb_w:complexBigRat = cb_z * cb_z.conj() + 1
-    println(cb_z, " ", cb_w, " ", cb_z / CBR(3, -4), " ", norm(cb_z), " ", 1n.over(7n).i, " ", c64(CBR(3, -4)), " ", cb_z.typename)
+    println(cb_z, " ", cb_w, " ", cb_z / CBR(3, -4), " ", norm(cb_z), " ", 1n.over(7n).i, " ", cf64(CBR(3, -4)), " ", cb_z.typename)
     println(BigRat.pi(64), " ", exp(BigRat(1), 32), " ", 1n.over(3n).sin(16), " ", sqrt(BigRat(2)) == sqrt(BigRat(2), BigRat.precision))   // math's functions of a BigRat, to a precision (#553)
     println(exp(CBR(BigRat(0), BigRat.pi(200)), 64), " ", cb_z.sqrt(16), " ", abs(CBR(3, 4), 0), " ", asin(CBR(2), 8), " ", pow(CBR(1, 1), CBR(8), 0))   // and of a CBR (#554)
     println(ma_z.hex, " ", ma_z.dec, " ", 1.0.i.conj().hex, " ", ma_z.hex.typename, " ", 2.0.dec, " ", cb_z.hex, " ", cb_z.oct, " ", CBR(3, -4).bin)   // a complex number's text as its parts' (#559), a float's .dec with its point (#558)
@@ -1557,7 +1557,7 @@ on a new line`
     let up_t:i32 = 10
         + 5
     println(+up_b, " ", (+up_b).typename, " ", up_k, " ", up_t, " ", +-+1, " ", 1 - +2, " ", +2 ** 3, " ", +1...+3)
-    println(`${+up_b}`, " ", +2.0, " ", +0x1.8p+0, " ", (+0x1.8p+0-0x1p+1.i) == c64(1.5, -2.0), " ", (+1.5-2.0.i).typename)   // a text with a sign pastes back (#558, #559)
+    println(`${+up_b}`, " ", +2.0, " ", +0x1.8p+0, " ", (+0x1.8p+0-0x1p+1.i) == cf64(1.5, -2.0), " ", (+1.5-2.0.i).typename)   // a text with a sign pastes back (#558, #559)
     println(0o52, " ", -0O52, " ", 0o52 == 052, " ", (255:u8).oct, " ", 0o377 == 255, " ", 0o17n, " ", (1n << 70).oct, " ", 2 ** 0o3)   // 0o52, an octal number, and 0o17n (#562), as kelvinc's (#561)
     var pv_n = 5n                                       // +x of a struct (#564), as kelvinc's (#563): its value where the type has a unary -
     let pv_m = +pv_n                                    // of a variable that owns a new one, as -x's is
@@ -1575,11 +1575,11 @@ on a new line`
     println(rat64("8/-12"), " ", BigRat("8/-12"), " ", rat64(rt_a.hex, 16) == rt_a, " ", BigRat(rt_b.hex, 16) == rt_b, " ", rat8("(1/3)"), " ", rt_a.string, " ", rat64("1/0"))   // a rational of its text, and no sign on a denominator (#565)
     println(rat64("abc"), " ", BigRat(""), " ", rat8("("), " ", rat64("abc", 16), " ", rat64("5"), " ", rat64("abc").isNaN)   // text with no number is a NaN (#567)
     println(rat64("1.5"), " ", rat64("2.5/1.5"), " ", BigRat("0.1"), " ", rat64("1.5e-3"), " ", rat64("0x1.8", 16), " ", rat64("5x"), " ", rat8("1e3"))   // a point and an exponent, read exactly, and all of the text (#568)
-    let ct_z = c64(1.5, -2.0)
+    let ct_z = cf64(1.5, -2.0)
     let ct_q = CBR(1n.over(2n), (-1n).over(3n))
-    println(c64(ct_z.dec) == ct_z, " ", c64(ct_z.cstr) == ct_z, " ", c64("2.0.i"), " ", c32("0.5").typename, " ", CBR(ct_q.hex, 16) == ct_q, " ", CBR("1/2-1/3.i") == ct_q, " ", c64("x").real.isnan)   // a complex number of its text (#569)
-    println(ct_z, " ", ct_z.conj(), " ", c64(-0.0, 0.0), " ", c32(0.5:f32, -1.0:f32), " ", ct_z.string.typename, " ", ct_q, " ", `${ct_z}`, " ", CBR(ct_q.cstr) == ct_q)   // print of a complex number writes (a+b.i) (#570)
-    println(CBR(1) / CBR(0), " ", CBR(0, 1) / 0, " ", CBR(1, -1) / CBR(0), " ", CBR(0) / CBR(0), " ", 1 / CBR(0), " ", c64(1.0) / c64(0.0))   // a CBR by 0: a part that is 0 stays 0 (#571)
+    println(cf64(ct_z.dec) == ct_z, " ", cf64(ct_z.cstr) == ct_z, " ", cf64("2.0.i"), " ", cf32("0.5").typename, " ", CBR(ct_q.hex, 16) == ct_q, " ", CBR("1/2-1/3.i") == ct_q, " ", cf64("x").real.isnan)   // a complex number of its text (#569)
+    println(ct_z, " ", ct_z.conj(), " ", cf64(-0.0, 0.0), " ", cf32(0.5:f32, -1.0:f32), " ", ct_z.string.typename, " ", ct_q, " ", `${ct_z}`, " ", CBR(ct_q.cstr) == ct_q)   // print of a complex number writes (a+b.i) (#570)
+    println(CBR(1) / CBR(0), " ", CBR(0, 1) / 0, " ", CBR(1, -1) / CBR(0), " ", CBR(0) / CBR(0), " ", 1 / CBR(0), " ", cf64(1.0) / cf64(0.0))   // a CBR by 0: a part that is 0 stays 0 (#571)
     let br_inf = BigRat(1, 0)
     println(CBR(br_inf.copy(), BigRat(0)) / CBR(2), " ", CBR(br_inf.copy(), BigRat(0)) / CBR(-2), " ", CBR(br_inf.copy(), BigRat(3)) / CBR(0, 2), " ", CBR(1, 2) / CBR(2), " ", CBR(1, 2) / CBR(0, 2))   // a CBR by a real one or an imaginary one, part by part (#572)
     println(CBR(1) * CBR(br_inf.copy(), BigRat(0)), " ", CBR(br_inf.copy(), BigRat(0)) * CBR(0, 2), " ", CBR(0, 1) * br_inf, " ", CBR(0) * br_inf, " ", CBR(1, 2) * CBR(2), " ", CBR(1, 2) * CBR(0, 2))   // and times one, a 0 part staying 0 times an infinity (#573)
@@ -1610,7 +1610,7 @@ on a new line`
     println(tb595.bump(5), " ", tally_box.empty.n)
     println(f64(1, -1, 3), " ", 1.5.exponent, " ", 1.5.significand, " ", f32(-1, 2, 5), " ", BigFloat(1, -1, 3n), " ", BigRat(-1, -2, 5), " ", rat64(1, -1, 3))   // sign * significand * 2^exponent (#598)
     println(f64.zero, " ", f32.zero.typename, " ", rat64.zero, " ", rat8.infinity, " ", BigRat.nan, " ", BigFloat.infinity, " ", BigFloat.zero.isFinite)   // F.zero, F.infinity and F.nan (#596)
-    println(1.0.hex, " ", 3.0.hex, " ", (0.375:f32).hex, " ", BigFloat(1).hex, " ", c64(1.5, -2.0).hex)   // an exponent of 0 has no sign (#603)
+    println(1.0.hex, " ", 3.0.hex, " ", (0.375:f32).hex, " ", BigFloat(1).hex, " ", cf64(1.5, -2.0).hex)   // an exponent of 0 has no sign (#603)
     erfc += 1                                  // a variable of the top level named as one of math's functions (#604)
     println(erfc, " ", Kelvin.erfc(0.0), " ", nfkd, " ", Kelvin.nfkd as i64)
     let trunc = 2.5                            // Kelvin.name, the prelude's, whatever the program calls its own (#600)

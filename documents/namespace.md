@@ -30,9 +30,9 @@ prelude uses; `Kelvin.name` then still reaches the prelude's.
 
 - **What it names** is what the prelude declares at its top level:
   - a function: `Kelvin.sqrt`, `Kelvin.abs`, `Kelvin.grapheme`, and a
-    type's maker, `Kelvin.BigInt("12")`, `Kelvin.c64(1.0, 2.0)`;
+    type's maker, `Kelvin.BigInt("12")`, `Kelvin.cf64(1.0, 2.0)`;
   - a type: `Kelvin.BigInt`, `Kelvin.RegExp`, `Kelvin.Match`,
-    `Kelvin.c64`, `Kelvin.NormalForm`;
+    `Kelvin.cf64`, `Kelvin.NormalForm`;
   - a word of an enum of words: `Kelvin.nfc`, `Kelvin.nfd`;
   - `Kelvin.print` and `Kelvin.println`, and the types that are words
     of the language, `Kelvin.String`, `Kelvin.f64`, `Kelvin.SYS`,
@@ -74,7 +74,7 @@ prelude uses; `Kelvin.name` then still reaches the prelude's.
   `let f:(f64):f64 := Kelvin.sqrt`.
 - **An operator has no `Kelvin.`**, so one of the prelude's own
   types is the prelude's alone (#606): a program's
-  `let +(a:c64, b:c64):c64` is an error.
+  `let +(a:cf64, b:cf64):cf64` is an error.
   - An operator of other types stands beside the prelude's: of one
     of its types and one of the program's, and of a type of the
     program's own that has the name of one of the prelude's.
@@ -86,10 +86,10 @@ prelude uses; `Kelvin.name` then still reaches the prelude's.
   They are two types, and a message names each as the program writes
   it: `'b' of 'f' is a BigInt, and this is Kelvin.BigInt`.
   - It kept the prelude's out before: a program with its own `BigInt`
-    or `RegExp` had none of the prelude's, and one with its own `c64`
+    or `RegExp` had none of the prelude's, and one with its own `cf64`
     had no math at all.
   - It hides it in the file that defines it and in the files that
-    import that file. A module's header that names `c64` means
+    import that file. A module's header that names `cf64` means
     math's, whatever the program that imports it defines.
 - **A literal is the prelude's**: `123n` is a `Kelvin.BigInt` and
   `$/.../` a `Kelvin.RegExp`, where each was an error beside a type
@@ -146,7 +146,7 @@ The compilers. `Kelvin.name` is settled in the tokens, once every file is read, 
 |---|---|
 | `Kelvin.f(...)` | the prelude's function `f`, chosen among the prelude's overloads alone |
 | `Kelvin.f` | that function, a value where a function type says which |
-| `Kelvin.T` | the prelude's type `T`: `BigInt`, `RegExp`, `Match`, `BytesMatch`, `c64`, `c32`, `complex64`, `complex32`, `NormalForm`, `CodepointError` |
+| `Kelvin.T` | the prelude's type `T`: `BigInt`, `RegExp`, `Match`, `BytesMatch`, `cf64`, `cf32`, `complexFloat64`, `complexFloat32`, `NormalForm`, `CodepointError` |
 | `Kelvin.T(...)` | the prelude's maker of a `T` |
 | `Kelvin.nfc`, `.nfd`, `.nfkc`, `.nfkd` | the words of the prelude's `NormalForm` |
 | `Kelvin.print`, `Kelvin.println` | `print` and `println` |

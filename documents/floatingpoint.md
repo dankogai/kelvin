@@ -40,7 +40,7 @@ text, print and show as text. Integers are in
   - `f128` is IEEE 754's binary128, the same bits on every platform,
     the prelude's (#811): [f128.md](f128.md).
   - C99's `_Complex` is left out on purpose (#404); Kelvin's own
-    complex numbers, `c64` and `c32`, are in modules/math.k, with the
+    complex numbers, `cf64` and `cf32`, are in modules/math.k, with the
     functions of `math.h` as functions and methods, `x.sin()`, and the
     constants as attributes of the type, `f64.pi` (#148); see
     [modules.md](modules.md).
@@ -189,7 +189,7 @@ text, print and show as text. Integers are in
   - Two literals are worked out by kelvinc, with C's `pow`, so a
     global's value may be one, `let root2:f64 = 2.0 ** 0.5`.
   - `x **= y` is `x = x ** y`.
-  - Of `c64` and `c32` it is `<math>`'s `**` ([math.md](math.md)).
+  - Of `cf64` and `cf32` it is `<math>`'s `**` ([math.md](math.md)).
 - **The constants of the type** (#546) are Swift's `FloatingPoint`'s,
   attributes of `f64` and of `f32`, with no import:
   - `f64.nan` and `f64.signalingNaN`, a quiet NaN and a signaling one;

@@ -33,7 +33,7 @@ never copied implicitly.
 `String`, `Bytes`, `Array<T>`, `BigInt`, `RegExp`.
 
 - **A name in lower case never owns:** `i64`, `f64`, `bool`, `cstr`,
-  `c64`, `rat64`.
+  `cf64`, `rat64`.
   - `=` copies it, a function takes a copy of it, and nothing is freed.
 - **So the name says what `=` does.**
   - `var q = r` of a `rat64` is a copy.

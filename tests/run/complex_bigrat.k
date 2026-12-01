@@ -2,7 +2,7 @@
 // BigRats, of modules/BigNum.k, #import <BigNum> (#590), the overlay of
 // math with Rational before (#551); what stays rational, and so
 // exact: + - * /, unary -, == and !=, with a BigRat, a BigInt or an i64
-// on either side, conj, norm, z.i and r.i; c64(z) for the rest of math's
+// on either side, conj, norm, z.i and r.i; cf64(z) for the rest of math's
 #import <BigNum>
 let main():int32 {
     let z = CBR(1n.over(2n), 1n.over(3n))
@@ -13,8 +13,8 @@ let main():int32 {
     println(z + 1, " ", 1 - z, " ", z * 2n, " ", 1n.over(2n) * z, " ", 1 / w, " ", z / 1n.over(6n))
     println(2n + z, " ", z - 1n.over(2n), " ", 3n / w, " ", w / 5n, " ", 1n.over(3n) - z, " ", z * 6)
     println(conj(z), " ", z.conj(), " ", norm(w), " ", w.norm(), " ", z.i, " ", 1n.over(7n).i, " ", z.i.i == -z)
-    println(c64(w), " ", abs(c64(w)), " ", z * z.conj() == CBR(norm(z)), " ", z != w, " ", sizeof(CBR) == sizeof(BigRat) * 2)
-    // by 0 it is infinite, by an infinity 0, and 0 by 0 a NaN, which equals nothing, as c64's
+    println(cf64(w), " ", abs(cf64(w)), " ", z * z.conj() == CBR(norm(z)), " ", z != w, " ", sizeof(CBR) == sizeof(BigRat) * 2)
+    // by 0 it is infinite, by an infinity 0, and 0 by 0 a NaN, which equals nothing, as cf64's
     println(w / CBR(0), " ", w / (w / CBR(0)), " ", CBR(0) / CBR(0), " ", CBR(0) / CBR(0) == CBR(0) / CBR(0))
     var p = CBR(1, 1)                                   // (1 + i)^128 = 2^64, past any integer of the machine
     for _ in 0..<7 { p = p * p }

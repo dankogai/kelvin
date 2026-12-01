@@ -19,7 +19,7 @@ let main():int32 {
     let sqrt = 9.0
     let f:(f64):f64 := Kelvin.sqrt
     println(Kelvin.sqrt(sqrt), " ", f(sqrt), " ", twice(0.0, -5))
-    Kelvin.println(Kelvin.c64(3.0, 4.0), " ", Kelvin.abs(Kelvin.c64(3.0, 4.0)), " ", Kelvin.BigInt("12") + 1n)
+    Kelvin.println(Kelvin.cf64(3.0, 4.0), " ", Kelvin.abs(Kelvin.cf64(3.0, 4.0)), " ", Kelvin.BigInt("12") + 1n)
     let s:Kelvin.String = $"é"
     let nfd = 0
     println(s.normalize(Kelvin.nfd).codepoints.count, " ", nfd, " ", Kelvin.f64.pi > 3.0, " ", Kelvin.grapheme(0x41))
