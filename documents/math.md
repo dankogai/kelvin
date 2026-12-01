@@ -1,6 +1,6 @@
 # Math: `math.h` and complex numbers, of the prelude
 
-The functions of C's `math.h` for `f64` and `f32`, their constants, and complex numbers `cf64` and `cf32`, with no import. Of a number of any size they are `<BigNum>`'s: [bignum.md](bignum.md).
+The functions of C's `math.h` for `f64` and `f32`, their constants, and complex numbers `cf64` and `cf32`, and Gaussian integers, `ci64`, with no import. Of a number of any size they are `<BigNum>`'s: [bignum.md](bignum.md).
 
 ## Synopsis
 
@@ -12,6 +12,7 @@ let main():int32 {
     println(`${w} ${abs(w)} ${sin(0.5)}`)        // sin of an f64 is C's
     println(abs(exp(i * float64.pi) + 1.0) < 1e-15)  // true: f64.pi, a constant of the type
     println(2.0.sqrt(), " ", (0.5:float32).sin(), " ", z.exp(), " ", 1.0.i)   // the methods; 1.0.i is cf64(0, 1)
+    println(3 - 4.i, " ", gcd(ci64(4, 7), ci64(1, -8)))   // Gaussian integers, ci64s: (3-4.i) (3+2.i)
     return 0
 }
 ```
@@ -25,6 +26,9 @@ attributes of it, `f64.pi`; `cf64` and `cf32`, complex numbers with `f64`
 and `f32` parts, named by what each part is, `complexFloat64` and
 `complexFloat32` by their long names (#150); and `x.i`, `x` rotated a quarter
 turn on the Gaussian plane.
+
+`ci64` (#819) is a Gaussian integer, a complex number of two `i64`s,
+`complexInt64` by its long name: exact, where a `cf64` is rounded.
 
 It is the prelude's (#591), as `RegExp` and `BigInt` are: a program
 that names one of its names has it, with no import. Many languages
@@ -195,6 +199,61 @@ have these built in, JavaScript and Perl among them.
   c` with two roundings, as gcc does, and the results are the same with
   both.
 
+### Gaussian integers: `ci64`
+
+A complex number of two `i64`s (#819): `ci64(3, -4)`, or `3 - 4.i`.
+
+- **The type**: `ci64`, a struct with `real` and `imag` of `i64`;
+  `complexInt64` is its alias, its long name.
+- **Making one**: `ci64(re, im)`, `ci64(re)`, `(ci64){re, im}`.
+  - `n.i` of an `i64` is `ci64(0, n)`, and of a literal: `4.i`, `3 -
+    4.i`.
+    - Of an `i32` or a smaller one it is an error: `i64(k).i`.
+  - `ci64(z)` of a `cf64` or a `cf32` cuts each part toward zero, as
+    `i64(x)` does.
+  - `cf64(z)` and `cf32(z)` of a `ci64` are its parts as floats.
+- **Operators**: `+`, `-`, `*`, `/`, `%` and unary `-`, with a `ci64`
+  or an `i64` on either side; `==` and `!=`; `+=` and its kin.
+  - `+`, `-` and `*` are exact; a part past an `i64` is C's, as an
+    `i64`'s own is.
+  - `a / b` is cut toward zero in each part, as C's quotient of
+    integers is: `a` times `b`'s conjugate, each part divided by `b`'s
+    norm.
+    - `ci64(7) / ci64(2)` is `(3+0.i)` and `ci64(-7) / ci64(2)`
+      `(-3+0.i)`, as `7 / 2` and `-7 / 2` are.
+    - It is reckoned in 128 bits, and right for parts of any `i64`.
+  - `a % b` is `a - a / b * b`, what the quotient leaves.
+    - Its norm may be greater than `b`'s, less than twice it: it is
+      no remainder of Euclid's, which `gcd` takes.
+  - By 0 each is an `i64`'s division by 0, the platform's.
+  - A `ci64` and a `cf64` do not mix, and it has no `<`: errors.
+- **`gcd(a, b)`**, also `a.gcd(b)`: the greatest common divisor,
+  Euclid's, each step by the nearest quotient.
+  - Of the four that differ by a unit, `1`, `i`, `-1` and `-i`, it is
+    the one of `real > 0` and `imag >= 0`: `gcd(ci64(4, 7), ci64(1,
+    -8))` is `(3+2.i)`.
+  - `gcd` of two zeros is 0.
+- **`z ** n`**, `pow(z, n)` and `z.pow(n)`: `z` to an `i64`, by
+  squaring.
+  - `n` is 0 or more, as an integer's exponent is: a negative one ends
+    the program with a message.
+- **Parts**: `conj(z)`; `norm(z)`, `real² + imag²`, an `i64`; `abs(z)`
+  and `arg(z)`, `f64`s.
+  - Each is a method too, and `z.i` is `z` times `i`.
+- **Its text**: `println` shows `ci64(3, -4)` as `(3-4.i)`, both parts
+  always, and so do `${z}`, `z.string` and `z.cstr`.
+  - It pastes back as the number: `3-4.i` is 3 less `4.i`.
+  - `z.dec` is `(+3-4.i)` and `z.hex` `(+0x3-0x4.i)`, its parts'
+    texts.
+  - `ci64(text)` reads each: `(3-4.i)`, `(+3-4.i)`, `{real: 3, imag:
+    -4}`, with spaces about, or a part alone, `3`, `4.i`.
+    - `ci64(text, base)` reads digits of the base, 2 to 36, as
+      `i64(text, base)` does: `ci64(z.hex, 16)` is `z`.
+    - Text that is none is 0, `ci64("abc")` and `ci64("1.5")`: an
+      integer has no NaN.
+- Not made: `ci32` and smaller ones, and the primes among Gaussian
+  integers.
+
 ### Numbers of any size: `<BigNum>`
 
 math's functions take a `BigRat`, a `CBR`, a `BigFloat` and a `CBF`
@@ -220,6 +279,10 @@ abs(x:float64):float64, abs(x:float32):float32, abs(n:int64):int64, abs(z:cf64):
 conj(z:cf64):cf64, arg(z:cf64):float64, norm(z:cf64):float64                   // and of a cf32
 cf64(real:float64, imag:float64):cf64, cf64(real:float64):cf64, cf64(z:cf32):cf64, polar(r:float64, theta:float64):cf64
 cf64(text:cstr):cf64, cf32(text:cstr):cf32                                      // and of a String by reference (#569)
+ci64(real:int64, imag:int64):ci64, ci64(real:int64):ci64, ci64(z:cf64):ci64, cf64(z:ci64):cf64   // a Gaussian integer (#819)
+ci64(text:cstr):ci64, ci64(text:cstr, base:int64):ci64                          // and of a String by reference
+conj(z:ci64):ci64, norm(z:ci64):int64, abs(z:ci64):float64, arg(z:ci64):float64
+gcd(a:ci64, b:ci64):ci64, pow(z:ci64, n:int64):ci64
 ```
 
 ## Properties and methods
@@ -242,3 +305,13 @@ cf64(text:cstr):cf64, cf32(text:cstr):cf32                                      
 | | `.cstr` | the same text, a `cstr` |
 | | `.hex`, `.dec` | `(+0x1.8p0-0x1p+1.i)` and `(+1.5-2.0.i)`: its parts' texts and `.i`, a `String` (#559) |
 | | `cf64(text)`, `cf32(text)` | of its text: `(1.5-2.0.i)`, `(+1.5-2.0.i)`, `{real: 1.5, imag: -2.0}`, or a part alone, `1.5`, `2.0.i`; a `cstr` or a `String` by reference; text that is none is a NaN in both parts (#569) |
+| `i64` | `.i` | a `ci64`: `ci64(0, n)`, as `4.i` (#819) |
+| `ci64` | `.real`, `.imag` | the parts, fields, `i64`s (#819) |
+| | `.conj()`, `.gcd(w)`, `.pow(n)`, `.i` | a `ci64`: the conjugate, the greatest common divisor, `z` to an `i64` of 0 or more, `z` times `i` |
+| | `.norm()` | `real² + imag²`, an `i64` |
+| | `.abs()`, `.arg()` | an `f64` |
+| | `z / w`, `z % w` | the quotient, cut toward zero in each part, and what it leaves |
+| | `z ** n` | `pow(z, n)` |
+| | `.string`, `${z}`, `println(z)`, `.cstr` | `(3-4.i)`, both parts always |
+| | `.hex`, `.dec` | `(+0x3-0x4.i)` and `(+3-4.i)`, `String`s |
+| | `ci64(text)`, `ci64(text, base)` | of its text, digits of the base; 0 of text that is none |

@@ -292,7 +292,7 @@ modules/                  in the source tree, or $PREFIX/lib/kelvin/modules
     BigInt.kh             the prelude's BigInt (#507, bigint.md), built by make from BigInt.k
     f128.kh               the prelude's f128 (#811, f128.md), built by make from f128.k
     kRegExp.h             its C header; the engine is libkelvin's (#504)
-    math.kh               the prelude's math (#148, #591, math.md), built by make from math.k: math.h for f64 and f32, cf64 and cf32
+    math.kh               the prelude's math (#148, #591, math.md), built by make from math.k: math.h for f64 and f32, cf64 and cf32, ci64
     Rational.k            #import <Rational> (#538-#540, rational.md): rat64 to rat8, BigRat, n.over(d)
     Rational.kh           its header, built by make from Rational.k with kelvinc --lib (#599)
     libkRational.a|.dylib|.so   its library, linked by the import
@@ -334,7 +334,8 @@ since #591, with no import:
 the functions of `math.h` for `f64` and `f32`, each a method too,
 `x.sin()`, the constants as attributes of the type, `f64.pi`, and `cf64`
 and `cf32`, complex numbers, `complexFloat64` and `complexFloat32` by their
-aliases (#150), with `x.i` a quarter turn: see [math.md](math.md).
+aliases (#150), with `x.i` a quarter turn, and `ci64`, a Gaussian
+integer (#819): see [math.md](math.md).
 
 - Its functions of a `BigRat`, a `CBR`, a `BigFloat` and a `CBF` are
   `<BigNum>`'s (#590), below.

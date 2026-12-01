@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #818.
+What is left, checked against the code after #819.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -22,8 +22,15 @@ What is left, checked against the code after #818.
     f128(0.5))`.
   - No `%`, no `**`, and of the mathematics BigFloat's functions
     alone: no `cbrt`, `log2`, `log10`, `expm1`, `log1p`, `hypot`.
+- `ci64`, what is left of it, each found as it was made (#819):
+  - `k.i` of an `i32` or a smaller integer is `i32 has no member 'i'`:
+    `i64(k).i`. `4.i` of a literal is a ci64.
+  - No `ci32` or smaller; no primes or factors of Gaussian integers;
+    the nearest quotient, which `gcd` takes, is no method.
 - kc, where it differs from kelvinc, each of any number type (#810
   found):
+  - `(2 ** 10).typename`, a power of two literals: kelvinc's `i32`,
+    kc's `i64` (#819 found).
   - `(unsigned long)d`, `(long long)d` and `(unsigned char)d`, a C
     cast of two words other than `long double`: kelvinc's `C casts are
     not Kelvin: ...`, kc's `expected ')', found 'long'`, at the second
@@ -49,7 +56,7 @@ What is left, checked against the code after #818.
   - A literal with a fraction where an operator's overload takes an
     i64, `1.over(3) + 1.5` of a rat64: kelvinc takes its integer part,
     `(4/3)`, and kc says `1.5 has a fraction, and i64 has none` (#812
-    found).
+    found); `ci64(1, 2) + 1.5` the same (#819 found).
 - Both: an f64 where an operator's overload takes an i64 is cut to its
   integer part, as C converts it: `1.over(3) + d` of 1.5 is `(4/3)`
   (#812 found).
@@ -111,24 +118,24 @@ Looked at and decided, or the same in both compilers: no item to do.
       `cf64`. The version's number changes with the chores, when they
       are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #818 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #819 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P823, the detail of #818, until reviewed; the reviews confirmed
-  every row to P822, and a review's own detail row is confirmed by that
-  review (#675).
+- P823 and P824, the details of #818 and #819, until reviewed; the
+  reviews confirmed every row to P822, and a review's own detail row is
+  confirmed by that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 559 programs of tests/run and examples, and
+- kc builds each of the 561 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1267 programs of tests/error in kelvinc's words
+- kc says each of the 1270 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -150,7 +157,7 @@ The numbers:
 - Additions, each leaving every program as it was: `#import <Prime>`
   (#668), `_` among a literal's digits (#671),
   `BigInt.generatePrime(bits)` (#672), `clongdouble`, C's `long
-  double` (#810).
+  double` (#810), `ci64`, a Gaussian integer (#819).
 - `f128`, IEEE 754's binary128, the user's order after #809 and
   answers, Kelvin's own software, in the prelude by its name: the type,
   its text and its conversions (#811); its arithmetic (#812); a literal

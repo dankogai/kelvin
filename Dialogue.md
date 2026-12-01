@@ -15677,3 +15677,16 @@ pushed when clean, #818 the rename, #819 `ci64`, #820 `CBI`.
 Details are provisional P823.
 
 There are 1853 tests, and all pass with clang and with gcc 15.
+
+### 866. ci64, Gaussian integers
+
+**Claude** made #819 while #818's battery ran, in a copy: `ci64` in
+modules/math.k, by the user's answers of #818's talk. Neither
+compiler needed a change. It checked 29116 results against exact
+integers in Python, none differing, and listed what it found: `k.i`
+of an `i32` is an error, and `(2 ** 10).typename` differs between
+the compilers.
+
+Details are provisional P824.
+
+There are 1858 tests, and all pass with clang and with gcc 15.

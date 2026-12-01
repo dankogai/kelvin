@@ -4,7 +4,11 @@
 // numbers with arithmetic and the elementary functions, cf64 with f64
 // parts and cf32 with f32 parts, named by what each part is (#818: they
 // were c64 and c32), also as complexFloat64 and complexFloat32, their
-// long names (#150). One of two f128s, cf128, is not made.
+// long names (#150). One of two f128s, cf128, is not made. ci64 is a
+// Gaussian integer, a complex number of two i64s (#819), complexInt64 by
+// its long name: + - * are exact, a / b is cut toward zero in each part,
+// as an integer's quotient is, a % b is what that leaves, and gcd(a, b)
+// is Euclid's, by the nearest quotient. n.i of an i64 is ci64(0, n).
 //
 //     #import <math>
 //     let z:cf64 = cf64(1.0, 2.0)                  // or complexFloat64(1.0, 2.0)
@@ -168,6 +172,13 @@ struct cf32 {
 typealias complexFloat64 = cf64
 typealias complexFloat32 = cf32
 
+// a Gaussian integer (#819): a complex number of two i64s
+struct ci64 {
+    real: i64
+    imag: i64
+}
+typealias complexInt64 = ci64
+
 // ---------- making one ----------
 
 let cf64(real:f64, imag:f64):cf64 { (cf64){real, imag} }
@@ -176,6 +187,15 @@ let cf64(z:cf32):cf64 { (cf64){z.real, z.imag} }
 let cf32(real:f32, imag:f32):cf32 { (cf32){real, imag} }
 let cf32(real:f32):cf32 { (cf32){real, 0.0:f32} }
 let cf32(z:cf64):cf32 { (cf32){f32(z.real), f32(z.imag)} }
+
+// a ci64 of its parts, and of a complex of floats, each part as i64(x)
+// gives it, toward zero; and a complex of floats of a ci64
+let ci64(real:i64, imag:i64):ci64 { (ci64){real, imag} }
+let ci64(real:i64):ci64 { (ci64){real, 0} }
+let ci64(z:cf64):ci64 { (ci64){i64(z.real), i64(z.imag)} }
+let ci64(z:cf32):ci64 { (ci64){i64(z.real), i64(z.imag)} }
+let cf64(z:ci64):cf64 { (cf64){f64(z.real), f64(z.imag)} }
+let cf32(z:ci64):cf32 { (cf32){f32(z.real), f32(z.imag)} }
 
 // r (cos θ + i sin θ)
 let polar(r:f64, theta:f64):cf64 { (cf64){r * cos(theta), r * sin(theta)} }
@@ -264,6 +284,36 @@ let complex_float(text:cstr, at:i64):i64 {
     return i
 }
 
+// where the integer of the base at text[at] ends (#819), as i64(text,
+// base) reads one: a sign, then 0x before 16's digits, 0o before 8's and
+// 0b before 2's, or none, and digits of the base; -1 where no digit is
+let complex_whole(text:cstr, at:i64, base:i64):i64 {
+    var i:i64 = at
+    if text[i] == '+' as u8 || text[i] == '-' as u8 { i += 1 }
+    if text[i] == '0' as u8 {
+        let mark:u8 = text[i + 1] | 32
+        if (base == 16 && mark == 'x' as u8) || (base == 8 && mark == 'o' as u8) || (base == 2 && mark == 'b' as u8) {
+            i += 2
+        }
+    }
+    var digits:i64 = 0
+    while true {
+        let c:u8 = text[i]
+        var v:i64 = 99
+        if c >= '0' as u8 && c <= '9' as u8 { v = (c - '0' as u8) as i64 }
+        if c >= 'a' as u8 && c <= 'z' as u8 { v = (c - 'a' as u8) as i64 + 10 }
+        if c >= 'A' as u8 && c <= 'Z' as u8 { v = (c - 'A' as u8) as i64 + 10 }
+        if v >= base { break }
+        i += 1
+        digits += 1
+    }
+    return digits == 0 ? -1 : i
+}
+
+// where the part at text[at] ends: a float's where base is 0, and an
+// integer's of the base
+let complex_part(text:cstr, at:i64, base:i64):i64 { base == 0 ? complex_float(text, at) : complex_whole(text, at, base) }
+
 // past the .i at text[at], or -1 where none is; the point may be the
 // number's own, which ends before at, as in 2.i
 let complex_mark(text:cstr, at:i64):i64 {
@@ -285,8 +335,8 @@ struct complex_layout {
 // a+b.i at text[at]: a number, the sign that joins, a second number
 // and .i, with spaces about the sign or none, 1.5 - 2.0.i; or the first
 // alone, the real part, or with .i the imaginary one
-let complex_body(text:cstr, at:i64):complex_layout {
-    let a = complex_float(text, at)
+let complex_body(text:cstr, at:i64, base:i64):complex_layout {
+    let a = complex_part(text, at, base)
     if a < 0 { return (complex_layout){-1, -1, false, -1} }
     let alone = complex_mark(text, a)
     if alone >= 0 { return (complex_layout){-1, at, false, alone} }
@@ -294,7 +344,7 @@ let complex_body(text:cstr, at:i64):complex_layout {
     if text[sign] != '+' as u8 && text[sign] != '-' as u8 { return (complex_layout){at, -1, false, a} }
     let second:i64 = complex_spaces(text, sign + 1)
     if text[second] == '+' as u8 || text[second] == '-' as u8 { return (complex_layout){-1, -1, false, -1} }
-    let b = complex_float(text, second)
+    let b = complex_part(text, second, base)
     if b < 0 { return (complex_layout){-1, -1, false, -1} }
     let both = complex_mark(text, b)
     if both < 0 { return (complex_layout){-1, -1, false, -1} }
@@ -306,8 +356,9 @@ let complex_body(text:cstr, at:i64):complex_layout {
 // with none, a part alone, 1.5 or 2.0.i, or the text of a struct of the
 // parts, which print wrote before, {real: 1.5, imag: -2.0}; spaces may come
 // first and last, inside the parentheses and the braces, and about the
-// sign that joins the parts
-let complex_layout(text:cstr):complex_layout {
+// sign that joins the parts. Each part is a float where base is 0, and
+// an integer of the base, a ci64's (#819)
+let complex_layout(text:cstr, base:i64):complex_layout {
     var i:i64 = complex_spaces(text, 0)
     if text[i] == '{' as u8 {
         i = complex_spaces(text, i + 1)
@@ -315,7 +366,7 @@ let complex_layout(text:cstr):complex_layout {
         i = complex_spaces(text, i + 4)
         if text[i] != ':' as u8 { return (complex_layout){-1, -1, false, -1} }
         let real:i64 = complex_spaces(text, i + 1)
-        i = complex_float(text, real)
+        i = complex_part(text, real, base)
         if i < 0 { return (complex_layout){-1, -1, false, -1} }
         i = complex_spaces(text, i)
         if text[i] != ',' as u8 { return (complex_layout){-1, -1, false, -1} }
@@ -324,7 +375,7 @@ let complex_layout(text:cstr):complex_layout {
         i = complex_spaces(text, i + 4)
         if text[i] != ':' as u8 { return (complex_layout){-1, -1, false, -1} }
         let imag:i64 = complex_spaces(text, i + 1)
-        i = complex_float(text, imag)
+        i = complex_part(text, imag, base)
         if i < 0 { return (complex_layout){-1, -1, false, -1} }
         i = complex_spaces(text, i)
         if text[i] != '}' as u8 { return (complex_layout){-1, -1, false, -1} }
@@ -337,7 +388,7 @@ let complex_layout(text:cstr):complex_layout {
         open = true
         i = complex_spaces(text, i + 1)
     }
-    let at = complex_body(text, i)
+    let at = complex_body(text, i, base)
     if at.end < 0 { return (complex_layout){-1, -1, false, -1} }
     i = complex_spaces(text, at.end)
     if open {
@@ -347,6 +398,7 @@ let complex_layout(text:cstr):complex_layout {
     if text[i] != 0 { return (complex_layout){-1, -1, false, -1} }
     return (complex_layout){at.real, at.imag, at.negative, i}
 }
+let complex_layout(text:cstr):complex_layout { complex_layout(text, 0) }
 
 // a complex number of its text (#569): cf64(z.dec), cf64(z.hex) and
 // cf64 of what print writes, z.cstr, are z, the sign of a zero too; each part is
@@ -384,6 +436,29 @@ let cf32(text:cstr):cf32 {
     return z
 }
 let cf32(text:const String^):cf32 { cf32(text^.cstr) }
+
+// a ci64 of its text (#819): ci64(z.dec), ci64(z.hex, 16) and ci64 of
+// what print writes, z.cstr, are z; each part is read as i64(text, base)
+// reads it, digits of the base, and a part left out is 0. Text that is
+// no Gaussian integer is 0, as an integer has no NaN
+let ci64(text:cstr, base:i64):ci64 {
+    var z = (ci64){0, 0}
+    if base < 2 || base > 36 { return z }
+    let at = complex_layout(text, base)
+    if at.end < 0 { return z }
+    if at.real >= 0 {
+        let real:cstr := &text[at.real]
+        z.real = i64(real, base)
+    }
+    if at.imag >= 0 {
+        let imag:cstr := &text[at.imag]
+        z.imag = at.negative ? -i64(imag, base) : i64(imag, base)
+    }
+    return z
+}
+let ci64(text:cstr):ci64 { ci64(text, 10) }
+let ci64(text:const String^, base:i64):ci64 { ci64(text^.cstr, base) }
+let ci64(text:const String^):ci64 { ci64(text^.cstr, 10) }
 
 // ---------- arithmetic ----------
 
@@ -462,6 +537,117 @@ extend cf32 {
 
     static let ==(a:Self, b:Self):bool { a.real == b.real && a.imag == b.imag }
     static let !=(a:Self, b:Self):bool { a.real != b.real || a.imag != b.imag }
+}
+
+// ---------- a Gaussian integer's arithmetic (#819) ----------
+
+// one part of a quotient, (p + q) / d, cut toward zero as an integer's
+// is, or the nearest where near is true, a half away from zero. p and q
+// are products of two i64s: their sum passes an i128 where both are
+// 2^126, so it is kept as a sign and a size
+let ci64_part(p:i128, q:i128, d:u128, near:bool):i64 {
+    var negative = false
+    var size:u128 = 0
+    if p >= 0 && q >= 0 {
+        size = (p as u128) + (q as u128)
+    } else {
+        let s:i128 = p + q
+        negative = s < 0
+        size = negative ? (0 as u128) - (s as u128) : s as u128
+    }
+    var n:u128 = size / d
+    let left:u128 = size % d
+    if near && left >= d - left { n += 1 }
+    let m:u64 = n as u64
+    return (negative ? (0 as u64) - m : m) as i64
+}
+
+// a / b: a times b's conjugate, each part divided by b's norm; by 0 each
+// part is an i64's division by 0, the platform's
+let ci64_quotient(a:ci64, b:ci64, near:bool):ci64 {
+    if b.real == 0 && b.imag == 0 { return (ci64){a.real / b.real, a.imag / b.real} }
+    let d:u128 = ((b.real as i128) * (b.real as i128)) as u128 + ((b.imag as i128) * (b.imag as i128)) as u128
+    let real:i64 = ci64_part((a.real as i128) * (b.real as i128), (a.imag as i128) * (b.imag as i128), d, near)
+    let imag:i64 = ci64_part((a.imag as i128) * (b.real as i128), -((a.real as i128) * (b.imag as i128)), d, near)
+    return (ci64){real, imag}
+}
+
+// what a / b leaves, a - q * b: reckoned in i128s, as q * b may pass an
+// i64 where what is left does not
+let ci64_left(a:ci64, b:ci64, near:bool):ci64 {
+    let q = ci64_quotient(a, b, near)
+    let real:i128 = (a.real as i128) - ((q.real as i128) * (b.real as i128) - (q.imag as i128) * (b.imag as i128))
+    let imag:i128 = (a.imag as i128) - ((q.real as i128) * (b.imag as i128) + (q.imag as i128) * (b.real as i128))
+    return (ci64){real as i64, imag as i64}
+}
+
+extend ci64 {
+    // + - * are exact, where each part fits an i64; an i64 on either side
+    static let +(a:Self, b:Self):Self { (Self){a.real + b.real, a.imag + b.imag} }
+    static let +(a:Self, b:i64):Self { (Self){a.real + b, a.imag} }
+    static let +(a:i64, b:Self):Self { (Self){a + b.real, b.imag} }
+    static let -(a:Self, b:Self):Self { (Self){a.real - b.real, a.imag - b.imag} }
+    static let -(a:Self, b:i64):Self { (Self){a.real - b, a.imag} }
+    static let -(a:i64, b:Self):Self { (Self){a - b.real, -b.imag} }
+    static let -(a:Self):Self { (Self){-a.real, -a.imag} }
+    static let *(a:Self, b:Self):Self {
+        (Self){a.real * b.real - a.imag * b.imag, a.real * b.imag + a.imag * b.real}
+    }
+    static let *(a:Self, b:i64):Self { (Self){a.real * b, a.imag * b} }
+    static let *(a:i64, b:Self):Self { (Self){a * b.real, a * b.imag} }
+
+    // a / b is cut toward zero in each part, as C's quotient of integers
+    // is: ci64(7) / ci64(2) is 3, as 7 / 2 is. a % b is a - a / b * b,
+    // which may be of a greater norm than b: gcd is by the nearest
+    static let /(a:Self, b:Self):Self { ci64_quotient(a, b, false) }
+    static let /(a:Self, b:i64):Self { (Self){a.real / b, a.imag / b} }
+    static let /(a:i64, b:Self):Self { ci64_quotient((Self){a, 0}, b, false) }
+    static let %(a:Self, b:Self):Self { ci64_left(a, b, false) }
+    static let %(a:Self, b:i64):Self { (Self){a.real % b, a.imag % b} }
+    static let %(a:i64, b:Self):Self { ci64_left((Self){a, 0}, b, false) }
+
+    static let ==(a:Self, b:Self):bool { a.real == b.real && a.imag == b.imag }
+    static let !=(a:Self, b:Self):bool { a.real != b.real || a.imag != b.imag }
+}
+
+// the conjugate, the norm, real² + imag², an integer, and the magnitude
+// and the angle, floats
+let conj(z:ci64):ci64 { (ci64){z.real, -z.imag} }
+let norm(z:ci64):i64 { z.real * z.real + z.imag * z.imag }
+let abs(z:ci64):f64 { hypot(f64(z.real), f64(z.imag)) }
+let arg(z:ci64):f64 { atan2(f64(z.imag), f64(z.real)) }
+
+// the greatest common divisor, Euclid's: each step leaves a - q * b of
+// the nearest q, whose norm is half of b's at most. Of the four that
+// differ by a unit, 1, i, -1 and -i, it is the one right of the
+// imaginary axis and not below the real one, real > 0 and imag >= 0;
+// gcd(0, 0) is 0
+let gcd(a:ci64, b:ci64):ci64 {
+    var x = a
+    var y = b
+    while y.real != 0 || y.imag != 0 {
+        let r = ci64_left(x, y, true)
+        x = y
+        y = r
+    }
+    if x.real > 0 && x.imag >= 0 { return x }
+    if x.real <= 0 && x.imag > 0 { return (ci64){x.imag, -x.real} }
+    if x.real < 0 && x.imag <= 0 { return (ci64){-x.real, -x.imag} }
+    return (ci64){-x.imag, x.real}
+}
+
+// z to the n, by squaring; n is 0 or more, as an integer's exponent is
+let pow(z:ci64, n:i64):ci64 {
+    if n < 0 { kv_array_fail("'**' of a ci64 takes an exponent of 0 or more: a power of an integer less than 0 is no integer") }
+    var r = (ci64){1, 0}
+    var b = z
+    var e:i64 = n
+    while e > 0 {
+        if (e & 1) != 0 { r = r * b }
+        e >>= 1
+        if e > 0 { b = b * b }
+    }
+    return r
 }
 
 // ---------- parts ----------
@@ -922,4 +1108,31 @@ extend cf32 {
     static let **(a:Self, b:Self):Self { pow(a, b) }
     static let **(a:Self, b:f32):Self { pow(a, b) }
     static let **(a:f32, b:Self):Self { pow(a, b) }
+}
+
+// a Gaussian integer's methods (#819), z.conj(), and z.i, z rotated a
+// quarter turn; n.i of an i64 is ci64(0, n)
+extend ci64 {
+    let conj():Self { conj(self) }
+    let norm():i64 { norm(self) }
+    let abs():f64 { abs(self) }
+    let arg():f64 { arg(self) }
+    let gcd(b:Self):Self { gcd(self, b) }
+    let pow(n:i64):Self { pow(self, n) }
+    let i:Self { (Self){-.imag, .real} }
+
+    // its text as its parts' (#558): (+0x3-0x4.i), and (+3-4.i)
+    let hex:String { complex_text(self.real.hex, self.imag.hex) }
+    let dec:String { complex_text(self.real.dec, self.imag.dec) }
+
+    // its text, which print shows and .cstr gives: (3-4.i), both parts
+    // always
+    let string:String { complex_text(`${self.real}`, `${self.imag}`) }
+
+    // z ** n, pow's
+    static let **(a:Self, b:i64):Self { pow(a, b) }
+}
+
+extend i64 {
+    let i:ci64 { (ci64){0, self} }                    // n rotated a quarter turn: ci64(0, n)
 }

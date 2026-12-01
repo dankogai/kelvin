@@ -1063,3 +1063,6 @@ So far the changes from C are these, by topic.
   the name, and `complexFloat64` and `complexFloat32` by their long
   names: they were `c64` and `c32`, `complex64` and `complex32`, which
   name nothing of the prelude now (#818)
+- `ci64` is a Gaussian integer, a complex number of two `i64`s, the
+  prelude's: `3 - 4.i`, `+ - *` exact, `/` and `%` cut toward zero as
+  an integer's, `gcd`, `**`, and its text, `(3-4.i)` (#819)

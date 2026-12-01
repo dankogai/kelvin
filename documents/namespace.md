@@ -146,7 +146,7 @@ The compilers. `Kelvin.name` is settled in the tokens, once every file is read, 
 |---|---|
 | `Kelvin.f(...)` | the prelude's function `f`, chosen among the prelude's overloads alone |
 | `Kelvin.f` | that function, a value where a function type says which |
-| `Kelvin.T` | the prelude's type `T`: `BigInt`, `RegExp`, `Match`, `BytesMatch`, `cf64`, `cf32`, `complexFloat64`, `complexFloat32`, `NormalForm`, `CodepointError` |
+| `Kelvin.T` | the prelude's type `T`: `BigInt`, `RegExp`, `Match`, `BytesMatch`, `cf64`, `cf32`, `complexFloat64`, `complexFloat32`, `ci64`, `complexInt64`, `NormalForm`, `CodepointError` |
 | `Kelvin.T(...)` | the prelude's maker of a `T` |
 | `Kelvin.nfc`, `.nfd`, `.nfkc`, `.nfkd` | the words of the prelude's `NormalForm` |
 | `Kelvin.print`, `Kelvin.println` | `print` and `println` |
