@@ -265,6 +265,31 @@ let f128_div(a:f128, b:f128):f128 {
     return f128_pack(neg, x.pow - y.pow - 115, q, r != 0)
 }
 
+// a % b, C's fmod, exact (#823): what is left of a when b is taken from
+// it a whole number of times, toward zero, so of a's sign and less than
+// b in magnitude. The significands are whole numbers of b's last bit:
+// a's, moved up by as many bits as the two are apart, is divided by
+// b's, in 128 bits where it fits and by BigInt past them. Of an
+// infinity, and by 0, a NaN; by an infinity, a itself
+let f128_rem(a:f128, b:f128):f128 {
+    if f128_is_nan(a) || f128_is_nan(b) || f128_is_inf(a) || f128_is_zero(b) { return f128_a_nan() }
+    if f128_is_inf(b) || f128_is_zero(a) { return a }
+    let x = f128_parts(a)
+    let y = f128_parts(b)
+    let k:i64 = x.pow - y.pow
+    if k < 0 { return a }                                // a is the lesser: all of it is left
+    var r:u128 = 0
+    if k <= 14 {
+        r = (x.sig << k) % y.sig
+    } else {
+        let n = BigInt(x.sig as i128) << k
+        let m = n % BigInt(y.sig as i128)
+        r = f128_low(m)
+    }
+    if r == 0 { return f128_a_zero(f128_neg_of(a)) }
+    return f128_pack(f128_neg_of(a), y.pow, r, false)
+}
+
 // the square root of x, the nearest: the integer square root of its
 // significand moved up, 116 bits, by BigInt, and whether it is
 // short of it. Of a negative number a NaN, of -0.0 itself
@@ -817,6 +842,14 @@ extend f128 {
     static let *(a:f64, b:Self):Self { f128(a) * b }
     static let /(a:Self, b:f64):Self { a / f128(b) }
     static let /(a:f64, b:Self):Self { f128(a) / b }
+    // a % b, C's fmod, exact (#823): an f128, an i64, a u64 or an f64 on either side
+    static let %(a:Self, b:Self):Self { f128_rem(a, b) }
+    static let %(a:Self, b:i64):Self { f128_rem(a, f128(b)) }
+    static let %(a:i64, b:Self):Self { f128_rem(f128(a), b) }
+    static let %(a:Self, b:u64):Self { f128_rem(a, f128(b)) }
+    static let %(a:u64, b:Self):Self { f128_rem(f128(a), b) }
+    static let %(a:Self, b:f64):Self { f128_rem(a, f128(b)) }
+    static let %(a:f64, b:Self):Self { f128_rem(f128(a), b) }
     let sqrt():Self { f128_sqrt(self) }
 
     // a NaN equals nothing and has no order; -0.0 equals 0.0

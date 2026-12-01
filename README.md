@@ -1069,3 +1069,6 @@ So far the changes from C are these, by topic.
 - `CBI` is a Gaussian integer of any size, of two `BigInt`s, with
   `#import <BigNum>`: `3n - 4n.i`, all that a `ci64` has, exact, and
   its text, `(3n-4n.i)` (#820)
+- `f128`'s `%`, C's `fmod`, exact, with no import; and with `#import
+  <BigNum>` its `**`, the nearest always to a whole exponent, and
+  `cbrt`, `log2`, `log10`, `expm1`, `log1p` and `hypot` (#823)

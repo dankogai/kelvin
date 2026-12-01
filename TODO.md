@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #822.
+What is left, checked against the code after #823.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -20,8 +20,6 @@ What is left, checked against the code after #822.
   - `pow(x, 0.5)` of an f128 is the overloads' error, as `pow` is many
     functions and the literal an f64: `x.pow(0.5)`, or `pow(x,
     f128(0.5))`.
-  - No `%`, no `**`, and of the mathematics BigFloat's functions
-    alone: no `cbrt`, `log2`, `log10`, `expm1`, `log1p`, `hypot`.
 - `ci64` and `CBI`, what is left of them, each found as it was made
   (#819, #820):
   - `k.i` of an `i32` or a smaller integer is `i32 has no member 'i'`:
@@ -124,21 +122,22 @@ Looked at and decided, or the same in both compilers: no item to do.
       `cf64`. The version's number changes with the chores, when they
       are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #822 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #823 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P827, and a review's own
-  detail row is confirmed by that review (#675).
+- P828, the detail of #823, until reviewed; the reviews confirmed
+  every row to P827, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 563 programs of tests/run and examples, and
+- kc builds each of the 566 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1271 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -171,6 +170,8 @@ The numbers:
   its text and its conversions (#811); its arithmetic (#812); a literal
   where one goes, exact to 113 bits, in both compilers (#813); its
   attributes (#814); its functions, with `#import <BigNum>` (#815).
+  - Its gaps, the user's order after #820: `%`, `**` and `cbrt`,
+    `log2`, `log10`, `expm1`, `log1p` and `hypot` (#823).
 - The complex numbers' names, the user's order after #817: `c64` and
   `c32` are `cf64` and `cf32`, `complex64` and `complex32`
   `complexFloat64` and `complexFloat32`, and the old names name nothing

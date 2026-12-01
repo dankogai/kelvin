@@ -15734,3 +15734,16 @@ them made already in a copy.
 Details are P827, confirmed by #822 itself.
 
 There are 1861 tests, and all pass with clang and with gcc 15.
+
+### 870. f128's %, ** and six functions
+
+**Claude** made #823 in a copy while #821's battery ran: f128's `%`,
+C's `fmod`, exact; its `**`; and `cbrt`, `log2`, `log10`, `expm1`,
+`log1p` and `hypot`. A large run against exact references found 3
+powers of a whole number one bit off, at the middle of two f128s,
+which BigFloat's 180 bits cannot tell: it reckoned whole powers
+whole, and the runs after had none differing, 12068 results.
+
+Details are provisional P828.
+
+There are 1864 tests, and all pass with clang and with gcc 15.

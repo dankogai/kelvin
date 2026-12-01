@@ -3812,8 +3812,36 @@ let atanh(x:f128):f128 {
     return f128(r)
 }
 
-// x to the y, and the angle of the point (x, y), as BigFloat's
+// x to a whole n, of 64 or less in magnitude, the nearest f128 always
+// (#823): the significand to the power, whole, and for an n below 0 one
+// over it, to 130 bits and one below them that says whether anything is
+// left. So x ** 2 is x * x and x ** -1 is 1 / x, to the last bit
+let f128_whole_power(x:f128, n:i64):f128 {
+    let k:i64 = n < 0 ? 0 - n : n
+    let p = BigInt(x.significand) ** k
+    let e:i64 = x.exponent * k
+    var r = f128.zero
+    if n > 0 {
+        r = f128((BigFloat){p.copy(), e, 0})
+    } else {
+        let up:i64 = f128_bitlen(p) + 130
+        let one = BigInt(1) << up
+        let q = one / p
+        if (one - q * p).isZero {
+            r = f128((BigFloat){q.copy(), 0 - e - up, 0})
+        } else {
+            r = f128((BigFloat){(q << 1) + 1, 0 - e - up - 1, 0})
+        }
+    }
+    return x.sign < 0 && (k & 1) == 1 ? -r : r
+}
+
+// x to the y, and the angle of the point (x, y), as BigFloat's; to a
+// whole y of 64 or less it is the nearest always
 let pow(x:f128, y:f128):f128 {
+    if x.isFinite && x != f128.zero && y.isFinite && y != f128.zero && y == y.trunc() && y.abs <= f128(64) {
+        return f128_whole_power(x, y.i64)
+    }
     let a = BigFloat(x)
     let b = BigFloat(y)
     let r = pow(a, b, 180)
@@ -3824,6 +3852,104 @@ let atan2(y:f128, x:f128):f128 {
     let a = BigFloat(y)
     let b = BigFloat(x)
     let r = atan2(a, b, 180)
+    return f128(r)
+}
+
+// ---------- f128's other functions (#823) ----------
+
+// cbrt, log2, log10, expm1, log1p and hypot of an f128, which BigFloat
+// has not: each from BigFloat's exp, log, pow and square root, reckoned
+// to 180 significant bits of the result and more, and rounded once, as
+// the others are.
+
+// a / b of two BigFloats, neither 0, to precision bits
+let f128_quotient(a:lent BigFloat, b:lent BigFloat, precision:i64):BigFloat {
+    BigFloat_quotient(a.mantissa, b.mantissa, a.exponent as i128 - b.exponent as i128, precision, 0)
+}
+
+// the power of 2 of x's top bit: x, finite and no 0, is about 2 to it
+let f128_height(x:f128):i64 { x.exponent + f128_top(x.significand as u128) }
+
+// the cube root: x to a third, the third to 240 bits, with x's sign; of
+// a zero, an infinity and a NaN itself
+let cbrt(x:f128):f128 {
+    if x.isNaN || x.isInfinite || x == f128.zero { return x }
+    let b = BigFloat(x.abs)
+    let third = BigFloat_quotient(BigInt(1), BigInt(3), 0, 240, 0)
+    let r = pow(b, third, 200)
+    let root = f128(r)
+    return x.sign < 0 ? -root : root
+}
+
+// the logarithm of base 2, log(x) / log(2); of a power of 2 its
+// exponent, exactly
+let log2(x:f128):f128 {
+    if x.isNaN || x.isInfinite || x == f128.zero || x.sign < 0 { return log(x) }
+    if x.significand == 1 { return f128(x.exponent) }
+    let b = BigFloat(x)
+    let n = log(b, 200)
+    let d = log(BigFloat(2, 8), 200)
+    return f128(f128_quotient(n, d, 190))
+}
+
+// the logarithm of base 10, log(x) / log(10)
+let log10(x:f128):f128 {
+    if x.isNaN || x.isInfinite || x == f128.zero || x.sign < 0 { return log(x) }
+    if x == f128(1) { return f128.zero }
+    let b = BigFloat(x)
+    let n = log(b, 200)
+    let d = log(BigFloat(10, 8), 200)
+    return f128(f128_quotient(n, d, 190))
+}
+
+// exp(x) - 1, right where x is small: exp to as many bits more as x is
+// below 1, so that what the 1 takes leaves 200. Below 2^-120 it is x
+// itself, x²/2 being less than half of its last bit
+let expm1(x:f128):f128 {
+    if x.isNaN || x == f128.zero { return x }
+    if x.isInfinite { return x.sign < 0 ? f128(-1) : x }
+    let top:i64 = f128_height(x)
+    if top < -120 { return x }
+    let p:i64 = 200 + (top < 0 ? 0 - top : 0)
+    let b = BigFloat(x)
+    let e = exp(b, p)
+    let r = BigFloat_sum(e, BigFloat(-1, 8), p)
+    return f128(r)
+}
+
+// log(1 + x), right where x is small: 1 + x whole, to 400 bits, and its
+// logarithm to as many bits more as x is below 1. Below 2^-120 it is x
+// itself; of -1 it is -inf, and below it a NaN
+let log1p(x:f128):f128 {
+    if x.isNaN || x == f128.zero { return x }
+    if x.isInfinite { return x.sign < 0 ? f128.nan : x }
+    let top:i64 = f128_height(x)
+    if top < -120 { return x }
+    let p:i64 = 200 + (top < 0 ? 0 - top : 0)
+    let b = BigFloat(x)
+    let s = BigFloat_sum(BigFloat(1, 8), b, 400)
+    let r = log(s, p)
+    return f128(r)
+}
+
+// the square root of x² + y², the sum whole, with no overflow: of an
+// infinity an infinity, whatever the other is. Where one is 2^120 times
+// the other and more, it is the greater one's magnitude
+let hypot(x:f128, y:f128):f128 {
+    if x.isInfinite || y.isInfinite { return f128.infinity }
+    if x.isNaN || y.isNaN { return f128.nan }
+    if x == f128.zero { return y.abs }
+    if y == f128.zero { return x.abs }
+    let apart:i64 = f128_height(x) - f128_height(y)
+    if apart > 120 { return x.abs }
+    if apart < -120 { return y.abs }
+    let ex:i64 = x.exponent
+    let ey:i64 = y.exponent
+    let low:i64 = ex < ey ? ex : ey
+    let mx = BigInt(x.significand) << (ex - low)
+    let my = BigInt(y.significand) << (ey - low)
+    let s = mx * mx + my * my
+    let r = BigFloat_sqrt_of(s, (2 * low) as i128, 190)
     return f128(r)
 }
 
@@ -3844,6 +3970,21 @@ extend f128 {
     let atanh():Self { atanh(self) }
     let pow(y:Self):Self { pow(self, y) }
     let atan2(x:Self):Self { atan2(self, x) }
+    let cbrt():Self { cbrt(self) }
+    let log2():Self { log2(self) }
+    let log10():Self { log10(self) }
+    let expm1():Self { expm1(self) }
+    let log1p():Self { log1p(self) }
+    let hypot(y:Self):Self { hypot(self, y) }
+
+    // x ** y, pow's (#823): an f128, an i64, a u64 or an f64 on either side
+    static let **(a:Self, b:Self):Self { pow(a, b) }
+    static let **(a:Self, b:i64):Self { pow(a, f128(b)) }
+    static let **(a:i64, b:Self):Self { pow(f128(a), b) }
+    static let **(a:Self, b:u64):Self { pow(a, f128(b)) }
+    static let **(a:u64, b:Self):Self { pow(f128(a), b) }
+    static let **(a:Self, b:f64):Self { pow(a, f128(b)) }
+    static let **(a:f64, b:Self):Self { pow(f128(a), b) }
 }
 
 // ========== CBI, a Gaussian integer of any size (#820) ==========
