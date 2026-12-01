@@ -97,12 +97,13 @@ const char *source_text_of(const char *file) {
     return NULL;
 }
 
-/* A file of the prelude (#600): UnicodeData, RegExp, BigInt or math, the
-   source or its header, by its name. What it declares at its top level is
+/* A file of the prelude (#600): UnicodeData, RegExp, BigInt, math or f128
+   (#811), the source or its header, by its name. What it declares at its top level is
    what Kelvin.name names, and a program's own of that name hides bare */
 bool prelude_file(const char *path) {
     static const char *files[] = {"UnicodeData.k", "UnicodeData.kh", "RegExp.k", "RegExp.kh",
-                                  "BigInt.k",      "BigInt.kh",      "math.k",   "math.kh",   NULL};
+                                  "BigInt.k",      "BigInt.kh",      "math.k",   "math.kh",
+                                  "f128.k",        "f128.kh",        NULL};
     const char *slash = path ? strrchr(path, '/') : NULL;
     const char *base = slash ? slash + 1 : path;
     for (int i = 0; base && files[i]; i++)

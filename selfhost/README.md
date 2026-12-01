@@ -2345,6 +2345,15 @@ kc reads what it is written in, and little more.
     array_pointer_element_other.k, array_pointer_case_other.k,
     zeros_in_array_literal.k and zeros_in_dictionary_literal.k have
     them.
+- **`f128`, the prelude's module** (#811), as kelvinc's.
+  - kc.k's load_prelude reads f128.kh where the files name `f128` or
+    `float128`, after RegExp's and BigInt's, and what it imports,
+    BigInt.kh, by load_module_imports.
+  - lex.k's prelude_file tells its file, so `Kelvin.f128` names it and
+    a type of the files' own of that name hides it.
+  - Nothing else of kc knows it: it is a struct with its functions,
+    attributes and operators, as rat64 is.
+  - tests/run's f128_type.k, f128_text.k and f128_numbers.k have it.
 - **`clongdouble`, C's long double** (#810), as kelvinc's.
   - parse.k's Y_CLD is its kind, the last of ykind, and is_float_kind
     tells it with f64 and f32; number_word reads the word, and
@@ -2514,7 +2523,7 @@ kc reads what it is written in, and little more.
     - `Kelvin.String`, `Kelvin.print` and the like are the word alone;
     - any other `Kelvin` is kelvinc's error, in its words.
   - A file of the prelude is told by its name, lex.k's `prelude_file`:
-    UnicodeData, RegExp, BigInt or math.
+    UnicodeData, RegExp, BigInt, math or f128 (#811).
   - **A type of the files' own with the name of one of the prelude's**
     is `_kv_own_T` in the files that see it, kc.k's `own_types`: the
     file that defines it and those that import that file, by the

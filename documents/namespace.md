@@ -130,7 +130,7 @@ prelude uses; `Kelvin.name` then still reaches the prelude's.
 
 ## Where it lives
 
-The compilers. `Kelvin.name` is settled in the tokens, once every file is read, by kelvinc's `with_kelvin` (src/main.c) and kc's `kelvin_names` (selfhost/kc.k); what a file of the prelude declares is told by the file's name, UnicodeData, RegExp, BigInt or math.
+The compilers. `Kelvin.name` is settled in the tokens, once every file is read, by kelvinc's `with_kelvin` (src/main.c) and kc's `kelvin_names` (selfhost/kc.k); what a file of the prelude declares is told by the file's name, UnicodeData, RegExp, BigInt, math or f128 (#811).
 
 - A type of the program's own that has the name of one of the
   prelude's is `_kv_own_T` in C, so that the two are two types there.

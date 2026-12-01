@@ -30,10 +30,10 @@ MOD_LIBS := modules/libkIO.a modules/libkOS.a
 # libkelvin holds with their C, so a program links them only where it uses them;
 # optimized (-O -g), as the runtime is, and so are the modules of --lib (#518)
 RX_OBJS := build/runtime/regexp.o build/runtime/regexp_parse.o
-PRELUDE_OBJS := build/prelude/UnicodeData.o build/prelude/RegExp.o build/prelude/BigInt.o build/prelude/math.o
+PRELUDE_OBJS := build/prelude/UnicodeData.o build/prelude/RegExp.o build/prelude/BigInt.o build/prelude/math.o build/prelude/f128.o
 # JSON (#113) is built by kelvinc --lib from modules/JSON.k alone (#484), so that a
 # module such as fetch may import it, which a source included twice would not let
-KELVIN_LIBS := modules/UnicodeData.kh modules/RegExp.kh modules/BigInt.kh modules/math.kh modules/JSON.kh modules/fetch.kh modules/localStorage.kh modules/Rational.kh modules/BigNum.kh modules/Combinatorics.kh modules/Prime.kh
+KELVIN_LIBS := modules/UnicodeData.kh modules/RegExp.kh modules/BigInt.kh modules/math.kh modules/f128.kh modules/JSON.kh modules/fetch.kh modules/localStorage.kh modules/Rational.kh modules/BigNum.kh modules/Combinatorics.kh modules/Prime.kh
 # fetch (#482) is written in Kelvin over runtime/fetch.c, an HTTP/1.1 client;
 # HTTPS is OpenSSL's where HAS_SSL=1, the default, which make HAS_SSL=0 or the
 # environment turns off. tools/ssl-flags.sh finds OpenSSL (SSL_CFLAGS and
@@ -145,6 +145,14 @@ build/prelude/BigInt.o: modules/BigInt.k modules/UnicodeData.kh modules/kelvin_p
 	./kelvinc --prelude -O -g modules/BigInt.k -o build/prelude
 	cp build/prelude/BigInt.kh modules/BigInt.kh
 modules/BigInt.kh: build/prelude/BigInt.o
+
+# f128 (#811), IEEE 754's binary128, written in Kelvin alone, in integer
+# arithmetic, its text by BigInt: the prelude's, which a program that names
+# f128 or float128 has
+build/prelude/f128.o: modules/f128.k modules/BigInt.kh modules/UnicodeData.kh modules/kelvin_prelude.h kelvinc
+	./kelvinc --prelude -O -g modules/f128.k -o build/prelude
+	cp build/prelude/f128.kh modules/f128.kh
+modules/f128.kh: build/prelude/f128.o
 
 # math (#43), math.h's functions, their constants and c64 and c32, is the
 # prelude's too (#590): a program that names one of its names has it, and

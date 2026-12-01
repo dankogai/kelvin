@@ -25,7 +25,7 @@ files, its prelude header and its libraries live in one directory,
 library, `M.kh` and `libkM` (#143). This document has the import, the
 search, the overlays (#551), the layout, and the modules so far:
 `SION.k` and `MsgPack.k`, sources, and `IO`, `OS`, `UnicodeData`,
-`RegExp`, `BigInt`, `math`, `JSON`, `Rational`, `BigNum`,
+`RegExp`, `BigInt`, `f128`, `math`, `JSON`, `Rational`, `BigNum`,
 `Combinatorics` and `Prime`, each a header and a library. C headers are in
 [c-interfaces.md](c-interfaces.md).
 
@@ -112,6 +112,9 @@ let main():int32 {
   - `BigInt` ([bigint.md](bigint.md), #507), integers of any size, is a
     module of the prelude too, written in Kelvin alone: a program that
     names `BigInt` has it.
+  - `f128` ([f128.md](f128.md), #811), IEEE 754's binary128, is a
+    module of the prelude too, written in Kelvin alone on `BigInt`: a
+    program that names `f128` or `float128` has it.
   - `math` ([math.md](math.md), #43) is a module of the prelude too
     (#591), written in Kelvin over C's `math.h`: a program that names
     one of its names, `sin`, `c64`, `f64.tau`, has it.
@@ -287,6 +290,7 @@ modules/                  in the source tree, or $PREFIX/lib/kelvin/modules
     kUnicodeData.h        its C header; the Unicode tables are libkelvin's (#504)
     RegExp.kh             the prelude's RegExp (#157, #504, regexp.md), built by make from RegExp.k; $/.../ literals
     BigInt.kh             the prelude's BigInt (#507, bigint.md), built by make from BigInt.k
+    f128.kh               the prelude's f128 (#811, f128.md), built by make from f128.k
     kRegExp.h             its C header; the engine is libkelvin's (#504)
     math.kh               the prelude's math (#148, #591, math.md), built by make from math.k: math.h for f64 and f32, c64 and c32
     Rational.k            #import <Rational> (#538-#540, rational.md): rat64 to rat8, BigRat, n.over(d)

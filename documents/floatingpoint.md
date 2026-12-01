@@ -37,7 +37,8 @@ text, print and show as text. Integers are in
   - C's `long double` is `clongdouble` (#810), of the platform's size,
     for C's interfaces: see
     [C's long double](#cs-long-double-clongdouble).
-  - `f128`, the same on every platform, is not yet.
+  - `f128` is IEEE 754's binary128, the same bits on every platform,
+    the prelude's (#811): [f128.md](f128.md).
   - C99's `_Complex` is left out on purpose (#404); Kelvin's own
     complex numbers, `c64` and `c32`, are in modules/math.k, with the
     functions of `math.h` as functions and methods, `x.sin()`, and the

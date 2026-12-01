@@ -629,7 +629,7 @@ static Token *prelude_first(Token *toks, int n, int *out_n, const char *path, co
    imports it already; one that does not name it compiles as before.
    UnicodeData is in every program (#520), as String is, but in the
    build of UnicodeData.k itself */
-static const char *prelude_names[] = {"UnicodeData", "RegExp", "BigInt", NULL};
+static const char *prelude_names[] = {"UnicodeData", "RegExp", "f128", "BigInt", NULL}; /* f128 (#811), which float128 names too: before BigInt, which it imports, so that BigInt is read first where a program names both */
 static const char *source_name; /* the source's name without its directory and .k, which no prelude imports into itself */
 
 static Token *with_prelude(Token *toks, int n, int *out_n, const char *argv0) {
@@ -645,7 +645,9 @@ static Token *with_prelude(Token *toks, int n, int *out_n, const char *argv0) {
         list_push(&one, (void *)names[k]);
         own_types(toks, n, &one, NULL, NULL, argv0);
         for (int i = 0; i < n && !named; i++)
-            named = toks[i].kind == TK_IDENT && !strcmp(toks[i].text, names[k]) && !own_name(toks, i);
+            named = toks[i].kind == TK_IDENT &&
+                    (!strcmp(toks[i].text, names[k]) || (!strcmp(names[k], "f128") && !strcmp(toks[i].text, "float128"))) &&
+                    !own_name(toks, i);
         if (!strcmp(names[k], "UnicodeData")) /* (#520) */
             named = !source_name || strcmp(source_name, "UnicodeData");
         Token imp = {TK_IMPORT_K, toks[0].pos, strfmt("<%s>", names[k]), toks[0].pos.line, false, false, false, false,

@@ -773,22 +773,22 @@ let load_prelude(mods:String^):bool {
                                                          // may name BigInt, as Rational's BigRat does (#542)
     if !load_math(mods, ucd_file) { return false }       // math, where one of its names is named (#590)
     let first:int64 = toks.count as int64
-    for k in 0..<2 {
-        let w:cstr := k == 0 ? "RegExp" : "BigInt"
+    for k in 0..<3 {
+        let w:cstr := k == 0 ? "RegExp" : k == 1 ? "BigInt" : "f128"   // f128 (#811), which float128 names too
         // a type of the files' own of the name hides the prelude's there,
         // and no longer keeps it out (#600): Kelvin.RegExp names it, and
         // so does a literal; the bare name is the files' own, where they
         // see that type
         var one:$[int64] = $[]
         for t in 0..<first {
-            if one.count == 0 && toks[t].kind == T_ID && tok_is(t, w) { one += t }
+            if one.count == 0 && toks[t].kind == T_ID && (tok_is(t, w) || (k == 2 && tok_is(t, "float128"))) { one += t }
         }
         if one.count == 0 { continue }
         var none:$[int64] = $[]
         own_types(&one, &none, &none)
         var named = false
         for t in 0..<first {
-            if !named && toks[t].kind == T_ID && tok_is(t, w) && !own_name(t) { named = true }
+            if !named && toks[t].kind == T_ID && (tok_is(t, w) || (k == 2 && tok_is(t, "float128"))) && !own_name(t) { named = true }
         }
         if !named { continue }
         var imported = false

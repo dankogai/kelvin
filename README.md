@@ -1046,3 +1046,6 @@ So far the changes from C are these, by topic.
 - `clongdouble` is C's `long double`, of the platform's size, for C's
   interfaces: C's arithmetic, converted, printed and read as text
   (#810)
+- `f128` is IEEE 754's binary128, the prelude's, with no import, the
+  same bits on every platform: made of numbers and of text, converted,
+  compared and shown, every digit of 36 (#811)

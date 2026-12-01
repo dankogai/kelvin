@@ -141,6 +141,9 @@ the design decisions, numbered `#N` throughout, are in
 - [bigint.md](bigint.md): the prelude's `BigInt` (#507), integers of any
   size, with Kelvin's operators, and its bits, `b.bits` and `b.bits[n]`
   (#531).
+- [f128.md](f128.md): the prelude's `f128` (#811), IEEE 754's
+  binary128, the same bits on every platform: made, converted, compared
+  and shown.
 - [fetch.md](fetch.md): `#import <fetch>`, JS's `fetch(url)` as a GET
   over HTTP and HTTPS, a `Result<Response, Error>`.
 - [localstorage.md](localstorage.md): `#import <localStorage>`, JS's

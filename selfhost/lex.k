@@ -73,8 +73,8 @@ let tok_starts(t:int64, w:cstr):bool {
 }
 
 // whether file f is one of the prelude's (#600), as kelvinc's
-// prelude_file: UnicodeData, RegExp, BigInt or math, the source or its
-// header, by its name. What it declares at its top level is what
+// prelude_file: UnicodeData, RegExp, BigInt, math or f128 (#811), the
+// source or its header, by its name. What it declares at its top level is what
 // Kelvin.name names
 var file_prelude:$[int64] = $[]                          // 1 where it is, 0 where not, each file asked once
 
@@ -89,7 +89,7 @@ let prelude_file(f:int64):bool {
                 base += c
             }
         }
-        let yes = base == "UnicodeData.k" || base == "UnicodeData.kh" || base == "RegExp.k" || base == "RegExp.kh" || base == "BigInt.k" || base == "BigInt.kh" || base == "math.k" || base == "math.kh"
+        let yes = base == "UnicodeData.k" || base == "UnicodeData.kh" || base == "RegExp.k" || base == "RegExp.kh" || base == "BigInt.k" || base == "BigInt.kh" || base == "math.k" || base == "math.kh" || base == "f128.k" || base == "f128.kh"
         file_prelude += yes ? 1 : 0
     }
     return file_prelude[f] == 1

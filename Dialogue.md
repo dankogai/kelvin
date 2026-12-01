@@ -15556,3 +15556,24 @@ listed in TODO.md the older differences it found on the way, and
 Details are provisional P815.
 
 There are 1835 tests, and all pass with clang and with gcc 15.
+
+### 858. f128, the type
+
+**Claude** wrote #810, clongdouble, and while its battery ran asked
+three things of f128: whether to push each number when clean, where
+f128 lives, and what a literal is where one goes.
+
+**User:** push each when clean (recommended); the prelude, by its name
+(recommended); exact to 113 bits (recommended)
+
+**Claude** pushed #810, its battery clean and its CI green, and made
+#811, f128's first part: the module modules/f128.k, written in Kelvin
+as rat64 is, in the prelude by its name in both compilers; the type,
+its makers, its conversions, its comparisons and its text, by BigInt.
+It checked the texts and the conversions against exact arithmetic in
+Python, 6306 of them, none differing. The arithmetic, the literal, the
+attributes and the functions are parts to come.
+
+Details are provisional P816.
+
+There are 1838 tests, and all pass with clang and with gcc 15.

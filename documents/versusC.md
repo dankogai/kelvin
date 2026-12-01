@@ -240,7 +240,8 @@ These C features stay out, as decided (#294):
   so Kelvin's name for it claims no size, `clongdouble` (#810), for
   C's interfaces.
   - See [floatingpoint.md](floatingpoint.md#cs-long-double-clongdouble).
-  - `f128`, the same bits on every platform, is not yet.
+  - `f128`, the same bits on every platform, is Kelvin's own (#811):
+    [f128.md](f128.md).
 - **`register`**: C's hint to keep a variable in a register, which
   compilers decide for themselves, is an error that says so (#640).
 - **`_Noreturn`**: no word is needed, as kelvinc marks a function that
