@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #814.
+What is left, checked against the code after #815.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -9,22 +9,19 @@ What is left, checked against the code after #814.
 
 ## Open
 
-- `f128`, ordered with `clongdouble` (#810), the user's answers: IEEE
-  binary128 in Kelvin's own software, the same bits on every platform;
-  in the prelude, by its name; a literal where one goes exact to 113
-  bits.
-  - Done: the type, its text and its conversions (#811); its
-    arithmetic, `+ - * /` and the square root (#812); a literal where
-    an f128 goes, in both compilers (#813); the type's attributes
-    (#814).
-  - Left, in parts:
-    - the functions that need BigFloat, with `#import <BigNum>`;
-    - then `c128`.
-  - Its division is a bit at a time, 116 steps, and its square root
-    BigInt's: right, and slow (#812).
+- `f128`, what is left of it, each found as it was made (#811 to
+  #815):
+  - Its division is a bit at a time, 116 steps, its square root
+    BigInt's, and its functions BigFloat's at 180 bits: right, and
+    slow.
   - `x.sign = -1`, `x.exponent = e` and `x.significand = s` of an f128
     are not set, as an f64's are: a var attribute's, which kc does not
-    read in a module's header yet, below (#814).
+    read in a module's header yet, below.
+  - `pow(x, 0.5)` of an f128 is the overloads' error, as `pow` is many
+    functions and the literal an f64: `x.pow(0.5)`, or `pow(x,
+    f128(0.5))`.
+  - No `%`, no `**`, and of the mathematics BigFloat's functions
+    alone: no `cbrt`, `log2`, `log10`, `expm1`, `log1p`, `hypot`.
 - kc, where it differs from kelvinc, each of any number type (#810
   found):
   - `(unsigned long)d`, `(long long)d` and `(unsigned char)d`, a C
@@ -71,6 +68,8 @@ What is left, checked against the code after #814.
 Larger than a fix, each waiting for the user's word.
 
 - Self-hosting's mid goal, no C emission, has no number yet.
+- `c128`, a complex number of two `f128`s: math.md says it waits for
+  `f128`, which is made (#811 to #815).
 - Closures and protocols: neither is in 0.4.0, and protocols come
   first when one is taken up.
 - Safe primes of `<Prime>`, `BigInt.generateSafePrime(bits)`: not now,
@@ -109,14 +108,14 @@ Looked at and decided, or the same in both compilers: no item to do.
   - A change of what a program means, or of what it must write, is
     0.5.0.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #814 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #815 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P815 to P819, the details of #810 to #814, until reviewed; the
+- P815 to P820, the details of #810 to #815, until reviewed; the
   reviews confirmed every row to P814, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -124,9 +123,9 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 556 programs of tests/run and examples, and
+- kc builds each of the 558 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1266 programs of tests/error in kelvinc's words
+- kc says each of the 1267 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -149,6 +148,11 @@ The numbers:
   (#668), `_` among a literal's digits (#671),
   `BigInt.generatePrime(bits)` (#672), `clongdouble`, C's `long
   double` (#810).
+- `f128`, IEEE 754's binary128, the user's order after #809 and
+  answers, Kelvin's own software, in the prelude by its name: the type,
+  its text and its conversions (#811); its arithmetic (#812); a literal
+  where one goes, exact to 113 bits, in both compilers (#813); its
+  attributes (#814); its functions, with `#import <BigNum>` (#815).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

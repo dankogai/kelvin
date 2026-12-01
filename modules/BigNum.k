@@ -3693,3 +3693,154 @@ extend CBF {
     let pow(w:lent Self):Self { pow(self, w) }
     let pow(w:lent Self, precision:i64):Self { pow(self, w, precision) }
 }
+
+// ---------- f128's functions (#815) ----------
+
+// The functions of the mathematics of an f128, the prelude's binary128
+// (#811), which a program has with #import <BigNum>: each is BigFloat's,
+// reckoned to 180 significant bits, 67 more than an f128 keeps, and
+// rounded once to the nearest f128. So a result is the nearest f128 to
+// what it is exactly but where that lies within 2^-67 of the middle of
+// two f128s, where it is one of the two.
+
+// an f128 as a BigFloat, exactly; an f128's zero has a sign and a
+// BigFloat's none
+let BigFloat(x:f128):BigFloat {
+    if x.isNaN { return BigFloat_nan() }
+    if x.isInfinite { return BigFloat_inf(x.sign) }
+    let m:BigInt = x.sign < 0 ? -BigInt(x.significand) : BigInt(x.significand)
+    return BigFloat_make(m, x.exponent as i128, 113, 0)
+}
+
+// the nearest f128 to a BigFloat, a tie to the even one: its mantissa's
+// top 120 bits, and whether a bit below them is set
+let f128(b:lent BigFloat):f128 {
+    if b.special == 2 { return f128.nan }
+    let neg = b.mantissa.isNegative
+    if b.special == 1 { return neg ? -f128.infinity : f128.infinity }
+    if b.mantissa.isZero { return f128.zero }
+    var m = b.mantissa.abs
+    var e:i64 = b.exponent
+    var sticky = false
+    let bl:i64 = f128_bitlen(m)
+    if bl > 120 {
+        let sh:i64 = bl - 120
+        sticky = !(m & ((BigInt(1) << sh) - 1)).isZero
+        m = m >> sh
+        e += sh
+    }
+    return f128_pack(neg, e, f128_low(m), sticky)
+}
+
+let exp(x:f128):f128 {
+    let b = BigFloat(x)
+    let r = exp(b, 180)
+    return f128(r)
+}
+let log(x:f128):f128 {
+    let b = BigFloat(x)
+    let r = log(b, 180)
+    return f128(r)
+}
+let sin(x:f128):f128 {
+    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
+    let b = BigFloat(x)
+    let r = sin(b, 180)
+    return f128(r)
+}
+let cos(x:f128):f128 {
+    let b = BigFloat(x)
+    let r = cos(b, 180)
+    return f128(r)
+}
+let tan(x:f128):f128 {
+    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
+    let b = BigFloat(x)
+    let r = tan(b, 180)
+    return f128(r)
+}
+let asin(x:f128):f128 {
+    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
+    let b = BigFloat(x)
+    let r = asin(b, 180)
+    return f128(r)
+}
+let acos(x:f128):f128 {
+    let b = BigFloat(x)
+    let r = acos(b, 180)
+    return f128(r)
+}
+let atan(x:f128):f128 {
+    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
+    let b = BigFloat(x)
+    let r = atan(b, 180)
+    return f128(r)
+}
+let sinh(x:f128):f128 {
+    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
+    let b = BigFloat(x)
+    let r = sinh(b, 180)
+    return f128(r)
+}
+let cosh(x:f128):f128 {
+    let b = BigFloat(x)
+    let r = cosh(b, 180)
+    return f128(r)
+}
+let tanh(x:f128):f128 {
+    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
+    let b = BigFloat(x)
+    let r = tanh(b, 180)
+    return f128(r)
+}
+let asinh(x:f128):f128 {
+    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
+    let b = BigFloat(x)
+    let r = asinh(b, 180)
+    return f128(r)
+}
+let acosh(x:f128):f128 {
+    let b = BigFloat(x)
+    let r = acosh(b, 180)
+    return f128(r)
+}
+let atanh(x:f128):f128 {
+    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
+    let b = BigFloat(x)
+    let r = atanh(b, 180)
+    return f128(r)
+}
+
+// x to the y, and the angle of the point (x, y), as BigFloat's
+let pow(x:f128, y:f128):f128 {
+    let a = BigFloat(x)
+    let b = BigFloat(y)
+    let r = pow(a, b, 180)
+    return f128(r)
+}
+let atan2(y:f128, x:f128):f128 {
+    if y == f128.zero && x > f128.zero { return y }     // of a zero and a positive x the zero itself, its sign kept
+    let a = BigFloat(y)
+    let b = BigFloat(x)
+    let r = atan2(a, b, 180)
+    return f128(r)
+}
+
+extend f128 {
+    let exp():Self { exp(self) }
+    let log():Self { log(self) }
+    let sin():Self { sin(self) }
+    let cos():Self { cos(self) }
+    let tan():Self { tan(self) }
+    let asin():Self { asin(self) }
+    let acos():Self { acos(self) }
+    let atan():Self { atan(self) }
+    let sinh():Self { sinh(self) }
+    let cosh():Self { cosh(self) }
+    let tanh():Self { tanh(self) }
+    let asinh():Self { asinh(self) }
+    let acosh():Self { acosh(self) }
+    let atanh():Self { atanh(self) }
+    let pow(y:Self):Self { pow(self, y) }
+    let atan2(x:Self):Self { atan2(self, x) }
+}

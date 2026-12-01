@@ -200,6 +200,11 @@ of as many bits as a program asks. It is `#import <BigNum>`'s (#576,
   - `BigFloat(text, precision)` rounds to that many bits; the text is
     a `cstr`, or a `String` by reference, `BigFloat(&s)`.
 
+- **An `f128`'s functions** (#815) are these, with this import:
+  `exp(x)` of an f128 is `exp` of it as a `BigFloat` to 180 bits,
+  rounded once to the nearest f128. See [f128.md](f128.md).
+  - `BigFloat(x)` of an f128 is exact, and `f128(b)` the nearest f128.
+
 ## Where it lives
 
 A part of the module modules/BigNum.k (#590, [bignum.md](bignum.md)),

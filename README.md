@@ -1056,3 +1056,6 @@ So far the changes from C are these, by topic.
 - `f128`'s attributes, as an `f64`'s: `f128.pi` and the other
   constants, `x.sign`, `x.exponent`, `x.significand`, `x.dec`, `x.hex`,
   `x.floor()` and its kin, `f128.random()` (#814)
+- `f128`'s functions, with `#import <BigNum>`: `exp`, `log`, `sin` and
+  their kin, `pow` and `atan2`, each the nearest f128, by `BigFloat`
+  (#815)

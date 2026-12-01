@@ -15616,3 +15616,15 @@ module's header yet, which it listed in TODO.md.
 Details are provisional P819.
 
 There are 1849 tests, and all pass with clang and with gcc 15.
+
+### 862. f128's functions
+
+**Claude** wrote #814, f128's attributes, and while its battery ran
+made #815, the last part: f128's functions in modules/BigNum.k, each
+BigFloat's at 180 bits, rounded once. It checked 1792 results against
+Python's decimal, none differing. c128, which its suggestion had
+named, is not in the user's order: it listed it under Not ordered.
+
+Details are provisional P820.
+
+There are 1852 tests, and all pass with clang and with gcc 15.
