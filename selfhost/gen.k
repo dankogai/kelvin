@@ -5520,6 +5520,18 @@ let arg_fit(a:int64, t:int64, wraps:bool):int64 {
 }
 
 
+// whether argument a is an f128 by its type (#824), asked of what may be
+// typed before the call's function is chosen, as arg_fit asks: no word of
+// a case, no braces, no nowhere, and no name that is no variable's, an
+// overloaded function's among them, which has no one type
+let f128_given(a:int64):bool {
+    let k:nkind = nodes[a].kind
+    if (k == N_ID || k == N_CALL) && nodes[a].ty >= 0 && is_case_word(a) { return false }
+    if is_word_value(a) || k == N_ANON || k == N_NULL || bare_init(a) { return false }
+    if k == N_ID && var_type(nodes[a].t) < 0 { return false }
+    return is_f128(type_of(a))
+}
+
 // the overload of name that call n's arguments fit best: exactly, or as
 // well on each argument as any other and better on one; -2 a tie, -1 none
 let choose_overload(n:int64, name:String^, wraps:bool):int64 {
@@ -5553,6 +5565,58 @@ let choose_overload(n:int64, name:String^, wraps:bool):int64 {
                 if p < 0 { continue }
                 if is_f128(nodes[p].ty) {
                     fy = nodes[p].ty
+                } else {
+                    all = false
+                }
+            }
+            if all && fy >= 0 { f128_lit(lit_arg, fy) }
+        }
+        lit_arg = nodes[lit_arg].next
+        lit_k += 1
+    }
+    var given:$[bool] = $[]                              // pow(x, 0.5) (#824): beside an f128 a literal is one, where each
+    var some_lit = false                                 // function of the name that has as many parameters, and an f128
+    var any_given = false                                // wherever the call gives one, takes an f128 there, as kelvinc's
+    lit_arg = nodes[n].b
+    while lit_arg >= 0 {
+        if f128_lit_form(lit_arg) { some_lit = true }
+        given += false
+        lit_arg = nodes[lit_arg].next
+    }
+    if some_lit {
+        lit_arg = nodes[n].b
+        lit_k = 0
+        while lit_arg >= 0 {
+            if !f128_lit_form(lit_arg) && f128_given(lit_arg) {
+                given[lit_k] = true
+                any_given = true
+            }
+            lit_arg = nodes[lit_arg].next
+            lit_k += 1
+        }
+    }
+    lit_arg = any_given ? nodes[n].b : 0 - 1
+    lit_k = 0
+    while lit_arg >= 0 {
+        if f128_lit_form(lit_arg) {
+            var fy:int64 = 0 - 1
+            var all = true
+            for i in 0..<decls.count as int64 {
+                let d:int64 = decls[i]
+                if !all || nodes[d].kind != D_FN || nodes[d].c >= 0 || tok_text(nodes[d].t) != bare { continue }
+                var p:int64 = nodes[d].a
+                var j = 0
+                var fits = true
+                var here:int64 = 0 - 1
+                while p >= 0 {
+                    if j < given.count as int64 && given[j] && !is_f128(nodes[p].ty) { fits = false }
+                    if j == lit_k { here = nodes[p].ty }
+                    p = nodes[p].next
+                    j += 1
+                }
+                if !fits || j != given.count as int64 || here < 0 { continue }
+                if is_f128(here) {
+                    fy = here
                 } else {
                     all = false
                 }

@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #823.
+What is left, checked against the code after #824.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -17,9 +17,6 @@ What is left, checked against the code after #823.
   - `x.sign = -1`, `x.exponent = e` and `x.significand = s` of an f128
     are not set, as an f64's are: a var attribute's, which kc does not
     read in a module's header yet, below.
-  - `pow(x, 0.5)` of an f128 is the overloads' error, as `pow` is many
-    functions and the literal an f64: `x.pow(0.5)`, or `pow(x,
-    f128(0.5))`.
 - `ci64` and `CBI`, what is left of them, each found as it was made
   (#819, #820):
   - `k.i` of an `i32` or a smaller integer is `i32 has no member 'i'`:
@@ -32,6 +29,10 @@ What is left, checked against the code after #823.
   found):
   - `(2 ** 10).typename`, a power of two literals: kelvinc's `i32`,
     kc's `i64` (#819 found).
+  - `Kelvin.pow(x, x)` of what none of the prelude's fits, and
+    `Kelvin.abs("a")`: kelvinc's sentence ends at `fits none of its 16
+    overloads`, and kc's goes on with C's function of the name (#824
+    found).
   - `(Nope){1.0, 2.0}`, a compound literal of a name that is no type:
     C's `unknown type name` of kelvinc's C, and kc's `expected ';' or a
     new line before '{'` (#822 found).
@@ -122,22 +123,22 @@ Looked at and decided, or the same in both compilers: no item to do.
       `cf64`. The version's number changes with the chores, when they
       are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #823 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #824 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P828, the detail of #823, until reviewed; the reviews confirmed
-  every row to P827, and a review's own detail row is confirmed by that
-  review (#675).
+- P828 and P829, the details of #823 and #824, until reviewed; the
+  reviews confirmed every row to P827, and a review's own detail row is
+  confirmed by that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 566 programs of tests/run and examples, and
+- kc builds each of the 567 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1271 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -171,7 +172,9 @@ The numbers:
   where one goes, exact to 113 bits, in both compilers (#813); its
   attributes (#814); its functions, with `#import <BigNum>` (#815).
   - Its gaps, the user's order after #820: `%`, `**` and `cbrt`,
-    `log2`, `log10`, `expm1`, `log1p` and `hypot` (#823).
+    `log2`, `log10`, `expm1`, `log1p` and `hypot` (#823); a literal
+    beside an f128 in a function of many overloads, `pow(x, 0.5)`
+    (#824).
 - The complex numbers' names, the user's order after #817: `c64` and
   `c32` are `cf64` and `cf32`, `complex64` and `complex32`
   `complexFloat64` and `complexFloat32`, and the old names name nothing

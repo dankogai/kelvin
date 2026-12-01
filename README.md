@@ -1072,3 +1072,5 @@ So far the changes from C are these, by topic.
 - `f128`'s `%`, C's `fmod`, exact, with no import; and with `#import
   <BigNum>` its `**`, the nearest always to a whole exponent, and
   `cbrt`, `log2`, `log10`, `expm1`, `log1p` and `hypot` (#823)
+- A literal beside an `f128` in a function of many overloads is an
+  f128: `pow(x, 0.5)`, `atan2(1.0, x)` (#824)

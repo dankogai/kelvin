@@ -8703,6 +8703,17 @@ static bool literal_to_f128(Expr *v, Type *want) {
     return true;
 }
 
+/* whether v is a number literal as literal_to_f128 takes one: digits,
+   inf or nan, with a sign or none (#824) */
+static bool f128_literal_form(Expr *v) {
+    while (v && v->kind == E_PREFIX && v->op && (!strcmp(v->op, "-") || !strcmp(v->op, "+")) && v->a)
+        v = v->a;
+    if (!v || v->kind != E_LITERAL || !v->text)
+        return false;
+    const char *s = v->text;
+    return isdigit((unsigned char)s[0]) || (s[0] == '.' && isdigit((unsigned char)s[1])) || !strcmp(s, "inf") || !strcmp(s, "nan");
+}
+
 /* f128(0.1) and float128(0.1) (#813): the literal read as an f128, not
    the f64 of it made one; an integer's digits are exact either way */
 static bool f128_of_literal(Expr *call) {
@@ -8794,6 +8805,40 @@ static void resolve_call_of(Expr *call) {
         }
         if (all && ft)
             literal_to_f128(call->items.data[k], ft);
+    }
+    /* pow(x, 0.5) (#824): beside an f128 a literal is one, where each
+       function of the name that has as many parameters as the call has
+       arguments, and an f128 wherever the call gives one, takes an f128
+       there. pow is many functions, and one of them takes two f128s */
+    bool some_literal = false;
+    for (int k = 0; k < call->items.len; k++)
+        some_literal = some_literal || f128_literal_form(call->items.data[k]);
+    if (some_literal && cands.len > 1 && call->items.len <= 16) {
+        bool given[16];
+        bool any = false;
+        for (int j = 0; j < call->items.len; j++) {
+            Expr *x = call->items.data[j];
+            given[j] = !f128_literal_form(x) && is_f128(value_type(x));
+            any = any || given[j];
+        }
+        for (int k = 0; any && k < call->items.len; k++) {
+            if (!f128_literal_form(call->items.data[k]))
+                continue;
+            Type *ft = NULL;
+            bool all = true;
+            for (int c = 0; c < cands.len && all; c++) {
+                Decl *cd = cands.data[c];
+                bool fits = cd->params.len == call->items.len;
+                for (int j = 0; fits && j < call->items.len; j++)
+                    fits = !given[j] || is_f128(((Var *)cd->params.data[j])->type);
+                if (!fits)
+                    continue;
+                ft = ((Var *)cd->params.data[k])->type;
+                all = is_f128(ft);
+            }
+            if (all && ft)
+                literal_to_f128(call->items.data[k], ft);
+        }
     }
     if (only) {
         reject_unfit_only(only, (Expr **)call->items.data, call->items.len, call->pos, strfmt("'%s'", callee->text));

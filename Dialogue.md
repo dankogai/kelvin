@@ -15747,3 +15747,15 @@ whole, and the runs after had none differing, 12068 results.
 Details are provisional P828.
 
 There are 1864 tests, and all pass with clang and with gcc 15.
+
+### 871. A literal beside an f128 in a function of many overloads
+
+**Claude** made #824 in the copy, on #823: `pow(x, 0.5)` of an f128,
+the literal read as one in both compilers, by the functions of the
+name that take an f128 where the call gives one. It listed one older
+difference found with it, the end of `Kelvin.pow(...)`'s sentence
+where none fits.
+
+Details are provisional P829.
+
+There are 1865 tests, and all pass with clang and with gcc 15.

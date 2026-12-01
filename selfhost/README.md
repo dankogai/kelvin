@@ -2362,6 +2362,13 @@ kc reads what it is written in, and little more.
     the literal, and an arm of a choice beside an f128.
   - method_chosen asks it too (#814), where each method of the name
     takes an f128 there: `f128.random(10)`.
+  - choose_overload asks it a second time (#824), beside an f128:
+    `pow(x, 0.5)`.
+    - The functions of the name that have as many parameters as the
+      call has arguments, and an f128 wherever the call gives one:
+      where each takes an f128 at the literal's place, as kelvinc's
+      resolve_call_of.
+    - tests/run's f128_literal_beside.k has them.
   - tests/run's f128_literal.k and f128_literals.k, 234 literals, have
     them.
 - **`f128`, the prelude's module** (#811), as kelvinc's.
