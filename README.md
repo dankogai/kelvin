@@ -1074,3 +1074,6 @@ So far the changes from C are these, by topic.
   `cbrt`, `log2`, `log10`, `expm1`, `log1p` and `hypot` (#823)
 - A literal beside an `f128` in a function of many overloads is an
   f128: `pow(x, 0.5)`, `atan2(1.0, x)` (#824)
+- `f128`'s `x.sign`, `x.exponent` and `x.significand` are set, as an
+  `f64`'s are: `x.sign = -1`, `x.exponent += 1`; and kc reads a
+  settable attribute of a module's header (#825)

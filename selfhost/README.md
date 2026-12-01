@@ -1625,6 +1625,13 @@ kc reads what it is written in, and little more.
   - `extern lazy var x:T` of a module's header, as kelvinc --lib writes
     it: the module gives it its value at its first use, and the program
     reads it through `_kv_get_x()`, lazy_externs; the module frees it.
+  - `var x:R` in an extend of a module's header (#825), as kelvinc
+    --lib and --prelude write a settable attribute: parse_attribute
+    makes its getter and its setter, with no bodies, `T__x(self)` and
+    `T__set_x(&var, v)`, which the library defines.
+    - It was `expected '{', found 'let'`, so no module had one.
+    - f128's `sign`, `exponent` and `significand` are such, in
+      f128.kh: tests/run's f128_parts_set.k has them.
   - tests/run's io_process.k, io_kill.k, io_signal.k, coalesce_text.k,
     anonymous_edge.k, array_types.k, anonymous_values.k and
     local_storage.k, which kc refused, print what kelvinc's print;

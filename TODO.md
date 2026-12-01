@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #824.
+What is left, checked against the code after #825.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -14,9 +14,9 @@ What is left, checked against the code after #824.
   - Its division is a bit at a time, 116 steps, its square root
     BigInt's, and its functions BigFloat's at 180 bits: right, and
     slow.
-  - `x.sign = -1`, `x.exponent = e` and `x.significand = s` of an f128
-    are not set, as an f64's are: a var attribute's, which kc does not
-    read in a module's header yet, below.
+  - `x.sign = 2` of an f128, a number written out that is neither -1
+    nor 1, ends the program, where an f64's is an error before it is
+    built: the module's setter, not the compiler's (#825).
 - `ci64` and `CBI`, what is left of them, each found as it was made
   (#819, #820):
   - `k.i` of an `i32` or a smaller integer is `i32 has no member 'i'`:
@@ -48,10 +48,8 @@ What is left, checked against the code after #824.
     `expected '}', found '('`, kc's words another sentence.
   - A struct where a condition goes, `if b {`: kelvinc's `a condition
     must be a bool, not struct box`, kc's `not box` (#811 found).
-  - A var attribute in a module's header, `var sign:i64` of an extend
-    in M.kh, as kelvinc --prelude and --lib write a settable attribute:
-    kc's `expected '{', found 'let'`, so no module built so has one
-    (#814 found).
+  - `var i = -f64.infinity`, a type's attribute with a sign: kelvinc's
+    `'i' needs a type`, and built by kc (#825 found).
   - A type's attribute as an arm of a choice: `c ? f128.nan :
     f128.infinity` is built by kelvinc, and kc's `'f128' names 14
     functions`; `let y = c ? i64.max : i64.min` is kc's `'y' needs a
@@ -123,14 +121,14 @@ Looked at and decided, or the same in both compilers: no item to do.
       `cf64`. The version's number changes with the chores, when they
       are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #824 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #825 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P828 and P829, the details of #823 and #824, until reviewed; the
+- P828 to P830, the details of #823 to #825, until reviewed; the
   reviews confirmed every row to P827, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -138,9 +136,9 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 567 programs of tests/run and examples, and
+- kc builds each of the 568 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1271 programs of tests/error in kelvinc's words
+- kc says each of the 1270 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -174,7 +172,8 @@ The numbers:
   - Its gaps, the user's order after #820: `%`, `**` and `cbrt`,
     `log2`, `log10`, `expm1`, `log1p` and `hypot` (#823); a literal
     beside an f128 in a function of many overloads, `pow(x, 0.5)`
-    (#824).
+    (#824); `x.sign`, `x.exponent` and `x.significand` set, kc reading
+    a var attribute of a module's header (#825).
 - The complex numbers' names, the user's order after #817: `c64` and
   `c32` are `cf64` and `cf32`, `complex64` and `complex32`
   `complexFloat64` and `complexFloat32`, and the old names name nothing

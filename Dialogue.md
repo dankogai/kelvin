@@ -15759,3 +15759,14 @@ where none fits.
 Details are provisional P829.
 
 There are 1865 tests, and all pass with clang and with gcc 15.
+
+### 872. f128's sign, exponent and significand set
+
+**Claude** made #825 in the copy: kc's parse_attribute reads `var
+x:R` of a module's header, and f128's `sign`, `exponent` and
+`significand` are var attributes, set as an `f64`'s are. Both
+compilers gave the same for each statement tried.
+
+Details are provisional P830.
+
+There are 1865 tests, and all pass with clang and with gcc 15.

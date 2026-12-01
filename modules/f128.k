@@ -700,19 +700,45 @@ extend f128 {
     static let random(lim:Self):Self { f128_random_in((Self){0, 0}, lim) }
     static let random(start:Self, lim:Self):Self { f128_random_in(start, lim) }
 
-    // -1 or 1, an i64, by its sign's bit (#597): a zero's and a NaN's too
-    let sign:i64 { f128_neg_of(self) ? -1 : 1 }
+    // -1 or 1, an i64, by its sign's bit (#597): a zero's and a NaN's too.
+    // x.sign = s sets the bit (#825), with -1 or 1, as an f64's is set:
+    // another number ends the program
+    var sign:i64 {
+        get { f128_neg_of(self) ? -1 : 1 }
+        set(s) {
+            if s != 1 && s != -1 { kv_array_fail("'.sign' of an f128 is -1 or 1, and this set is neither") }
+            self.hi = (self.hi & 0x7fffffffffffffff) | (s < 0 ? (1 as u64) << 63 : 0)
+        }
+    }
     // its magnitude: the sign's bit cleared
     let abs:Self { (Self){self.lo, self.hi & 0x7fffffffffffffff} }
     // the two integers it is with its sign (#598): self is sign *
     // significand * 2^exponent, the significand odd, below 2^113, an i128;
-    // a zero's are 0 and 0, an infinity's 0 and 1, a NaN's 0 and 0. They
-    // are read, not set: f128(sign, exponent, significand) makes one
-    let exponent:i64 {
-        if f128_exp_of(self) == 0x7fff || f128_is_zero(self) { return 0 }
-        return f128_pow(self) + f128_low_zeros(f128_sig(self))
+    // a zero's are 0 and 0, an infinity's 0 and 1, a NaN's 0 and 0.
+    // x.exponent = e and x.significand = s set x (#825), as an f64's
+    // are set: to the number of its sign and the other of the two,
+    // f128(sign, exponent, significand)'s
+    var exponent:i64 {
+        get {
+            if f128_exp_of(self) == 0x7fff || f128_is_zero(self) { return 0 }
+            return f128_pow(self) + f128_low_zeros(f128_sig(self))
+        }
+        set(e) {
+            let r = f128(f128_neg_of(self) ? -1 : 1, e, f128_odd(self))
+            self.lo = r.lo
+            self.hi = r.hi
+        }
     }
-    let significand:i128 { f128_odd(self) }
+    var significand:i128 {
+        get { f128_odd(self) }
+        set(s) {
+            var e:i64 = 0
+            if f128_exp_of(self) != 0x7fff && !f128_is_zero(self) { e = f128_pow(self) + f128_low_zeros(f128_sig(self)) }
+            let r = f128(f128_neg_of(self) ? -1 : 1, e, s)
+            self.lo = r.lo
+            self.hi = r.hi
+        }
+    }
 
     // its text with a sign always, +2.0, and its hex float, +0x1p+1
     let dec:String {

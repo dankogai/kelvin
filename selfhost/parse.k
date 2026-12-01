@@ -5154,6 +5154,27 @@ let parse_attribute(recv:int64, is_var:bool, inl:bool) {
         decls += g
         return
     }
+    if in_kh(t) && !at_word("{") {                       // var x:R of a module's header (#825), as kelvinc --lib and --prelude
+        let hg:int64 = attribute_fn(t, recv, ty, 2, inl) // write a settable attribute: its getter and its setter, with no
+        decls += hg                                      // bodies, which the library defines, T__x(self) and T__set_x(&var, v)
+        var hword = $"set_"
+        hword += &nm
+        let hst:int64 = made_token(&hword)
+        toks[hst].line = toks[t].line
+        toks[hst].file = toks[t].file
+        let hs:int64 = attribute_fn(hst, recv, ty, 3, inl)
+        var vword = $"v"
+        let hv:int64 = made_token(&vword)
+        toks[hv].line = toks[t].line
+        toks[hv].file = toks[t].file
+        let hp:int64 = make_node(S_VAR, hv)
+        locals_seen += hv
+        nodes[hp].flag = 1
+        set_ty(hp, ty)
+        nodes[hs].a = hp
+        decls += hs
+        return
+    }
     expect("{")
     skip_newlines()
     if !at_word("get") {
