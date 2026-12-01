@@ -225,7 +225,9 @@ A complex number of two `i64`s (#819): `ci64(3, -4)`, or `3 - 4.i`.
   - `a % b` is `a - a / b * b`, what the quotient leaves.
     - Its norm may be greater than `b`'s, less than twice it: it is
       no remainder of Euclid's, which `gcd` takes.
-  - By 0 each is an `i64`'s division by 0, the platform's.
+  - By 0 each is an `i64`'s division by 0, the platform's: 0 in each
+    part where `7 / n` of a zero `n` is 0, and the end of the program
+    where that is one (#821).
   - A `ci64` and a `cf64` do not mix, and it has no `<`: errors.
 - **`gcd(a, b)`**, also `a.gcd(b)`: the greatest common divisor,
   Euclid's, each step by the nearest quotient.

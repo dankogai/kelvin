@@ -15702,3 +15702,20 @@ Python's integers, none differing. With it the user's order after
 Details are provisional P825.
 
 There are 1861 tests, and all pass with clang and with gcc 15.
+
+### 868. A ci64 by 0
+
+**Claude** pushed #818 to #820, each when clean, and asked what next.
+
+**User:** review, then f128's gaps (recommended); and of the gaps all
+four: `%`, `**` and six functions; `pow(x, 0.5)` of a literal;
+`x.sign = -1` and its kin set; a faster `/` and square root.
+
+**Claude** began the review and tried what #819's row said of a
+division by 0, which had not been tried: `ci64(1, 2) / z` of a zero
+`z` printed `(6102624480+2.i)`, not the `(0+0.i)` an `i64`'s division
+by 0 gives here. It made #821, the fix, before the review.
+
+Details are provisional P826.
+
+There are 1861 tests, and all pass with clang and with gcc 15.

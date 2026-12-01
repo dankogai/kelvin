@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #820.
+What is left, checked against the code after #821.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -121,14 +121,14 @@ Looked at and decided, or the same in both compilers: no item to do.
       `cf64`. The version's number changes with the chores, when they
       are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #820 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #821 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P823 to P825, the details of #818 to #820, until reviewed; the
+- P823 to P826, the details of #818 to #821, until reviewed; the
   reviews confirmed every row to P822, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -162,6 +162,8 @@ The numbers:
   `BigInt.generatePrime(bits)` (#672), `clongdouble`, C's `long
   double` (#810), `ci64`, a Gaussian integer (#819), `CBI`, one of
   any size, with `#import <BigNum>` (#820).
+  - A `ci64` divided by a zero `ci64` was whatever the stack held,
+    where it was to be an `i64`'s division by 0 (#821).
 - `f128`, IEEE 754's binary128, the user's order after #809 and
   answers, Kelvin's own software, in the prelude by its name: the type,
   its text and its conversions (#811); its arithmetic (#812); a literal

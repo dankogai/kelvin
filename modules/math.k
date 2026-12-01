@@ -566,9 +566,15 @@ let ci64_part(p:i128, q:i128, d:u128, near:bool):i64 {
 }
 
 // a / b: a times b's conjugate, each part divided by b's norm; by 0 each
-// part is an i64's division by 0, the platform's
+// part is an i64's division by 0, the platform's. The 0 is read through
+// a volatile (#821): C, which knows b's part is 0 there, made of the
+// quotient what it would, and the part was whatever the stack held
 let ci64_quotient(a:ci64, b:ci64, near:bool):ci64 {
-    if b.real == 0 && b.imag == 0 { return (ci64){a.real / b.real, a.imag / b.real} }
+    if b.real == 0 && b.imag == 0 {
+        var zero:volatile i64 = 0
+        let d:i64 = zero
+        return (ci64){a.real / d, a.imag / d}
+    }
     let d:u128 = ((b.real as i128) * (b.real as i128)) as u128 + ((b.imag as i128) * (b.imag as i128)) as u128
     let real:i64 = ci64_part((a.real as i128) * (b.real as i128), (a.imag as i128) * (b.imag as i128), d, near)
     let imag:i64 = ci64_part((a.imag as i128) * (b.real as i128), -((a.real as i128) * (b.imag as i128)), d, near)
