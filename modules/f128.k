@@ -7,12 +7,14 @@
 // holds; a program that names f128 or float128 has it with no import.
 //
 //     let x = f128("0.1")                         // the nearest f128 to a tenth
-//     println(x, " ", f128(3), " ", x < f128(1))  // 0.1 3.0 true
-//     println(x.f64, " ", f128(1.5).i64)          // 0.10000000000000001 1
+//     println(x)                                  // 0.100000000000000000000000000000000005
+//     println(f128(1) / 3, " ", f128(2).sqrt())   // 0.333333333333333333333333333333333317 1.41421356237309504880168872420969798
+//     println(x.f64, " ", f128(1.5).i64, " ", x < 1)   // 0.10000000000000001 1 true
 //
 // An f128 is a plain value of 16 bytes, two u64s, lo the low half: on a
 // little-endian machine its bytes are those of C's _Float128, where C has
-// one. Every result is the nearest f128, a tie to the even one. Its text
+// one. Every result is the nearest f128, a tie to the even one: + - * /
+// and the square root (#812), of the significands as integers. Its text
 // is every digit, 36 of them, as an f64's is its 17, read and written
 // exactly by the prelude's BigInt.
 #import <BigInt>
@@ -148,6 +150,137 @@ let f128_mag(x:f128):u128 {
     if q >= 0 { return f128_top(m) + q > 127 ? ~(0 as u128) : m << q }
     return q <= -128 ? 0 : m >> (0 - q)
 }
+
+// ---------- arithmetic ----------
+
+// a finite number that is not 0 as sig * 2^pow with its top bit at
+// place 112: a subnormal's significand is moved up to it
+struct f128_parts {
+    sig: u128
+    pow: i64
+}
+let f128_parts(x:f128):f128_parts {
+    var m:u128 = f128_sig(x)
+    var q:i64 = f128_pow(x)
+    let top:i64 = f128_top(m)
+    if top < 112 {
+        m = m << (112 - top)
+        q -= 112 - top
+    }
+    return (f128_parts){m, q}
+}
+
+let f128_is_nan(x:f128):bool { f128_exp_of(x) == 0x7fff && f128_frac_of(x) != 0 }
+let f128_is_inf(x:f128):bool { f128_exp_of(x) == 0x7fff && f128_frac_of(x) == 0 }
+let f128_is_zero(x:f128):bool { (f128_raw(x) << 1) == 0 }
+let f128_a_nan():f128 { (f128){0, 0x7fff800000000000} }
+let f128_an_inf(neg:bool):f128 { (f128){0, (neg ? (1 as u64) << 63 : 0) | ((0x7fff as u64) << 48)} }
+let f128_a_zero(neg:bool):f128 { (f128){0, neg ? (1 as u64) << 63 : 0} }
+
+// a + b, the nearest: the smaller is moved down to the greater's bits,
+// three more kept below, the last of them whether any bit was lost
+let f128_add(a:f128, b:f128):f128 {
+    if f128_is_nan(a) || f128_is_nan(b) { return f128_a_nan() }
+    let na = f128_neg_of(a)
+    let nb = f128_neg_of(b)
+    if f128_is_inf(a) { return f128_is_inf(b) && na != nb ? f128_a_nan() : a }   // inf - inf is a NaN
+    if f128_is_inf(b) { return b }
+    if f128_is_zero(a) { return f128_is_zero(b) ? f128_a_zero(na && nb) : b }     // -0 + -0 is -0, any other two zeros 0
+    if f128_is_zero(b) { return a }
+    var x = f128_parts(a)
+    var y = f128_parts(b)
+    var nx = na
+    var ny = nb
+    if x.pow < y.pow || (x.pow == y.pow && x.sig < y.sig) {                       // x the greater in magnitude
+        let t = x
+        x = y
+        y = t
+        nx = nb
+        ny = na
+    }
+    let d:i64 = x.pow - y.pow
+    let big:u128 = x.sig << 3
+    var small:u128 = y.sig << 3
+    if d >= 120 {
+        small = 1
+    } else if d > 0 {
+        let lost = (small & (((1 as u128) << d) - 1)) != 0
+        small = (small >> d) | (lost ? 1 : 0)
+    }
+    if nx == ny { return f128_pack(nx, x.pow - 3, big + small, false) }
+    if big == small { return f128_a_zero(false) }                                 // x - x is 0, not -0
+    return f128_pack(nx, x.pow - 3, big - small, false)
+}
+
+// a * b, the nearest: the 226 bits of the two significands' product,
+// its top 128 kept and whether a bit below them is set
+let f128_mul(a:f128, b:f128):f128 {
+    if f128_is_nan(a) || f128_is_nan(b) { return f128_a_nan() }
+    let neg = f128_neg_of(a) != f128_neg_of(b)
+    if f128_is_inf(a) || f128_is_inf(b) {
+        return f128_is_zero(a) || f128_is_zero(b) ? f128_a_nan() : f128_an_inf(neg)   // inf * 0 is a NaN
+    }
+    if f128_is_zero(a) || f128_is_zero(b) { return f128_a_zero(neg) }
+    let x = f128_parts(a)
+    let y = f128_parts(b)
+    let mask:u128 = ((1 as u128) << 64) - 1
+    let x0:u128 = x.sig & mask
+    let x1:u128 = x.sig >> 64
+    let y0:u128 = y.sig & mask
+    let y1:u128 = y.sig >> 64
+    let p00:u128 = x0 * y0
+    let mid:u128 = x0 * y1 + x1 * y0                    // 114 bits at most
+    let lo:u128 = p00 + (mid << 64)
+    let hi:u128 = x1 * y1 + (mid >> 64) + (lo < p00 ? 1 : 0)
+    let top:u128 = (hi << 30) | (lo >> 98)              // the product's bits from place 98 up
+    let sticky = (lo & (((1 as u128) << 98) - 1)) != 0
+    return f128_pack(neg, x.pow + y.pow + 98, top, sticky)
+}
+
+// a / b, the nearest: the quotient of the two significands a bit at a
+// time, 116 of them, and whether a remainder is left
+let f128_div(a:f128, b:f128):f128 {
+    if f128_is_nan(a) || f128_is_nan(b) { return f128_a_nan() }
+    let neg = f128_neg_of(a) != f128_neg_of(b)
+    if f128_is_inf(a) { return f128_is_inf(b) ? f128_a_nan() : f128_an_inf(neg) }   // inf / inf is a NaN
+    if f128_is_inf(b) { return f128_a_zero(neg) }
+    if f128_is_zero(b) { return f128_is_zero(a) ? f128_a_nan() : f128_an_inf(neg) } // 0 / 0 is a NaN, x / 0 an infinity
+    if f128_is_zero(a) { return f128_a_zero(neg) }
+    let x = f128_parts(a)
+    let y = f128_parts(b)
+    var r:u128 = x.sig
+    var q:u128 = 0
+    if r >= y.sig {
+        r -= y.sig
+        q = 1
+    }
+    for i in 0..<115 {
+        r = r << 1
+        q = q << 1
+        if r >= y.sig {
+            r -= y.sig
+            q |= 1
+        }
+    }
+    return f128_pack(neg, x.pow - y.pow - 115, q, r != 0)
+}
+
+// the square root of x, the nearest: the integer square root of its
+// significand moved up, 115 bits or 116, by BigInt, and whether it is
+// short of it. Of a negative number a NaN, of -0.0 itself
+let f128_sqrt(x:f128):f128 {
+    if f128_is_nan(x) || f128_is_zero(x) { return x }
+    if f128_neg_of(x) { return f128_a_nan() }
+    if f128_is_inf(x) { return x }
+    let p = f128_parts(x)
+    var up:i64 = 118                                     // the significand's 113 bits and 118 more, or 119: an even power left
+    if ((p.pow - up) & 1) != 0 { up += 1 }
+    let n = BigInt(p.sig as i128) << up
+    let r = n.isqrt()
+    let sticky = r * r != n
+    return f128_pack(false, (p.pow - up) / 2, f128_low(r), sticky)
+}
+let sqrt(x:f128):f128 { f128_sqrt(x) }
 
 // ---------- its text ----------
 
@@ -480,6 +613,39 @@ extend f128 {
     // the same number of the other sign: a zero's and a NaN's too
     static let -(a:Self):Self { (Self){a.lo, a.hi ~ ((1 as u64) << 63)} }
 
+    // the nearest f128 to what it is exactly, a tie to the even one; with
+    // an i64, a u64 or an f64 on either side, which is made one first,
+    // exactly
+    static let +(a:Self, b:Self):Self { f128_add(a, b) }
+    static let -(a:Self, b:Self):Self { f128_add(a, (Self){b.lo, b.hi ~ ((1 as u64) << 63)}) }
+    static let *(a:Self, b:Self):Self { f128_mul(a, b) }
+    static let /(a:Self, b:Self):Self { f128_div(a, b) }
+    static let +(a:Self, b:i64):Self { a + f128(b) }
+    static let +(a:i64, b:Self):Self { f128(a) + b }
+    static let -(a:Self, b:i64):Self { a - f128(b) }
+    static let -(a:i64, b:Self):Self { f128(a) - b }
+    static let *(a:Self, b:i64):Self { a * f128(b) }
+    static let *(a:i64, b:Self):Self { f128(a) * b }
+    static let /(a:Self, b:i64):Self { a / f128(b) }
+    static let /(a:i64, b:Self):Self { f128(a) / b }
+    static let +(a:Self, b:u64):Self { a + f128(b) }
+    static let +(a:u64, b:Self):Self { f128(a) + b }
+    static let -(a:Self, b:u64):Self { a - f128(b) }
+    static let -(a:u64, b:Self):Self { f128(a) - b }
+    static let *(a:Self, b:u64):Self { a * f128(b) }
+    static let *(a:u64, b:Self):Self { f128(a) * b }
+    static let /(a:Self, b:u64):Self { a / f128(b) }
+    static let /(a:u64, b:Self):Self { f128(a) / b }
+    static let +(a:Self, b:f64):Self { a + f128(b) }
+    static let +(a:f64, b:Self):Self { f128(a) + b }
+    static let -(a:Self, b:f64):Self { a - f128(b) }
+    static let -(a:f64, b:Self):Self { f128(a) - b }
+    static let *(a:Self, b:f64):Self { a * f128(b) }
+    static let *(a:f64, b:Self):Self { f128(a) * b }
+    static let /(a:Self, b:f64):Self { a / f128(b) }
+    static let /(a:f64, b:Self):Self { f128(a) / b }
+    let sqrt():Self { f128_sqrt(self) }
+
     // a NaN equals nothing and has no order; -0.0 equals 0.0
     static let ==(a:Self, b:Self):bool { f128_cmp(a, b) == 0 }
     static let !=(a:Self, b:Self):bool { f128_cmp(a, b) != 0 }
@@ -487,4 +653,42 @@ extend f128 {
     static let >(a:Self, b:Self):bool { f128_cmp(a, b) == 1 }
     static let <=(a:Self, b:Self):bool { f128_cmp(a, b) == -1 || f128_cmp(a, b) == 0 }
     static let >=(a:Self, b:Self):bool { f128_cmp(a, b) == 1 || f128_cmp(a, b) == 0 }
+
+    // and with an i64, a u64 or an f64 on either side, which is made one first
+    static let ==(a:Self, b:i64):bool { a == f128(b) }
+    static let ==(a:i64, b:Self):bool { f128(a) == b }
+    static let !=(a:Self, b:i64):bool { a != f128(b) }
+    static let !=(a:i64, b:Self):bool { f128(a) != b }
+    static let <(a:Self, b:i64):bool { a < f128(b) }
+    static let <(a:i64, b:Self):bool { f128(a) < b }
+    static let >(a:Self, b:i64):bool { a > f128(b) }
+    static let >(a:i64, b:Self):bool { f128(a) > b }
+    static let <=(a:Self, b:i64):bool { a <= f128(b) }
+    static let <=(a:i64, b:Self):bool { f128(a) <= b }
+    static let >=(a:Self, b:i64):bool { a >= f128(b) }
+    static let >=(a:i64, b:Self):bool { f128(a) >= b }
+    static let ==(a:Self, b:u64):bool { a == f128(b) }
+    static let ==(a:u64, b:Self):bool { f128(a) == b }
+    static let !=(a:Self, b:u64):bool { a != f128(b) }
+    static let !=(a:u64, b:Self):bool { f128(a) != b }
+    static let <(a:Self, b:u64):bool { a < f128(b) }
+    static let <(a:u64, b:Self):bool { f128(a) < b }
+    static let >(a:Self, b:u64):bool { a > f128(b) }
+    static let >(a:u64, b:Self):bool { f128(a) > b }
+    static let <=(a:Self, b:u64):bool { a <= f128(b) }
+    static let <=(a:u64, b:Self):bool { f128(a) <= b }
+    static let >=(a:Self, b:u64):bool { a >= f128(b) }
+    static let >=(a:u64, b:Self):bool { f128(a) >= b }
+    static let ==(a:Self, b:f64):bool { a == f128(b) }
+    static let ==(a:f64, b:Self):bool { f128(a) == b }
+    static let !=(a:Self, b:f64):bool { a != f128(b) }
+    static let !=(a:f64, b:Self):bool { f128(a) != b }
+    static let <(a:Self, b:f64):bool { a < f128(b) }
+    static let <(a:f64, b:Self):bool { f128(a) < b }
+    static let >(a:Self, b:f64):bool { a > f128(b) }
+    static let >(a:f64, b:Self):bool { f128(a) > b }
+    static let <=(a:Self, b:f64):bool { a <= f128(b) }
+    static let <=(a:f64, b:Self):bool { f128(a) <= b }
+    static let >=(a:Self, b:f64):bool { a >= f128(b) }
+    static let >=(a:f64, b:Self):bool { f128(a) >= b }
 }

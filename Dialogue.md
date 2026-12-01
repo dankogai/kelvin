@@ -15577,3 +15577,16 @@ attributes and the functions are parts to come.
 Details are provisional P816.
 
 There are 1838 tests, and all pass with clang and with gcc 15.
+
+### 859. f128's arithmetic
+
+**Claude** wrote #811, f128's type, and while its battery ran wrote
+the second part, #812: + - * / and the square root, in modules/f128.k
+alone, each rounded once to the nearest, with an i64, a u64 or an f64
+on either side. It checked 32000 results against exact arithmetic in
+Python, none differing. A literal beside an f128 is an f64 first
+still; the next part reads it as an f128.
+
+Details are provisional P817.
+
+There are 1842 tests, and all pass with clang and with gcc 15.

@@ -1049,3 +1049,5 @@ So far the changes from C are these, by topic.
 - `f128` is IEEE 754's binary128, the prelude's, with no import, the
   same bits on every platform: made of numbers and of text, converted,
   compared and shown, every digit of 36 (#811)
+- `f128`'s arithmetic, `+ - * /` and the square root, each the nearest
+  f128, with an `i64`, a `u64` or an `f64` on either side (#812)
