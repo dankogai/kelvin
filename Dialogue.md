@@ -15782,3 +15782,21 @@ With it the four gaps the user chose are made.
 Details are provisional P831.
 
 There are 1866 tests, and all pass with clang and with gcc 15.
+
+### 874. The review, batch 41
+
+**Claude** pushed #822 to #826, each when clean, by a driver that
+applied each after the one before was pushed, and asked what next.
+
+**User:** review P828 to P831 (recommended)
+
+**Claude** read the rows against the code, and ran what their runs
+had left out: the ends of #823's functions, 140 results, none
+differing, which it kept as a test. Two sentences were amended and
+no fault found. It made the review #827: P828 to P831 marked
+confirmed, as later numbers amend them, and P832, #827's own row,
+confirmed by #827.
+
+Details are P832, confirmed by #827 itself.
+
+There are 1867 tests, and all pass with clang and with gcc 15.

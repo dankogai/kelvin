@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #826.
+What is left, checked against the code after #827.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -120,22 +120,21 @@ Looked at and decided, or the same in both compilers: no item to do.
       `cf64`. The version's number changes with the chores, when they
       are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #826 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #827 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P828 to P831, the details of #823 to #826, until reviewed; the
-  reviews confirmed every row to P827, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P832, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 569 programs of tests/run and examples, and
+- kc builds each of the 570 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1270 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -236,7 +235,7 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P827: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P832: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
-  #805, #809, #817 and #822.
+  #805, #809, #817, #822 and #827.
