@@ -15719,3 +15719,18 @@ by 0 gives here. It made #821, the fix, before the review.
 Details are provisional P826.
 
 There are 1861 tests, and all pass with clang and with gcc 15.
+
+### 869. The review, batch 40
+
+**Claude** pushed #821, the fix the review had found, and read the
+rows P823 to P826 against the code and the runs: 38 statements to
+both compilers again, the files of the rename counted again. Three
+sentences were amended, and one difference listed, a compound
+literal of a name that is no type. It made the review #822: P823 to
+P826 marked confirmed, as later numbers amend them, and P827, #822's
+own row, confirmed by #822. f128's gaps are next, the first of
+them made already in a copy.
+
+Details are P827, confirmed by #822 itself.
+
+There are 1861 tests, and all pass with clang and with gcc 15.

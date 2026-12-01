@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #821.
+What is left, checked against the code after #822.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -34,6 +34,9 @@ What is left, checked against the code after #821.
   found):
   - `(2 ** 10).typename`, a power of two literals: kelvinc's `i32`,
     kc's `i64` (#819 found).
+  - `(Nope){1.0, 2.0}`, a compound literal of a name that is no type:
+    C's `unknown type name` of kelvinc's C, and kc's `expected ';' or a
+    new line before '{'` (#822 found).
   - `(unsigned long)d`, `(long long)d` and `(unsigned char)d`, a C
     cast of two words other than `long double`: kelvinc's `C casts are
     not Kelvin: ...`, kc's `expected ')', found 'long'`, at the second
@@ -121,16 +124,15 @@ Looked at and decided, or the same in both compilers: no item to do.
       `cf64`. The version's number changes with the chores, when they
       are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #821 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #822 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P823 to P826, the details of #818 to #821, until reviewed; the
-  reviews confirmed every row to P822, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P827, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
@@ -231,7 +233,7 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P822: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P827: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
-  #805, #809 and #817.
+  #805, #809, #817 and #822.
