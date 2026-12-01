@@ -15640,3 +15640,21 @@ line.
 Details are provisional P821.
 
 There are 1852 tests, and all pass with clang and with gcc 15.
+
+### 864. The review, batch 39
+
+**Claude** wrote #816, pushed when clean, its CI all green, FreeBSD's
+too, reported clongdouble and f128 done, and asked what next.
+
+**User:** review P815 to P821 (recommended)
+
+**Claude** read each row against the code and the runs, gave 209
+statements to both compilers again, and found four sentences to
+amend and nothing new; the four statements that differed are older
+differences TODO.md lists. It made the review #817: P815 to P821
+marked confirmed, as later numbers amend them, and P822, #817's own
+row, confirmed by #817.
+
+Details are P822, confirmed by #817 itself.
+
+There are 1852 tests, and all pass with clang and with gcc 15.

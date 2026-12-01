@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #816.
+What is left, checked against the code after #817.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -108,16 +108,15 @@ Looked at and decided, or the same in both compilers: no item to do.
   - A change of what a program means, or of what it must write, is
     0.5.0.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #816 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #817 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P815 to P821, the details of #810 to #816, until reviewed; the
-  reviews confirmed every row to P814, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P822, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
@@ -211,7 +210,7 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P814: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P822: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
-  #805 and #809.
+  #805, #809 and #817.

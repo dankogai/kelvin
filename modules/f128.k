@@ -266,7 +266,7 @@ let f128_div(a:f128, b:f128):f128 {
 }
 
 // the square root of x, the nearest: the integer square root of its
-// significand moved up, 115 bits or 116, by BigInt, and whether it is
+// significand moved up, 116 bits, by BigInt, and whether it is
 // short of it. Of a negative number a NaN, of -0.0 itself
 let f128_sqrt(x:f128):f128 {
     if f128_is_nan(x) || f128_is_zero(x) { return x }
