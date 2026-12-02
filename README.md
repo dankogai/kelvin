@@ -1088,3 +1088,5 @@ So far the changes from C are these, by topic.
 - `ci128` is a Gaussian integer of two `i128`s, the prelude's, as
   `ci64` is of two `i64`s: its quotient in 256 bits; and a `BigInt`'s
   `.i128` (#830)
+- `#import <GaussianPrime>`: `z.isGaussianPrime` of a `ci64`, a `ci128`
+  and a `CBI`, whether a Gaussian integer is a Gaussian prime (#831)

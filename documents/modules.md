@@ -26,7 +26,7 @@ library, `M.kh` and `libkM` (#143). This document has the import, the
 search, the overlays (#551), the layout, and the modules so far:
 `SION.k` and `MsgPack.k`, sources, and `IO`, `OS`, `UnicodeData`,
 `RegExp`, `BigInt`, `f128`, `math`, `JSON`, `Rational`, `BigNum`,
-`Combinatorics` and `Prime`, each a header and a library. C headers are in
+`Combinatorics`, `Prime` and `GaussianPrime`, each a header and a library. C headers are in
 [c-interfaces.md](c-interfaces.md).
 
 ### Kelvin files: `#import <Rational>`
@@ -305,6 +305,9 @@ modules/                  in the source tree, or $PREFIX/lib/kelvin/modules
     Prime.k               #import <Prime> (#668, prime.md): n.isPrime, n.nextPrime, n.prevPrime, n.isSurelyPrime and N.primes of every integer type and of BigInt; BigInt.generatePrime(bits) (#672)
     Prime.kh              its header, built by make so too
     libkPrime.a|.dylib|.so   its library
+    GaussianPrime.k       #import <GaussianPrime> (#831, prime.md): z.isGaussianPrime of a ci64, a ci128 and a CBI
+    GaussianPrime.kh      its header, built by make so too
+    libkGaussianPrime.a|.dylib|.so   its library, linked before Prime's and BigNum's, which it uses
     JSON.k                #import <JSON> (#113, json.md)
     SION.k                #import <SION> (#152, sion.md): SION values, text in and out
     MsgPack.k             #import <MsgPack> (#153, msgpack.md): MessagePack of a SION
@@ -437,6 +440,17 @@ of that many bits, as OpenSSL's libcrypto makes one (#672): see
   `make` as `<Combinatorics>`' are.
 - It is built on the prelude's `BigInt`, which tests an `i128`'s, a
   `u128`'s and a `BigInt`'s past 2^64.
+
+### GaussianPrime: `modules/GaussianPrime.k`
+
+`#import <GaussianPrime>` (#831) gives a `ci64`, a `ci128` and a `CBI`
+`z.isGaussianPrime`, whether a Gaussian integer is a Gaussian prime: see
+[prime.md](prime.md).
+
+- It is a header and a library, `GaussianPrime.kh` and
+  `libkGaussianPrime`, built by `make` as `<Prime>`'s are.
+- Its header imports `<Prime>` and `<BigNum>`, so a program that
+  imports it has both, and its library is linked before theirs.
 
 ### JSON: `modules/JSON.k`
 

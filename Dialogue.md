@@ -15853,3 +15853,13 @@ imaginary part is the least integer did not read back of its text.
 Details are provisional P835.
 
 There are 1872 tests, and all pass with clang and with gcc 15.
+
+### 878. <GaussianPrime>, z.isGaussianPrime
+
+**Claude** made #831 while #830's battery ran, in a copy:
+modules/GaussianPrime.k, a library as `<Prime>` is, on it and on
+`<BigNum>`. It checked 3648 results against Python, none differing.
+
+Details are provisional P836.
+
+There are 1875 tests, and all pass with clang and with gcc 15.

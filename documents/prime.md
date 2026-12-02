@@ -143,6 +143,40 @@ The tests are strong, and not hardened:
   in tests and in research; a key a service keeps is made by a library
   hardened for it, as libcrypto is.
 
+### Gaussian primes: `#import <GaussianPrime>`
+
+`z.isGaussianPrime` (#831) is whether a Gaussian integer is a Gaussian
+prime, a `bool`, of a `ci64`, a `ci128` and a `CBI`
+([complex.md](complex.md)).
+
+```swift
+#import <GaussianPrime>
+
+let main():int32 {
+    println((1 + 1.i).isGaussianPrime, " ", ci64(3).isGaussianPrime, " ", ci64(5).isGaussianPrime)   // true true false
+    println((2 + 1.i).isGaussianPrime, " ", ci64(2).isGaussianPrime, " ", CBI((1n << 127) - 1).isGaussianPrime)   // true false true
+    return 0
+}
+```
+
+- **`a + b.i` is one** where:
+  - one of its parts is 0 and the other's magnitude is a prime that
+    leaves 3 when divided by 4, as 3, 7 and 11 do; or
+  - neither is 0 and its norm, `a² + b²`, is a prime, as `1 + i`'s 2
+    and `2 + i`'s 5 are.
+- **So** 2 is none, being `-i` times `(1 + i)` squared, and 5 none,
+  being `(2 + i)(2 - i)`; a unit, `1`, `i`, `-1` and `-i`, is none,
+  and 0 none.
+  - `z` times a unit and `z`'s conjugate are primes where `z` is.
+- **Whether a number is prime** is `n.isPrime`'s, above: sure of a
+  norm that fits 128 bits, a `ci64`'s always; of a greater one, a
+  `ci128`'s of parts past 63 bits and a `CBI`'s, it is a `BigInt`'s
+  `isPrime`, which no composite is known to pass.
+- **`<GaussianPrime>` imports `<Prime>` and `<BigNum>`**, for `CBI`: a
+  program that imports it has both.
+- Not made: `z.isSurelyGaussianPrime`, the next Gaussian prime, and a
+  Gaussian integer's factors.
+
 ## Where it lives
 
 A module, modules/Prime.k, built by `make` into a header and a library,
@@ -152,6 +186,9 @@ prelude's `BigInt`, and its header brings in C's `<stdio.h>` and
 `<stdlib.h>`, for the message of `nextPrime`, as `<Combinatorics>`'
 does.
 
+- `<GaussianPrime>` is modules/GaussianPrime.k, a header and a
+  library of its own, `libkGaussianPrime`, linked before Prime's and
+  BigNum's, which it uses.
 - `N.primes` is a computed attribute of an integer type, which a
   program may declare as well since #668: `static let i64.answer:i64 {
   42 }` ([properties.md](properties.md)).
@@ -169,3 +206,4 @@ does.
 | `BigInt` | `BigInt.generatePrime(bits)` | a random prime of exactly `bits` bits, its top two bits set (#672) |
 | `Primality` | `.isPrime` | whether prime |
 | | `.isProbable` | whether that rests on Baillie-PSW alone |
+| `ci64`, `ci128`, `CBI` | `z.isGaussianPrime` | with `#import <GaussianPrime>`, whether `z` is a Gaussian prime, a `bool` (#831) |

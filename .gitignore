@@ -83,3 +83,4 @@ modules/Rational.kh
 modules/BigNum.kh
 modules/Combinatorics.kh
 modules/Prime.kh
+modules/GaussianPrime.kh
