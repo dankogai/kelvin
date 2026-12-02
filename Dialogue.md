@@ -15935,3 +15935,21 @@ than 256 bits where w is great: it stays CBF's until the user says.
 Details are provisional P842.
 
 There are 1890 tests, and all pass with clang and with gcc 15.
+
+### 885. f128.md merged into floatingpoint.md
+
+**User:** merge f128.md to floatingpoint.md, and describe the
+difference between f128 and clongdouble well. Do not require
+<BigNum> to handle elementary functions. Make f128 behave a built-in
+quad-precision floating point, no different from f64 and f32 when it
+comes to features. Stress why you should avoid clongdouble at any
+cost.
+
+**Claude** listed what an f64 has and an f128 has not, and asked four
+questions; the user chose conversions as an f64's both ways,
+clongdouble not mixed, erf and gamma the nearest, and push each when
+clean. #838 is the documents' merge.
+
+Details are provisional P843.
+
+There are 1890 tests, and all pass with clang and with gcc 15.

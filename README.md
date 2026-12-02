@@ -1112,3 +1112,6 @@ So far the changes from C are these, by topic.
 - A `cf128`'s `exp`, `log`, `sqrt`, sines, their inverses and `arg`
   need no import: each part reckoned in the f128's working number,
   the nearest f128. Its `pow` is `<BigNum>`'s still (#837)
+- documents/f128.md is merged into documents/floatingpoint.md, which
+  says how an `f128` differs from a `clongdouble`, and why to avoid
+  `clongdouble` but for C's interfaces (#838)

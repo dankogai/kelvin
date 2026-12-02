@@ -204,7 +204,7 @@ of as many bits as a program asks. It is `#import <BigNum>`'s (#576,
 
 - **An `f128`** is made a `BigFloat`, and of one, with this import
   (#815): `BigFloat(x)` of an f128 is exact, and `f128(b)` the nearest
-  f128. See [f128.md](f128.md).
+  f128. See [floatingpoint.md](floatingpoint.md#f128-ieee-754s-binary128).
   - Its functions were these, `exp(x)` of an f128 `exp` of it as a
     `BigFloat` to 180 bits; they are the prelude's own, with no import
     and no `BigFloat` (#835, #836).

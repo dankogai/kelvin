@@ -167,7 +167,7 @@ says what the parts are (#818):
 ### Of two f128s: `cf128`
 
 `cf128` (#832) is a complex number of two `f128`s
-([f128.md](f128.md)), `complexFloat128` by its long name: the prelude's
+([floatingpoint.md](floatingpoint.md#f128-ieee-754s-binary128)), `complexFloat128` by its long name: the prelude's
 with no import, as `f128` is.
 
 - **Making one**: `cf128(re, im)` and `cf128(re)`, of `f128`s, of
@@ -203,7 +203,7 @@ with no import, as `f128` is.
     `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`; `arg(z)`, its
     angle, an `f128`.
   - Each part is reckoned in an f128's working number of 256 bits
-    ([f128.md](f128.md), #835), with no heap, and rounded once: the
+    ([floatingpoint.md](floatingpoint.md#f128-ieee-754s-binary128), #835), with no heap, and rounded once: the
     nearest `f128` to what it is exactly, but where that lies within 2
     to the -120 of the middle of two.
     - By forms that lose no bits where two numbers all but cancel: a

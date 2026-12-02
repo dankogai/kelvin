@@ -34,7 +34,7 @@ is `<Rational>`'s ([rational.md](rational.md)).
     two `BigRat`s, exact in `+ - * /`: below.
   - `CBF` (#581), `complexBigFloat` by its alias, a complex number of
     two `BigFloat`s: below.
-  - an `f128` as a `BigFloat` and back (#815, [f128.md](f128.md)),
+  - an `f128` as a `BigFloat` and back (#815, [floatingpoint.md](floatingpoint.md#f128-ieee-754s-binary128)),
     a `cf128` as a `CBF` and back, and `pow` of a `cf128` (#833,
     [complex.md](complex.md)), `CBF`'s at 180 bits, rounded once. An
     f128's and a cf128's other functions need no import (#835 to

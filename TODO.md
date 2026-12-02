@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #837.
+What is left, checked against the code after #838.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -9,6 +9,23 @@ What is left, checked against the code after #837.
 
 ## Open
 
+- `f128` no different from `f64` and `f32` in what it has, the user's
+  order after #837, with the answers: conversions as an f64's both
+  ways, `clongdouble` not mixed, the functions the nearest, push each.
+  Ordered and not yet done:
+  - `exp2`, `erf`, `erfc`, `tgamma`, `lgamma`, `fma`, `fmod`, `fmin`,
+    `fmax` and `copysign`, as functions and methods; `floor(x)`,
+    `ceil`, `round`, `trunc`, `fabs` and `abs(x)` as functions;
+    `x.isnan`, `x.isinf`, `x.isfinite`, `x.bool`; `String(x)`;
+    `"1.5".f128` and `n.f128`.
+  - `pow` of a `cf128` with no import.
+  - `x + n` of an `i8` to `i32`, a `u8` to `u32`, an `i128` and a
+    `u128`, which is an error that two overloads fit.
+  - Any number where an `f128` is written and an `f128` where a number
+    is, `var w:f128 = n`, `var d:f64 = x`, an argument, a result, `x as
+    T` and `1.5:f128`, in both compilers; `f128(q)` and
+    `clongdouble(x)`, and words that say to convert where the two
+    meet.
 - `f128`, what is left of it, each found as it was made (#811 to
   #815):
   - Its text is BigInt's, and so are a whole power and `hypot`,
@@ -148,14 +165,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #837 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #838 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P833 to P842, the details of #828 to #837, until reviewed; the
+- P833 to P843, the details of #828 to #838, until reviewed; the
   reviews confirmed every row to P832, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -219,6 +236,8 @@ The numbers:
   it `exp`, `log`, `pow`, the hyperbolic functions and their kin, with
   no import (#835); the sines and their inverses, by 2 / pi's bits
   (#836); a cf128's functions, but `pow` (#837).
+- documents/f128.md merged into documents/floatingpoint.md, with
+  `f128` beside `clongdouble`, the user's order after #837 (#838).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

@@ -112,7 +112,7 @@ let main():int32 {
   - `BigInt` ([bigint.md](bigint.md), #507), integers of any size, is a
     module of the prelude too, written in Kelvin alone: a program that
     names `BigInt` has it.
-  - `f128` ([f128.md](f128.md), #811), IEEE 754's binary128, is a
+  - `f128` ([floatingpoint.md](floatingpoint.md#f128-ieee-754s-binary128), #811), IEEE 754's binary128, is a
     module of the prelude too, written in Kelvin alone on `BigInt`: a
     program that names `f128` or `float128` has it, and one that
     names `cf128` or `complexFloat128`, its complex number (#832).
@@ -291,7 +291,7 @@ modules/                  in the source tree, or $PREFIX/lib/kelvin/modules
     kUnicodeData.h        its C header; the Unicode tables are libkelvin's (#504)
     RegExp.kh             the prelude's RegExp (#157, #504, regexp.md), built by make from RegExp.k; $/.../ literals
     BigInt.kh             the prelude's BigInt (#507, bigint.md), built by make from BigInt.k
-    f128.kh               the prelude's f128 (#811, f128.md) and cf128 (#832, complex.md), built by make from f128.k
+    f128.kh               the prelude's f128 (#811, floatingpoint.md) and cf128 (#832, complex.md), built by make from f128.k
     kRegExp.h             its C header; the engine is libkelvin's (#504)
     math.kh               the prelude's math (#148, #591, math.md), built by make from math.k: math.h for f64 and f32, cf64 and cf32, ci64 and ci128
     Rational.k            #import <Rational> (#538-#540, rational.md): rat64 to rat8, BigRat, n.over(d)

@@ -34,9 +34,11 @@ the design decisions, numbered `#N` throughout, are in
 - [integers.md](integers.md): `int8` to `uint128`, their literals,
   conversions of any number, numbers from text, powers, `**`, `b.pow(e)`
   and `b.pow(e, m)` (#380), and bits, `x.bits` and `x.bits[n]` (#530).
-- [floatingpoint.md](floatingpoint.md): `float32` and `float64`, their
-  literals, reading, printing and text, `x ** y`; `clongdouble`, C's
-  `long double`.
+- [floatingpoint.md](floatingpoint.md): `float32`, `float64` and
+  `float128`, their literals, reading, printing and text, `x ** y`;
+  `f128`, IEEE 754's binary128, the prelude's (#811), the same bits on
+  every platform, and its functions; `clongdouble`, C's `long double`,
+  for C's interfaces alone, and why to use `f128` instead (#838).
 - [bool.md](bool.md): `bool`, `true` and `false`, where a `bool` comes
   from, conditions, converting, `b.flip()`.
 - [bits.md](bits.md): a number's bits, each a `bool` by its place,
@@ -147,9 +149,6 @@ the design decisions, numbered `#N` throughout, are in
 - [bigint.md](bigint.md): the prelude's `BigInt` (#507), integers of any
   size, with Kelvin's operators, and its bits, `b.bits` and `b.bits[n]`
   (#531).
-- [f128.md](f128.md): the prelude's `f128` (#811), IEEE 754's
-  binary128, the same bits on every platform: made, converted, compared
-  and shown.
 - [fetch.md](fetch.md): `#import <fetch>`, JS's `fetch(url)` as a GET
   over HTTP and HTTPS, a `Result<Response, Error>`.
 - [localstorage.md](localstorage.md): `#import <localStorage>`, JS's
