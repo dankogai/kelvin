@@ -16040,3 +16040,21 @@ them, and P850, #845's own row, confirmed by #845.
 Details are P850, confirmed by #845 itself.
 
 There are 1900 tests, and all pass with clang and with gcc 15.
+
+### 893. a bool of any shape where an f128 goes
+
+**User:** fix the three faults the review found
+
+**Claude** found the first wider: kelvinc refused any bool not a
+variable where an f128 goes, and kc a comparison; and three more
+differences beside them. It asked how far, and the user answered:
+every bool expression; fix the three more too, an attribute called
+with () said as f128's sentence and the types listed in the
+prelude's order; one number each, push each when clean.
+
+**Claude** made #846: true, a < b, !b and a && b where an f128 goes
+are f128(b), in both compilers.
+
+Details are provisional P851.
+
+There are 1901 tests, and all pass with clang and with gcc 15.

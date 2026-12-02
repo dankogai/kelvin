@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #845.
+What is left, checked against the code after #846.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -66,10 +66,12 @@ What is left, checked against the code after #845.
   - `(Nope){1.0, 2.0}`, a compound literal of a name that is no type:
     C's `unknown type name` of kelvinc's C, and kc's `expected ';' or a
     new line before '{'` (#822 found).
-  - A literal `true` or `false` where an f128 goes, `true as f128` and
-    `h(true)` of a function that takes an f128: C's error and `h takes
-    f128 here, and this is bool` of kelvinc, and 1.0 of kc; a bool
-    variable is 1.0 of both (#845 found).
+  - A choice of two number literals where an f128 goes, `let x:f128 =
+    c ? 3 : 4`: kelvinc's `'x' is an f128, and this is a number`, and
+    3.0 of kc (#846 found).
+  - `true` where a `cf64` or a `cf128` goes, `let z:cf64 = true`:
+    kelvinc's `'z' is a cf64, and this is a number`, and kc's C error,
+    `initializing 'struct cf64' with ... 'bool'` (#846 found).
   - A clongdouble given to a function whose one overload takes an
     f128, `h(q)`: kc's `h takes f128 here, and this is clongdouble:
     C's function of the name ...`, kelvinc's `'v' of 'h' is an f128,
@@ -166,21 +168,22 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #845 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #846 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P850, and a review's own
-  detail row is confirmed by that review (#675).
+- P851, the details of #846, until reviewed; the reviews confirmed
+  every row to P850, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 600 programs of tests/run and examples, and
+- kc builds each of the 601 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1275 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -246,6 +249,9 @@ The numbers:
   where any number is written and any number where an f128 is, `x as
   T`, `String(x)` and `"1.5".f128`, in both compilers, and `String(x)`
   of a `rat64` with it (#844).
+- The faults review #845 found, and three found beside them, the
+  user's order after #845: a bool of any shape where an f128 goes,
+  `true`, `a < b`, in kelvinc as in kc (#846).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

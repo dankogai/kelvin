@@ -5811,6 +5811,8 @@ static bool f128_cast(Expr *e, Type *ty) {
     Type *et = value_type(e);
     et = et ? unqualified(et) : NULL;
     Type *ut = ty ? unqualified(ty) : NULL;
+    if (!et && ut && is_f128(ut) && seen_bool(e)) /* true as f128, (a < b):f128 (#846): a bool by its shape */
+        et = base_type("bool", e->pos);
     if (!et || !ut || is_f128(et) == is_f128(ut))
         return false;
     Type *num = is_f128(ut) ? et : ut;
@@ -9259,6 +9261,8 @@ static void make_converted(Expr *x, Type *want) {
 static bool f128_converted(Expr *v, Type *want, const char *lead, Pos pos) {
     Type *vt = value_type(v);
     want = want ? unqualified(want) : NULL;
+    if (!vt && want && is_f128(want) && seen_bool(v)) /* true, a < b, !b (#846): a bool by its shape, f128(b) as a variable's */
+        vt = base_type("bool", v->pos);
     if (!vt && want && is_f128(want) && !literal_arithmetic(v)) /* d * 2 of an f64, of the one type C would see; 0.1 + 0.2 of literals alone stays an error (#813) */
         vt = arithmetic_type(v);
     if (!vt || !want)

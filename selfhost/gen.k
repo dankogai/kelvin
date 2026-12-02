@@ -1245,6 +1245,7 @@ let arith_one_type(e:int64):int64
 let literal_arith(v:int64):int64
 let resolve_string_attr(n:int64)
 let f128_into(v:int64, y:int64):bool                 // a prototype: typed_value_ok asks it (#844)
+let bool_shape(n:int64):bool                         // a prototype: f128_side_type asks it (#846)
 let f128_cld_said(v:int64, y:int64, lead:const String^):bool   // a prototype: typed_value_ok asks it (#844)
 let f128_lit_form(v:int64):bool                      // prototypes: method_chosen asks them (#814)
 let is_f128(y:int64):bool
@@ -6122,6 +6123,7 @@ let f128_typable(v:int64):bool {
 let f128_side_type(v:int64, y:int64):int64 {
     resolve_op(v)
     if failed { return 0 - 1 }
+    if is_f128(y) && bool_shape(v) { return base_type(Y_BOOL) }   // a < b, !b (#846): a bool by its shape, f128(b), as kelvinc's
     if untyped_arith(v) {
         if !is_f128(y) || literal_arith(v) != 0 { return 0 - 1 }
         return arith_one_type(v)

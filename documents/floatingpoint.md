@@ -329,7 +329,8 @@ runs. It has what an `f64` has, above, and what this section adds.
     f128(d))`.
   - Arithmetic of one type, `d * 2`, is converted too; of literals
     alone, `0.1 + 0.2`, it stays an error (#813).
-  - A `bool` is 1.0 or 0.0, `f128(b)`.
+  - A `bool` is 1.0 or 0.0, `f128(b)`: a variable, and `true`, `a <
+    b`, `!b` and `a && b` (#846).
   - A `clongdouble` is not converted: `var q:clongdouble = x` is an
     error that says to write `clongdouble(x)`; `x as clongdouble` and
     `q as f128` convert, written.
