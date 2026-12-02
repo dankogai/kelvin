@@ -1128,3 +1128,7 @@ So far the changes from C are these, by topic.
 - An `f128` or a `cf128` beside a number of any type in an operator
   makes it an `f128`, `x + n` of an `i32`; `f128(q)` and
   `clongdouble(x)` convert C's long double, which does not mix (#843)
+- An `f128` takes any number and goes where any number goes, as an
+  `f64` does, in a declaration, an argument, a result and the rest, and
+  `x as T`; `String(x)` and `"1.5".f128`: an `f128` is no different
+  from an `f64` and an `f32` in what it has (#844)

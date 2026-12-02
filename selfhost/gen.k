@@ -1238,6 +1238,14 @@ let search_type_of(n:int64):int64
 let gen_search(n:int64)
 let value_mismatch_text(v:int64, vy:int64):String    // a prototype: ?? asks it too (#340)
 let f128_lit(v:int64, y:int64):bool                  // a prototype: resolve_op asks it (#813)
+let make_f128(x:int64)                               // a prototype: a choice's arm asks it (#844)
+let resolve_f128_literal(n:int64)                    // a prototype: choice_typed asks it (#844)
+let f128_typable(v:int64):bool                       // a prototype: resolve_string_attr asks it (#844)
+let arith_one_type(e:int64):int64
+let literal_arith(v:int64):int64
+let resolve_string_attr(n:int64)
+let f128_into(v:int64, y:int64):bool                 // a prototype: typed_value_ok asks it (#844)
+let f128_cld_said(v:int64, y:int64, lead:const String^):bool   // a prototype: typed_value_ok asks it (#844)
 let f128_lit_form(v:int64):bool                      // prototypes: method_chosen asks them (#814)
 let is_f128(y:int64):bool
 let f128_given(a:int64):bool                         // resolve_f128_literal asks it of cf128(...)'s arguments (#832)
@@ -2864,6 +2872,7 @@ let choice_arm_type(a:int64):int64 {
 // one type it sees that is no pointer's, text's or array's; a word, none
 // or ok(v), takes the other arm's, as it did (#232)
 let choice_typed(v:int64):bool {
+    resolve_f128_literal(v)                              // c ? x : n, its number arm made an f128 first (#844)
     let b:int64 = nodes[v].b
     let c:int64 = nodes[v].c
     if is_word_value(b) || is_word_value(c) { return true }
@@ -3225,13 +3234,70 @@ let cf128_part(y:int64):int64 {
 // of it made one, as kelvinc's f128_of_literal; and c ? x : 0.5, the
 // literal arm beside an f128
 var f128_calls:Dictionary<int64, bool> = ${:}
+
+// a choice's arm x beside an f128, a number of another type and no
+// clongdouble, made an f128 (#844), as kelvinc's choice
+let f128_arm(x:int64) {
+    if !f128_typable(x) { return }
+    let y:int64 = type_of(x)
+    if failed || y < 0 { return }
+    let k:ykind = types[y].kind
+    if k != Y_CLD && (is_int_kind(k) || is_float_kind(k)) { make_f128(x) }
+}
+
+// x as T and x:T of an f128 and a number (#844), as kelvinc's f128_cast:
+// the converter, f128(n) and x.f64, the nearest, a clongdouble too, as
+// it is written; a literal where an f128 goes is one, 1.5:f128 (#813)
+let resolve_f128_cast(n:int64) {
+    if nodes[n].kind != N_CAST { return }
+    let y:int64 = nodes[n].ty
+    let a:int64 = nodes[n].a
+    if y < 0 || a < 0 || failed { return }
+    if is_f128(y) && f128_lit(a, y) {
+        let moved:node = nodes[a]
+        let nx:int64 = nodes[n].next
+        nodes[n] = moved
+        nodes[n].next = nx
+        return
+    }
+    if !f128_typable(a) { return }
+    let ay:int64 = type_of(a)
+    if failed || ay < 0 || is_f128(y) == is_f128(ay) { return }
+    let nk:ykind = is_f128(y) ? types[ay].kind : types[y].kind
+    if !(is_int_kind(nk) || is_float_kind(nk) || nk == Y_BOOL) { return }
+    if is_f128(y) {
+        var name = $"f128"
+        let f:int64 = make_node(N_ID, made_token(&name))
+        toks[nodes[f].t].line = toks[nodes[n].t].line
+        toks[nodes[f].t].file = toks[nodes[n].t].file
+        nodes[n].kind = N_CALL
+        nodes[n].a = f
+        nodes[n].b = a
+    } else {
+        var word:String = kelvin_type_text(y)
+        let tk:int64 = made_token(&word)
+        toks[tk].line = toks[nodes[n].t].line
+        toks[tk].file = toks[nodes[n].t].file
+        toks[tk].src = toks[nodes[n].t].src
+        nodes[n].kind = N_FIELD
+        nodes[n].a = a
+        nodes[n].t = tk
+        nodes[n].b = 0 - 1
+    }
+    nodes[n].c = 0 - 1
+    nodes[n].ty = 0 - 1
+    nodes[n].flag = 0
+    nodes[a].next = 0 - 1
+}
+
 let resolve_f128_literal(n:int64) {
+    resolve_f128_cast(n)                                 // n as f128, x as f64 (#844)
     if nodes[n].kind == N_COND && nodes[n].b >= 0 && nodes[n].c >= 0 {
         let yb:int64 = type_of(nodes[n].b)
         if is_f128(yb) {
-            f128_lit(nodes[n].c, yb)
+            if !f128_lit(nodes[n].c, yb) { f128_arm(nodes[n].c) }   // c ? x : n (#844): a number arm made an f128
         } else if is_f128(type_of(nodes[n].c)) {
-            f128_lit(nodes[n].b, type_of(nodes[n].c))
+            if !f128_lit(nodes[n].b, type_of(nodes[n].c)) { f128_arm(nodes[n].b) }
         }
         return
     }
@@ -3292,6 +3358,7 @@ let type_of(n:int64):int64 {
     if nodes[n].kind == N_CALL && word_misused(n, false) { return 0 - 1 }   // int(x), cstr(p) (#612); a bare i32 where it is written
     resolve_op(n)                                        // a + b, a struct's operator, is the call of it (#471)
     resolve_bigbits(n)                                   // b.bits[k] of a BigInt, BigInt([b, ...]) (#531)
+    resolve_string_attr(n)                               // String(x) of an f128, "1.5".f128 (#844)
     resolve_attr(n)                                      // x.y, an attribute, of its getter (#131)
     resolve_convert(n)                                   // v.i64, i64(v) (#533)
     pick_call_args(n)                                    // apply(over, 2), the overload of its parameter's type (#537)
@@ -4225,6 +4292,8 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
     if failed { return false }
     if want < 0 { return true }
     if f128_lit(v, want) { return true }                 // a literal where an f128 goes is one (#813)
+    if f128_cld_said(v, want, lead) { return false }     // an f128 and a clongdouble do not mix (#844)
+    if f128_into(v, want) { return true }                // var w:f128 = n, var d:f64 = x (#844)
     let wk:ykind = types[want].kind
     if (wk == Y_PTR || wk == Y_CSTR) && zeros_computed_said(v) { return false }   // (#800)
     if wk == Y_C || wk == Y_FN || wk == Y_TYPEOF || wk == Y_VOID || wk == Y_PARAM { return true }
@@ -4372,7 +4441,7 @@ let var_type_or(a:int64):int64 {
 }
 
 let gen_arg_to(a:int64, p:int64, d:int64):bool {
-    if p >= 0 { f128_lit(a, nodes[p].ty) }               // half(0.1) of an f128's parameter (#813)
+    if p >= 0 && !f128_lit(a, nodes[p].ty) { f128_into(a, nodes[p].ty) }   // half(0.1) of an f128's parameter (#813); half(n) (#844)
     if lent_param(d, p) && is_owner(type_of(a)) {       // an operand its caller keeps, read where it is (#501)
         gen_expr(a)
         return true
@@ -5518,6 +5587,8 @@ let c_name(x:int64):bool {
 // how a call's argument a fits a parameter of type t, as kelvinc's fit:
 // 2 its very type, 1 one it converts to, 0 none; a T fits a T? only
 // where wraps is, the second look (#222)
+var f128_fit_now = false                             // a call's second look, a number to an f128 and an f128 to a number (#844)
+
 let arg_fit(a:int64, t:int64, wraps:bool):int64 {
     if t < 0 { return 0 }
     let k:nkind = nodes[a].kind
@@ -5556,6 +5627,11 @@ let arg_fit(a:int64, t:int64, wraps:bool):int64 {
     if at >= 0 && tk == Y_PTR && types[at].kind == Y_PTR && types[at].elem == types[t].elem && ptr_const(t) { return 1 }   // T^ lent as const T^ (#515)
     if at >= 0 && tk == Y_PTR && is_owner(at) && types[t].elem == at && !is_place(a) { return 1 }   // an owner an expression gives, lent (#187, #515)
     if at >= 0 && is_number_kind(types[at].kind) && is_number_kind(tk) { return 1 }
+    if f128_fit_now && at >= 0 {                         // (#844): converted, as an f64 is, but a clongdouble, as kelvinc's fit
+        let ak:ykind = types[at].kind
+        if is_f128(t) && ak != Y_CLD && (is_int_kind(ak) || is_float_kind(ak) || ak == Y_BOOL) { return 1 }
+        if is_f128(at) && tk != Y_CLD && (is_int_kind(tk) || is_float_kind(tk) || tk == Y_BOOL) { return 1 }
+    }
     if wraps && some_type(t) >= 0 && arg_fit(a, some_type(t), wraps) > 0 { return 1 }
     return 0
 }
@@ -5918,6 +5994,11 @@ let call_target(n:int64):int64 {
     a = 0 - 1
     var d = choose_overload(n, &name, false)
     if d == -1 { d = choose_overload(n, &name, true) }   // a T where a T? goes (#222)
+    if d == -1 {                                         // a number where an f128 goes and an f128 where a number goes, converted where nothing else fits (#844), as kelvinc's
+        f128_fit_now = true
+        d = choose_overload(n, &name, false)
+        f128_fit_now = false
+    }
     if d == -2 && tied_call(n, &name, false) { return targets.get(n, -1) }
     if d == -2 {
         var why = name.copy()
@@ -6001,6 +6082,96 @@ let make_f128(x:int64) {
     nodes[x].c = 0 - 1
     nodes[x].ty = 0 - 1
     nodes[x].flag = 0
+}
+
+// x, an f128, made a number of the type y in its place (#844), as
+// kelvinc's make_converted: its attribute, x.f64, x.i32, x.bool
+let make_attr_of(x:int64, y:int64) {
+    let moved:node = nodes[x]
+    nodes += moved
+    let c:int64 = nodes.count as int64 - 1
+    nodes[c].next = 0 - 1
+    var name:String = kelvin_type_text(y)
+    let tk:int64 = made_token(&name)
+    toks[tk].line = toks[nodes[x].t].line
+    toks[tk].file = toks[nodes[x].t].file
+    toks[tk].src = toks[nodes[x].t].src
+    nodes[x].kind = N_FIELD
+    nodes[x].a = c
+    nodes[x].b = 0 - 1
+    nodes[x].c = 0 - 1
+    nodes[x].t = tk
+    nodes[x].ty = 0 - 1
+    nodes[x].flag = 0
+}
+
+// whether v's type may be asked before it is used (#844), as f128_given
+// asks it: no word of a case, no braces, no nowhere, and no name that is
+// no variable's, an overloaded function's among them
+let f128_typable(v:int64):bool {
+    let k:nkind = nodes[v].kind
+    if (k == N_ID || k == N_CALL) && nodes[v].ty >= 0 && is_case_word(v) { return false }
+    if is_word_value(v) || k == N_ANON || k == N_NULL || bare_init(v) { return false }
+    return !(k == N_ID && var_type(nodes[v].t) < 0)
+}
+
+// the type of v where y goes, as kelvinc's f128_converted sees it (#844):
+// an operator of a struct settled first; arithmetic C reckons of the one
+// type it is of, where an f128 goes, and none of literals alone, 0.1 +
+// 0.2, which stays an error (#813)
+let f128_side_type(v:int64, y:int64):int64 {
+    resolve_op(v)
+    if failed { return 0 - 1 }
+    if untyped_arith(v) {
+        if !is_f128(y) || literal_arith(v) != 0 { return 0 - 1 }
+        return arith_one_type(v)
+    }
+    return type_of(v)
+}
+
+// whether v and y are an f128 and a clongdouble, one each way (#844), and
+// so said with lead, as kelvinc's f128_converted says it: the two do not
+// mix
+let f128_cld_said(v:int64, y:int64, lead:const String^):bool {
+    if v < 0 || y < 0 || failed || !f128_typable(v) || (!is_f128(y) && types[y].kind != Y_CLD) { return false }
+    let vy:int64 = f128_side_type(v, y)
+    if failed || vy < 0 { return false }
+    let wf = is_f128(y)
+    if !(wf && types[vy].kind == Y_CLD) && !(is_f128(vy) && types[y].kind == Y_CLD) { return false }
+    let w:String = kelvin_type_text(y)
+    let got:String = kelvin_type_text(vy)
+    var m = lead^.copy()
+    m += " "
+    m += article_of(&w)
+    m += " "
+    m += &w
+    m += ", and this is "
+    m += article_of(&got)
+    m += " "
+    m += &got
+    m += ": the two do not mix, C's long double being of the platform's size; convert it, as in '"
+    m += wf ? "f128(q)" : "clongdouble(x)"
+    m += "'"
+    value_error(v, m.cstr)
+    return true
+}
+
+// v made of the type y in its place where one is a number and the other
+// an f128 (#844), the user's answer, conversions as an f64's, as
+// kelvinc's f128_converted: f128(n) and x.f64; a bool too, f128(b) and
+// x.bool; a clongdouble is not, f128_cld_said says so. Whether it was
+let f128_into(v:int64, y:int64):bool {
+    if v < 0 || y < 0 || failed || !f128_typable(v) { return false }
+    let yk0:ykind = types[y].kind
+    if !is_f128(y) && !is_int_kind(yk0) && !is_float_kind(yk0) && yk0 != Y_BOOL { return false }   // asked only where an f128 or a number goes
+    let vy:int64 = f128_side_type(v, y)
+    if failed || vy < 0 { return false }
+    let wf = is_f128(y)
+    if wf == is_f128(vy) { return false }
+    let nk:ykind = wf ? types[vy].kind : types[y].kind
+    if nk == Y_CLD || !(is_int_kind(nk) || is_float_kind(nk) || nk == Y_BOOL) { return false }
+    if wf { make_f128(v) } else { make_attr_of(v, y) }
+    return true
 }
 
 // an f128 or a cf128 beside a number of another type in an operator
@@ -6307,6 +6478,56 @@ let big_bit_call(name:cstr, recv:int64, idx:int64, at:int64):int64 {
 // #533): of a number, a bool, an enum's value, text, and of a pointer or
 // a fixed array, which the converter refuses; a struct's member of that
 // name is its own, and so is one of what only C sees
+// String(x) of a struct whose attribute .string is a String, an f128's,
+// a rat64's (#844): that attribute, x.string, as kelvinc's; and "1.5".f128
+// of text, f128(text), of a String its borrow, as "1.5".f64 is f64(text)
+let resolve_string_attr(n:int64) {
+    let k:nkind = nodes[n].kind
+    if k == N_FIELD && tok_is(nodes[n].t, "f128") && nodes[n].a >= 0 && !names_type(nodes[n].a) && f128_typable(nodes[n].a) {
+        let a:int64 = nodes[n].a
+        let y:int64 = type_of(a)
+        if failed || y < 0 || (types[y].kind != Y_CSTR && types[y].kind != Y_STRING) { return }
+        var arg:int64 = a
+        if types[y].kind == Y_STRING {
+            if !is_place(a) {
+                gen_error(a, "f128(...) of a String that an expression gives: bind it to a variable first")
+                return
+            }
+            arg = make_node(N_ADDR, nodes[a].t)
+            nodes[arg].a = a
+        }
+        var name = $"f128"
+        let f:int64 = make_node(N_ID, made_token(&name))
+        toks[nodes[f].t].line = toks[nodes[n].t].line
+        toks[nodes[f].t].file = toks[nodes[n].t].file
+        nodes[n].kind = N_CALL
+        nodes[n].a = f
+        nodes[n].b = arg
+        nodes[n].c = 0 - 1
+        nodes[n].flag = 0
+        nodes[arg].next = 0 - 1
+        return
+    }
+    if k != N_CALL || nodes[n].a < 0 || (nodes[nodes[n].a].kind != N_ID && nodes[nodes[n].a].kind != N_TYPE) || !tok_is(nodes[nodes[n].a].t, "String") { return }
+    let x:int64 = nodes[n].b
+    if x < 0 || nodes[x].next >= 0 || !f128_typable(x) { return }
+    let y:int64 = type_of(x)
+    if failed || y < 0 || types[y].kind != Y_STRUCT || struct_of(y) < 0 || is_owner(y) { return }
+    var nm = $"string"
+    let st:int64 = made_token(&nm)
+    toks[st].line = toks[nodes[nodes[n].a].t].line
+    toks[st].file = toks[nodes[nodes[n].a].t].file
+    toks[st].src = toks[nodes[nodes[n].a].t].src
+    let g:int64 = method_named(recv_tok(y), st)
+    if g < 0 || attributes.get(g, 0) == 0 { return }
+    nodes[n].kind = N_FIELD
+    nodes[n].a = x
+    nodes[n].t = st
+    nodes[n].b = 0 - 1
+    nodes[n].c = 0 - 1
+    nodes[n].flag = 0
+}
+
 let resolve_convert(n:int64) {
     if nodes[n].kind != N_FIELD { return }
     let t:int64 = nodes[n].t
@@ -12895,6 +13116,7 @@ let member_value_ok(v:int64, f:int64, s:int64):bool {
     let y:int64 = nodes[f].ty
     if y < 0 || failed { return !failed }
     if f128_lit(v, y) { return true }                    // {0.1, 2} of a struct whose member is an f128 (#813)
+    if f128_into(v, y) { return true }                   // {n, d} (#844)
     let k:ykind = types[y].kind
     if k == Y_FN { return !fn_name_refused(v, y) }       // {twice, 1} of a member that is a function: the overload of its type (#764)
     var lead = $"'"
@@ -12937,6 +13159,7 @@ let bare_init(n:int64):bool {
 let fits_value(n:int64, t:int64):bool {
     if t < 0 { return false }
     if f128_lit(n, t) { return true }                    // 0.1 as some(0.1) of an f128? (#813)
+    if f128_into(n, t) { return true }                   // n as some(f128(n)) (#844)
     let k:nkind = nodes[n].kind
     let tk:ykind = types[t].kind
     let literal = k == N_NUM || k == N_CHAR || k == N_BOOL || (k == N_UNARY && tok_is(nodes[n].t, "-") && nodes[nodes[n].a].kind == N_NUM)
@@ -15416,6 +15639,8 @@ let gen_expr_of(n:int64)    // a prototype: gen_expr writes n by it
 // them where the call's arguments end (#441)
 let gen_expr(n:int64) {
     resolve_anon_word(n)                                 // (#694)
+    resolve_f128_literal(n)                              // (#844): n as f128, c ? x : n
+    resolve_string_attr(n)                               // (#844): String(x), "1.5".f128
     resolve_op(n)
     resolve_bigbits(n)
     resolve_attr(n)
@@ -17987,6 +18212,11 @@ let gen_assign(n:int64) {
         let py:int64 = type_of(nodes[n].a)
         if failed { return }
         f128_lit(nodes[n].b, py)
+    }
+    if tok_is(nodes[n].t, "=") && nodes[n].a >= 0 && nodes[n].b >= 0 && !f128_lit_form(nodes[n].b) {   // xs[0] = n, p.x = n, m = x (#844)
+        let py:int64 = type_of(nodes[n].a)
+        if failed { return }
+        f128_into(nodes[n].b, py)
     }
     if tok_is(nodes[n].t, "=") && nodes[n].b >= 0 && (nodes[nodes[n].b].kind == N_ARRAY || nodes[nodes[n].b].kind == N_DICT || nodes[nodes[n].b].kind == N_SET) && literal_names_overload(n, nodes[n].b) { return }
     if tok_is(nodes[n].t, "=") && nodes[n].b >= 0 && (nodes[nodes[n].b].kind == N_DICT || nodes[nodes[n].b].kind == N_SET) && nodes[nodes[n].b].b >= 0 && untyped_key_refused(nodes[nodes[n].b].b) { return }   // s = ${1.5}: an assignment's ${...} is of its elements' type, no key's (#774)   // a = $[twice]: an assignment's $[...] is of its elements' type, which an overloaded name has not, as kelvinc says it (#769)
@@ -22809,7 +23039,7 @@ let fn_type_text(fn:int64):String {
 // check_typed_value says it: text and numbers by what they are, else its
 // type; "" where it is one, or what only C sees (#339, #340)
 let value_mismatch_text(v:int64, vy:int64):String {
-    if f128_lit(v, vy) { return $"" }                   // var x:f128 = 0.1 (#813): the literal read as an f128
+    if f128_lit(v, vy) || f128_into(v, vy) { return $"" }   // var x:f128 = 0.1 (#813): the literal read as an f128; = n (#844)
     let k:nkind = nodes[v].kind
     let vk:ykind = types[vy].kind
     let number = k == N_NUM || k == N_CHAR || k == N_BOOL || (k == N_UNARY && tok_is(nodes[v].t, "-") && nodes[nodes[v].a].kind == N_NUM)
@@ -26486,7 +26716,7 @@ let gen_program() {
             }
             if nodes[d].ty < 0 { set_ty(d, inferred(d)) }       // (#214)
             if failed { return }
-            if nodes[d].a >= 0 { f128_lit(nodes[d].a, nodes[d].ty) }   // let G:f128 = 0.1 (#813)
+            if nodes[d].a >= 0 && !f128_lit(nodes[d].a, nodes[d].ty) { f128_into(nodes[d].a, nodes[d].ty) }   // let G:f128 = 0.1 (#813); = n (#844)
             write_type(nodes[d].ty)                      // a function type inferred, let f := g (#428)
             if lazy_externs.contains(d) {                // a module's global, given its value at its first use by its module: read through its getter, as kelvinc's (#493, #730)
                 first_use[tok_text(nodes[d].t)] = d

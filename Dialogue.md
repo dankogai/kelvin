@@ -16007,3 +16007,14 @@ an error that says to convert it, f128(q), which is exact.
 Details are provisional P848.
 
 There are 1900 tests, and all pass with clang and with gcc 15.
+
+### 891. an f128 where any number goes
+
+**Claude** made #844: an f128 takes any number where a type is
+written and goes where any number goes, as an f64, in both compilers;
+x as T, String(x) and "1.5".f128. With it the order after #837 is
+done.
+
+Details are provisional P849.
+
+There are 1899 tests, and all pass with clang and with gcc 15.

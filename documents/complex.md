@@ -242,7 +242,8 @@ with no import, as `f128` is.
     branch cuts, and a zero's sign says which side of a cut: `sqrt` of
     `(-4.0+0.0.i)` is `(0.0+2.0.i)`, and of `(-4.0-0.0.i)` `(0.0-2.0.i)`.
   - A literal beside a `cf128` in `pow` is an `f128`, exactly: `pow(z,
-    0.5)`, `pow(2, z)`. A variable is not: `pow(z, f128(d))`.
+    0.5)`, `pow(2, z)`. A variable is converted (#844), `pow(z, d)` of
+    an `f64` is `pow(z, f128(d))`.
   - With them, what the prelude's `cf128` could not name, a module of
     the prelude being built without math: `cf128(z)` of a `cf64`, a
     `cf32`, a `ci64` and a `CBF`; `cf64(z)` and `CBF(z)` of a `cf128`.

@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #843.
+What is left, checked against the code after #844.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -9,14 +9,12 @@ What is left, checked against the code after #843.
 
 ## Open
 
-- `f128` no different from `f64` and `f32` in what it has, the user's
-  order after #837, with the answers: conversions as an f64's both
-  ways, `clongdouble` not mixed, the functions the nearest, push each.
-  Ordered and not yet done:
-  - `String(x)` and `"1.5".f128`, of the compilers.
-  - Any number where an `f128` is written and an `f128` where a number
-    is, `var w:f128 = n`, `var d:f64 = x`, an argument, a result, `x as
-    T` and `1.5:f128`, in both compilers.
+- `f128` and `f64`, what differs still, found as #838 to #844 were
+  made, not ordered:
+  - `x += b` of a `bool`, which an f64's `x + b` refuses too, and an
+    f64's `x += b` takes, as C does.
+  - A `cf64` of a `cf128` and back need `#import <BigNum>`, the
+    prelude's module being built without math.
 - `f128`, what is left of it, each found as it was made (#811 to
   #815):
   - `lgamma` by its zeros below -2 keeps some 21 bits past the
@@ -98,8 +96,6 @@ What is left, checked against the code after #843.
 - Both, C's error where Kelvin's words could come (#810 found):
   - `String(x)` of an `i128` or a `u128`.
   - `x % 1`, `x & 1` and `x << 1` of a float.
-  - `String(x)` of a struct that has `.string`, a `rat64` or an `f128`
-    (#811 found).
 - kelvinc: a program whose file has the name of a module of the
   prelude, math.k or f128.k, is read as that module, built without it:
   `d.sqrt()` in a math.k is `f64 has no member 'sqrt'`, and kc builds
@@ -159,14 +155,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #843 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #844 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P833 to P848, the details of #828 to #843, until reviewed; the
+- P833 to P849, the details of #828 to #844, until reviewed; the
   reviews confirmed every row to P832, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -174,7 +170,7 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 598 programs of tests/run and examples, and
+- kc builds each of the 599 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1275 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -236,7 +232,10 @@ The numbers:
   numbers and `fabs` and `abs` as functions, `.isnan` and its kin,
   `.bool` and `n.f128` (#839); `erf` and `erfc` (#840); `lgamma` and
   `tgamma` (#841); a `cf128`'s `pow` (#842); a number of any type
-  beside an f128, and `f128(q)` and `clongdouble(x)` (#843).
+  beside an f128, and `f128(q)` and `clongdouble(x)` (#843); an f128
+  where any number is written and any number where an f128 is, `x as
+  T`, `String(x)` and `"1.5".f128`, in both compilers, and `String(x)`
+  of a `rat64` with it (#844).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

@@ -287,8 +287,8 @@ runs. It has what an `f64` has, above, and what this section adds.
   - Arithmetic of literals is no literal: `var x:f128 = 0.1 + 0.2` is
     an error, as C reckons it in `f64`s. Write `x = 0.1`, then `x +=
     0.2`.
-  - A variable is no literal either: `var x:f128 = d` of an `f64` is
-    an error that says so. Write `f128(d)`, which is exact.
+  - A variable is no literal: `var x:f128 = d` of an `f64` is the
+    f64's value, converted, below.
 - **Made of a number,** exactly where the number fits 113 bits.
   - `f128(n)` of an integer of any type, `i8` to `u128`: exact up to
     113 bits, the nearest past them.
@@ -310,10 +310,29 @@ runs. It has what an `f64` has, above, and what this section adds.
   - Text that is none is a NaN, as a `BigFloat`'s: `f128("x")`,
     `f128("1.5x")`, `f128("")`.
 - **To a number:** `f64(x)` and `x.f64`, and so `f32`, and the integers
-  `i8` to `u128`.
+  `i8` to `u128`, and `x.bool`, C's truth.
   - An `f64` and an `f32` are the nearest, rounded once.
   - An integer is toward zero, and its type's limit past its range, as
     every converter gives (#513); 0 of a NaN.
+- **Where a type is written** (#844), an f128 takes any number and goes
+  where any number goes, as an `f64` does, converted as C converts an
+  `int` where a `double` goes: `f128(n)`, `x.f64`, `x.i32`, the
+  nearest.
+  - A declaration and an assignment, `var w:f128 = n`, `var d:f64 =
+    x`; an argument, `half(n)`; a result, `return n`, `{ x }`; a member
+    and an element, `{n, d}`, `[n, d]`, `xs[0] = n`; a Dictionary's
+    value and an Optional's; a choice's arm, `c ? x : n`.
+  - `x as T` and `x:T`, `n as f128`, `x as i32`, `1.5:f128`.
+  - A function that takes an f128 takes a number where none of its
+    overloads takes it as it is: `sin(n)` of an `i32` is still the
+    f64's, and `pow(x, d)` of an f128 and an `f64` is `pow(x,
+    f128(d))`.
+  - Arithmetic of one type, `d * 2`, is converted too; of literals
+    alone, `0.1 + 0.2`, it stays an error (#813).
+  - A `bool` is 1.0 or 0.0, `f128(b)`.
+  - A `clongdouble` is not converted: `var q:clongdouble = x` is an
+    error that says to write `clongdouble(x)`; `x as clongdouble` and
+    `q as f128` convert, written.
 - **Arithmetic** (#812): `+ - * /`, `+=` and its kin, and the square
   root, `x.sqrt()` and `sqrt(x)`.
   - Each result is the nearest f128 to what it is exactly, a tie to the
@@ -350,8 +369,9 @@ runs. It has what an `f64` has, above, and what this section adds.
     says to convert it, `f128(q)` ([why](#f128-or-clongdouble-use-f128)).
 - **Its text** is an `f64`'s way with 36 digits (#258, #259): every
   digit it takes to read it back, a point always, `1.0`.
-  - `println(x)`, a template's `${x}`, `x.string`, a String, and
-    `x.cstr`.
+  - `println(x)`, a template's `${x}`, `x.string` and `String(x)`
+    (#844), a String, and `x.cstr`.
+  - `"1.5".f128` and `s.f128` of text read it, `f128(text)` (#844).
   - The zeros at the end are left out: `f128(1.5)` is `1.5`.
   - An exponent where it is past 2 to the 113 or below 0.0001:
     `1e+40`.
@@ -474,8 +494,8 @@ runs. It has what an `f64` has, above, and what this section adds.
   - A literal beside an f128 is an f128: as a method's argument,
     `x.pow(0.5)`, and as a function's, `pow(x, 0.5)` (#824), though
     `pow` is many functions.
-    - A variable there is not: `pow(x, d)` of an `f64` is an error.
-      Write `pow(x, f128(d))`, or `x ** d`.
+    - A variable there is converted, as anywhere (#844): `pow(x, d)`
+      of an `f64` is `pow(x, f128(d))`.
   - `BigFloat(x)` is an f128 as a `BigFloat`, exactly, and `f128(b)`
     the nearest f128 to a `BigFloat`, with `#import <BigNum>`
     ([bigfloat.md](bigfloat.md)).
@@ -614,7 +634,8 @@ The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing 
 | | `.isNaN` | whether it is NaN, a `bool` (#382) |
 | | `.isInfinite`, `.isFinite` | whether it is `inf` or `-inf`; whether it is neither infinite nor NaN, `bool`s (#384) |
 | | `.i8` ... `.u64`, `.f32`, `.f64`, `.f128`, `.bool` | a conversion, `i64(v)` written after the value; of an `f128`, `.i8` to `.u128` too; `.f128` of any number (#839) |
-| `f128` | `.string` | its text, a String, which print shows |
+| `f128` | `.string`, `String(x)` | its text, a String, which print shows (#844) |
+| | `x as T`, `x:T`, `T(x)` | a number of it and an f128 of a number, the nearest; and where a type is written, as an `f64` (#844) |
 | | `+ - * /`, `+=` `-=` `*=` `/=` | the nearest f128, with an `f128` or any other number but a `clongdouble` on the other side, made an f128 first (#812, #843) |
 | | `x % y`, `%=` | C's `fmod`, exact, of `x`'s sign, with an `f128` or any other number on the other side (#823, #843) |
 | | `-x`, `== != < <= > >=` | the other sign; compared with an `f128` or any other number (#843) |
@@ -634,6 +655,6 @@ The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing 
 | | `.hi`, `.lo` | its bits, two `u64`s |
 | | `.i` | a `cf128`, `cf128(0, x)`: the value rotated a quarter turn ([complex.md](complex.md), #832) |
 | | `BigFloat(x)`, `f128(b)` | with `#import <BigNum>`: an f128 as a `BigFloat`, exactly; the nearest f128 to a `BigFloat` (#815) |
-| text | `.f64`, `.f32` | read a number from text, `f64("1.5")` |
+| text | `.f64`, `.f32`, `.f128` | read a number from text, `f64("1.5")`; `"1.5".f128` is `f128("1.5")` (#844) |
 
 The details are in [properties.md](properties.md).

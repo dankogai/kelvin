@@ -119,6 +119,7 @@ let f128(n:i16):f128 { f128(n as i128) }
 let f128(n:u16):f128 { f128_pack(false, 0, n as u128, false) }
 let f128(n:i8):f128 { f128(n as i128) }
 let f128(n:u8):f128 { f128_pack(false, 0, n as u128, false) }
+let f128(b:bool):f128 { b ? f128_pack(false, 0, 1, false) : f128_a_zero(false) }   // 1.0 of true and 0.0 of false, as C converts (#844)
 
 // of an f64 or an f32, exactly: every one of them is an f128
 let f128(x:f64):f128 {
