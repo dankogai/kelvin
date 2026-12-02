@@ -804,6 +804,7 @@ static Expr *drop_cstr(Expr *v, Type *target);
 static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos);
 static bool literal_to_f128(Expr *v, Type *want);
 static bool is_f128(Type *t);
+static Type *cf128_part(Type *t);
 static bool count_var(Expr *e);
 static void member_value(Expr *v, Type *want, const char *lead, Pos pos);
 static bool computed_decl; /* while a declaration's value is read, at computed_decl_pos (#779) */
@@ -6966,7 +6967,28 @@ static Type *value_type_of(Expr *e) {
                 Type *r = ((Decl *)e->cands.data[i])->ret;
                 ret = r && !strcmp(kelvin_type(r), kelvin_type(ret)) ? ret : NULL;
             }
-            return ret;
+            if (ret || !e->unseen)
+                return ret;
+            /* x / xs.count (#832): what only C sees, a count, is no struct of
+               Kelvin's, so the overloads that take one there are not what C
+               chooses: the result is the others', where they agree. An f128
+               over a count was no type once cf128's operators stood beside
+               f128's, and a BigInt times one none with <BigNum>'s CBR */
+            bool any = false;
+            for (int i = 0; i < e->cands.len; i++) {
+                Decl *d = e->cands.data[i], *rec = NULL;
+                bool record = false;
+                for (int k = 0; k < e->items.len && k < d->params.len; k++)
+                    record = record || (e->unseen[k] && type_class(param_type(((Var *)d->params.data[k])->type), &rec) == 's');
+                if (record)
+                    continue;
+                if (!any)
+                    ret = d->ret;
+                else if (!ret || !d->ret || strcmp(kelvin_type(d->ret), kelvin_type(ret)))
+                    return NULL;
+                any = true;
+            }
+            return any ? ret : NULL;
         }
         Decl *f = e->a->kind == E_IDENT ? function_named(e->a->text) : NULL;
         if (f)
@@ -8662,6 +8684,21 @@ static bool is_f128(Type *t) {
     return base && (!strcmp(base, "f128.k") || !strcmp(base, "f128.kh"));
 }
 
+/* the type of the parts of the prelude's cf128 (#832), a complex number of
+   two f128s, which is the prelude's f128; NULL of any other type */
+static Type *cf128_part(Type *t) {
+    Decl *r = NULL;
+    t = t ? unqualified(t) : NULL;
+    if (!t || t->kind != T_BASE || type_class(t, &r) != 's' || !r || !r->name || strcmp(r->name, "cf128") || r->members.len != 2)
+        return NULL;
+    const char *slash = r->pos.file ? strrchr(r->pos.file, '/') : NULL;
+    const char *base = slash ? slash + 1 : r->pos.file;
+    if (!base || (strcmp(base, "f128.k") && strcmp(base, "f128.kh")))
+        return NULL;
+    Type *part = ((Var *)r->members.data[0])->type;
+    return is_f128(part) ? part : NULL;
+}
+
 /* A number literal where an f128 goes is read as one (#813), exact to
    113 bits, the user's answer: 0.1 is the nearest f128 to a tenth, where
    an f64 first would be the f64's. v, a literal in digits, inf or nan,
@@ -8734,9 +8771,39 @@ static bool f128_of_literal(Expr *call) {
     return true;
 }
 
+/* cf128(0.1, 0.2) and complexFloat128(...) (#832): each literal is read as
+   an f128, exactly, where every other argument is an f128 and the name is
+   the prelude's alone; beside an f64 or an i64 variable a literal is as it
+   was, and the maker of two f64s or of two i64s takes them */
+static void cf128_literals(Expr *call) {
+    if (!call->a || call->a->kind != E_IDENT || !call->a->text || names_local(call->a) ||
+        (strcmp(call->a->text, "cf128") && strcmp(call->a->text, "complexFloat128")) || !function_named("cf128"))
+        return;
+    List cands = overloads_of("cf128", NULL);
+    Type *part = NULL;
+    for (int c = 0; c < cands.len; c++) {
+        Decl *cd = cands.data[c];
+        Type *p = cf128_part(cd->ret);
+        if (!p)
+            return; /* one of the program's own of the name */
+        part = p;
+    }
+    bool literal = false;
+    for (int k = 0; k < call->items.len; k++) {
+        Expr *x = call->items.data[k];
+        if (f128_literal_form(x))
+            literal = true;
+        else if (!is_f128(value_type(x)))
+            return;
+    }
+    for (int k = 0; part && literal && k < call->items.len; k++)
+        literal_to_f128(call->items.data[k], part);
+}
+
 static void resolve_call(Expr *call) {
     if (f128_of_literal(call))
         return;
+    cf128_literals(call);
     resolve_call_of(call);
     if (call->a && call->a->kind == E_IDENT)
         ns_mark(call, call->a->text);
@@ -9066,6 +9133,10 @@ static Expr *resolve_operator(Expr *e, const char *op, Expr *a, Expr *b) {
     if (b && is_f128(ta) && literal_to_f128(b, ta)) /* x + 0.1 (#813): the literal beside an f128 is one, exactly */
         tb = arg_type(b);
     else if (b && is_f128(tb) && literal_to_f128(a, tb))
+        ta = arg_type(a);
+    else if (b && cf128_part(ta) && literal_to_f128(b, cf128_part(ta))) /* z * 0.5 (#832): and beside a cf128 */
+        tb = arg_type(b);
+    else if (b && cf128_part(tb) && literal_to_f128(a, cf128_part(tb)))
         ta = arg_type(a);
     bool record = (ta && type_class(ta, &r) == 's') || (tb && type_class(tb, &r) == 's') || may_be_record(a) ||
                   (b && may_be_record(b));

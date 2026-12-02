@@ -1090,3 +1090,7 @@ So far the changes from C are these, by topic.
   `.i128` (#830)
 - `#import <GaussianPrime>`: `z.isGaussianPrime` of a `ci64`, a `ci128`
   and a `CBI`, whether a Gaussian integer is a Gaussian prime (#831)
+- `cf128` is a complex number of two `f128`s, the prelude's with no
+  import, as `f128` is: its makers, operators, `conj`, `norm`, `abs`
+  and text; a literal in `cf128(0.1, 0.2)` and beside one is an f128,
+  exactly (#832)

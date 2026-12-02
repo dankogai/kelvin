@@ -107,8 +107,9 @@ the design decisions, numbered `#N` throughout, are in
 - [modules.md](modules.md): `#import` of Kelvin files, `modules/`, a
   module as `M.kh` and `libkM`, `kelvinc --lib`.
 - [math.md](math.md): math.h for `f64` and `f32`, the prelude's (#591).
-- [complex.md](complex.md): complex numbers (#829): `cf64` and `cf32`,
-  of floats, and `ci64`, a Gaussian integer, with no import; and
+- [complex.md](complex.md): complex numbers (#829): `cf64`, `cf32`
+  and `cf128`, of floats, and `ci64` and `ci128`, Gaussian integers,
+  with no import; and
   `CBR`, `CBF` and `CBI`, of any size, in short.
 - [rational.md](rational.md): `#import <Rational>`, `rat64`, a
   numerator over a denominator, `1.over(3)`, exact arithmetic, with

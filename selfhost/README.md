@@ -2377,6 +2377,14 @@ kc reads what it is written in, and little more.
     the literal, and an arm of a choice beside an f128.
   - method_chosen asks it too (#814), where each method of the name
     takes an f128 there: `f128.random(10)`.
+  - cf128 (#832), the f128 module's complex number, as kelvinc's:
+    - kc.k's load_prelude reads f128.kh where the files name `cf128`
+      or `complexFloat128` too.
+    - resolve_f128_literal makes each literal of `cf128(0.1, 0.2)` an
+      f128, where every other argument is one and the name is the
+      prelude's alone, `Kelvin.cf128` too; resolve_op a literal beside
+      a cf128, `z * 0.1`. cf128_part tells the type.
+    - tests/run's complex_f128.k has them.
   - choose_overload asks it a second time (#824), beside an f128:
     `pow(x, 0.5)`.
     - The functions of the name that have as many parameters as the

@@ -781,14 +781,14 @@ let load_prelude(mods:String^):bool {
         // see that type
         var one:$[int64] = $[]
         for t in 0..<first {
-            if one.count == 0 && toks[t].kind == T_ID && (tok_is(t, w) || (k == 2 && tok_is(t, "float128"))) { one += t }
+            if one.count == 0 && toks[t].kind == T_ID && (tok_is(t, w) || (k == 2 && (tok_is(t, "float128") || tok_is(t, "cf128") || tok_is(t, "complexFloat128")))) { one += t }   // cf128 is the module's too (#832)
         }
         if one.count == 0 { continue }
         var none:$[int64] = $[]
         own_types(&one, &none, &none)
         var named = false
         for t in 0..<first {
-            if !named && toks[t].kind == T_ID && (tok_is(t, w) || (k == 2 && tok_is(t, "float128"))) && !own_name(t) { named = true }
+            if !named && toks[t].kind == T_ID && (tok_is(t, w) || (k == 2 && (tok_is(t, "float128") || tok_is(t, "cf128") || tok_is(t, "complexFloat128")))) && !own_name(t) { named = true }
         }
         if !named { continue }
         var imported = false

@@ -15863,3 +15863,16 @@ modules/GaussianPrime.k, a library as `<Prime>` is, on it and on
 Details are provisional P836.
 
 There are 1875 tests, and all pass with clang and with gcc 15.
+
+### 879. cf128, a complex number of two f128s
+
+**Claude** made #832 in a copy: `cf128` at the end of modules/f128.k,
+and in both compilers the names that bring the module in and a
+literal's reading. It found that a module of the prelude is built
+without math, so `cf128` names no `cf64` there, and left that to the
+functions' number. It checked 16210 results against exact Fractions,
+none differing.
+
+Details are provisional P837.
+
+There are 1880 tests, and all pass with clang and with gcc 15.

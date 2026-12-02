@@ -1,6 +1,6 @@
 # Complex numbers: of floats, of integers, and of any size
 
-A number of two parts, real and imaginary, named by what its parts are: `cf64` and `cf32` of floats, `ci64` and `ci128` of integers, with no import; `CBR`, `CBF` and `CBI` of numbers of any size, with `#import <BigNum>`.
+A number of two parts, real and imaginary, named by what its parts are: `cf64`, `cf32` and `cf128` of floats, `ci64` and `ci128` of integers, with no import; `CBR`, `CBF` and `CBI` of numbers of any size, with `#import <BigNum>`.
 
 ## Synopsis
 
@@ -24,6 +24,7 @@ says what the parts are (#818):
 |---|---|---|---|---|---|
 | `cf64` | two `f64`s | `complexFloat64` | none | rounded, as an `f64`'s | `(1.5-2.0.i)` |
 | `cf32` | two `f32`s | `complexFloat32` | none | rounded, as an `f32`'s | `(1.5-2.0.i)` |
+| `cf128` | two `f128`s | `complexFloat128` | none | rounded, as an `f128`'s | `(1.5-2.0.i)` |
 | `ci64` | two `i64`s | `complexInt64` | none | exact; `/` cut toward zero | `(3-4.i)` |
 | `ci128` | two `i128`s | `complexInt128` | none | exact; `/` cut toward zero | `(3-4.i)` |
 | `CBR` | two `BigRat`s | `complexBigRat` | `<BigNum>` | exact, `/` too | `((1n/2n)+(-1n/3n).i)` |
@@ -42,8 +43,8 @@ says what the parts are (#818):
   - `conj(z)` and `norm(z)`, each a method too, and `z.i`, `z` times
     `i`;
   - `x.i` of a part's type, the number rotated a quarter turn: `2.0.i`
-    is a `cf64`, `2.i` a `ci64`, `2n.i` a `CBI`, and `n.i` of an
-    `i128` a `ci128`.
+    is a `cf64`, `2.i` a `ci64`, `2n.i` a `CBI`, `n.i` of an `i128` a
+    `ci128`, and `x.i` of an `f128` a `cf128`.
 - **Its text** is its parts' texts, a sign between them and `.i`, in
   parentheses: `(1.5-2.0.i)`.
   - It pastes back as the number, `1.5-2.0.i` being 1.5 less `2.0.i`.
@@ -58,7 +59,6 @@ says what the parts are (#818):
 - **No order**: a complex number has no `<`.
 - **C99's `_Complex`** is left out on purpose (#404): the word is an
   error that names `cf64` and `cf32`.
-- **Not made**: `cf128`, of two `f128`s.
 
 ### Of floats: `cf64` and `cf32`
 
@@ -72,7 +72,7 @@ says what the parts are (#818):
     - Those name nothing of the prelude now: a program that writes one
       is C's error, as of any name that is no type.
     - Each is a program's own to give, with no hiding of math's.
-  - One of two `f128`s, `cf128`, is not made.
+  - One of two `f128`s is `cf128`, below.
 - **Making one**: `cf64(re, im)`, `cf64(re)`, `polar(r, theta)`,
   `(cf64){re, im}`, and `cf64(z)` of a `cf32` (or `cf32(z)` of a `cf64`);
   `cf64(text)` of its text, below.
@@ -160,6 +160,45 @@ says what the parts are (#818):
 - kelvinc compiles with `-ffp-contract=off`, so clang computes `a * b +
   c` with two roundings, as gcc does, and the results are the same with
   both.
+
+### Of two f128s: `cf128`
+
+`cf128` (#832) is a complex number of two `f128`s
+([f128.md](f128.md)), `complexFloat128` by its long name: the prelude's
+with no import, as `f128` is.
+
+- **Making one**: `cf128(re, im)` and `cf128(re)`, of `f128`s, of
+  `f64`s or of `i64`s; `(cf128){re, im}`; `x.i` of an `f128`.
+  - A literal there is an `f128`, exactly: `cf128(0.1, 0.2)` is of the
+    nearest `f128`s to a tenth and to a fifth, not of the `f64`s made
+    wider.
+    - Where every other argument is an `f128`, or a literal too;
+      beside an `f64` or an `i64` variable a literal is as the
+      variable is, `cf128(d, 0.25)`.
+- **Operators**: `+`, `-`, `*`, `/` and unary `-`, with a `cf128`, an
+  `f128`, an `i64` or an `f64` on either side; `==` and `!=`; `+=` and
+  its kin.
+  - Each part is an `f128`'s result, rounded as it is; `a * b` and
+    `a / b` are of several, and are not the nearest to what they are
+    exactly.
+  - A literal beside a `cf128` is an `f128`, exactly: `z * 0.1`.
+  - `a / b` is by Smith's algorithm, as a `cf64`'s; by 0 an infinity
+    or a NaN in each part, and by an infinity 0.
+  - A `cf128` and a `cf64` do not mix, and it has no `<`: errors.
+- **Parts**: `conj(z)`; `norm(z)`, `real² + imag²`; `abs(z)`, the
+  nearest `f128` to its magnitude, with no overflow where the norm
+  has one. Each is a method too; `z.i` is `z` times `i`.
+- **Its text**: `println` shows `cf128(1.5, -2)` as `(1.5-2.0.i)`, each
+  part an `f128`'s text, every digit of 36, both parts always.
+  - `z.dec` is `(+1.5-2.0.i)` and `z.hex` `(+0x1.8p0-0x1p+1.i)`.
+  - `cf128(text)` reads each, and a part alone, `1.5`, `2.0.i`, and
+    `{real: 1.5, imag: -2.0}`, as `cf64(text)` does; text that is none
+    is a NaN in both parts.
+- **Its functions**, `exp`, `log`, `sqrt`, the sines and `pow`, its
+  angle, and what makes a `cf64` or a `CBF` of it, come with `#import
+  <BigNum>`, as an `f128`'s functions do.
+  - A module of the prelude is built without math, so the prelude's
+    `cf128` names no `cf64`.
 
 ### Of integers, Gaussian integers: `ci64` and `ci128`
 
@@ -255,6 +294,8 @@ They come with `#import <BigNum>`, and are described with it, in
 
 ## Where it lives
 
+- `cf128`: `modules/f128.k`, the prelude's `f128`'s module, which a
+  program that names `cf128` or `complexFloat128` has.
 - `cf64`, `cf32`, `ci64` and `ci128`: `modules/math.k`, a module of the prelude
   (#591), with no import; [math.md](math.md) says how a name brings it
   in.
@@ -274,6 +315,8 @@ conj(z:ci64):ci64, norm(z:ci64):int64, abs(z:ci64):float64, arg(z:ci64):float64
 gcd(a:ci64, b:ci64):ci64, pow(z:ci64, n:int64):ci64
 ci128(real:int128, imag:int128):ci128, ci128(z:ci64):ci128, ci64(z:ci128):ci64, gcd(a:ci128, b:ci128):ci128   // and the rest, as a ci64's (#830)
 exp(z:cf64):cf64, sin(z:cf64):cf64, pow(z:cf64, w:cf64):cf64, pow(z:cf64, x:float64):cf64   // and so for each of math's, and of a cf32
+cf128(real:float128, imag:float128):cf128, cf128(real:float128):cf128      // and of float64s, and of int64s (#832)
+cf128(text:cstr):cf128, conj(z:cf128):cf128, norm(z:cf128):float128, abs(z:cf128):float128
 ```
 
 ## Properties and methods
@@ -291,6 +334,13 @@ exp(z:cf64):cf64, sin(z:cf64):cf64, pow(z:cf64, w:cf64):cf64, pow(z:cf64, x:floa
 | | `.cstr` | the same text, a `cstr` |
 | | `.hex`, `.dec` | `(+0x1.8p0-0x1p+1.i)` and `(+1.5-2.0.i)`: its parts' texts and `.i`, a `String` (#559) |
 | | `cf64(text)`, `cf32(text)` | of its text: `(1.5-2.0.i)`, `(+1.5-2.0.i)`, `{real: 1.5, imag: -2.0}`, or a part alone, `1.5`, `2.0.i`; a `cstr` or a `String` by reference; text that is none is a NaN in both parts (#569) |
+| `f128` | `.i` | a `cf128`: `cf128(0, x)` (#832) |
+| `cf128` | `.real`, `.imag` | the parts, fields, `f128`s (#832) |
+| | `+`, `-`, `*`, `/`, prefix `-`, `==`, `!=` | each part an `f128`'s, with a `cf128`, an `f128`, an `i64` or an `f64` on either side; a literal there an `f128` |
+| | `.conj()`, `.norm()`, `.abs()`, `.i` | the conjugate; `real² + imag²` and the magnitude, the nearest, `f128`s; `z` times `i` |
+| | `.string`, `${z}`, `println(z)`, `.cstr` | `(1.5-2.0.i)`: each part an `f128`'s text, both always |
+| | `.hex`, `.dec` | `(+0x1.8p0-0x1p+1.i)` and `(+1.5-2.0.i)`, `String`s |
+| | `cf128(text)` | of its text, as `cf64(text)`; a NaN in both parts of text that is none |
 | `i64` | `.i` | a `ci64`: `ci64(0, n)`, as `4.i` (#819) |
 | `ci64` | `.real`, `.imag` | the parts, fields, `i64`s (#819) |
 | | `.conj()`, `.gcd(w)`, `.pow(n)`, `.i` | a `ci64`: the conjugate, the greatest common divisor, `z` to an `i64` of 0 or more, `z` times `i` |

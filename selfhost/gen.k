@@ -1240,6 +1240,7 @@ let value_mismatch_text(v:int64, vy:int64):String    // a prototype: ?? asks it 
 let f128_lit(v:int64, y:int64):bool                  // a prototype: resolve_op asks it (#813)
 let f128_lit_form(v:int64):bool                      // prototypes: method_chosen asks them (#814)
 let is_f128(y:int64):bool
+let f128_given(a:int64):bool                         // resolve_f128_literal asks it of cf128(...)'s arguments (#832)
 let eager_of(n:int64):int64    // prototypes: eager map and the rest (#329)
 let eager_type_of(n:int64):int64
 let gen_eager(n:int64)
@@ -3210,6 +3211,16 @@ let f128_lit_form(v:int64):bool {
     return w >= 0 && (nodes[w].kind == N_NUM || float_word(w))
 }
 
+// the type of the parts of the prelude's cf128 (#832), which is the
+// prelude's f128, as kelvinc's cf128_part; -1 of any other type
+let cf128_part(y:int64):int64 {
+    if y < 0 || types[y].kind != Y_STRUCT || !tok_is(types[y].name, "cf128") { return 0 - 1 }
+    let d:int64 = struct_of(y)
+    if d < 0 || nodes[d].a < 0 { return 0 - 1 }
+    if !(fnames[toks[nodes[d].t].file].ends("f128.kh") || fnames[toks[nodes[d].t].file].ends("f128.k")) { return 0 - 1 }
+    return is_f128(nodes[nodes[d].a].ty) ? nodes[nodes[d].a].ty : 0 - 1
+}
+
 // f128(0.1) and float128(0.1): the literal read as an f128, not the f64
 // of it made one, as kelvinc's f128_of_literal; and c ? x : 0.5, the
 // literal arm beside an f128
@@ -3227,6 +3238,36 @@ let resolve_f128_literal(n:int64) {
     if nodes[n].kind != N_CALL || f128_calls.has(n) { return }
     let a:int64 = nodes[n].a
     if a < 0 || nodes[a].kind != N_ID { return }
+    let cns = tok_is(nodes[a].t, "Kelvin.cf128") || tok_is(nodes[a].t, "Kelvin.complexFloat128")   // Kelvin.cf128(0.1, 0.2): the prelude's (#600)
+    if cns || tok_is(nodes[a].t, "cf128") || tok_is(nodes[a].t, "complexFloat128") {   // cf128(0.1, 0.2) (#832): each literal an f128, where every
+        f128_calls[n] = true                             // other argument is one and the name is the prelude's alone, as kelvinc's cf128_literals
+        if !cns && var_type(nodes[a].t) >= 0 { return }
+        var part:int64 = 0 - 1
+        var own = false
+        for i in 0..<decls.count as int64 {
+            let d:int64 = decls[i]
+            if nodes[d].kind != D_FN || nodes[d].c >= 0 || !tok_is(nodes[d].t, "cf128") { continue }
+            let p:int64 = cf128_part(nodes[d].ty)
+            if p < 0 { own = true } else { part = p }
+        }
+        if own || part < 0 { return }
+        var x:int64 = nodes[n].b
+        var literal = false
+        while x >= 0 {
+            if f128_lit_form(x) {
+                literal = true
+            } else if !f128_given(x) {
+                return
+            }
+            x = nodes[x].next
+        }
+        x = literal ? nodes[n].b : 0 - 1
+        while x >= 0 {
+            f128_lit(x, part)
+            x = nodes[x].next
+        }
+        return
+    }
     let ns = tok_is(nodes[a].t, "Kelvin.f128") || tok_is(nodes[a].t, "Kelvin.float128")   // Kelvin.f128(0.1): the prelude's, as kc.k marks it (#600)
     if !ns && (!(tok_is(nodes[a].t, "f128") || tok_is(nodes[a].t, "float128")) || var_type(nodes[a].t) >= 0) { return }
     let arg:int64 = nodes[n].b
@@ -5942,7 +5983,7 @@ let resolve_op(n:int64) {
     let ya:int64 = is_word_value(a) ? 0 - 1 : type_of(a)
     let yb:int64 = b < 0 || is_word_value(b) ? 0 - 1 : type_of(b)
     if failed { return }
-    if !unary && (f128_lit(b, ya) || f128_lit(a, yb)) { // x + 0.1 (#813): the literal beside an f128 is one, exactly
+    if !unary && (f128_lit(b, ya) || f128_lit(a, yb) || (cf128_part(ya) >= 0 && f128_lit(b, cf128_part(ya))) || (cf128_part(yb) >= 0 && f128_lit(a, cf128_part(yb)))) {   // x + 0.1 (#813): the literal beside an f128 is one, exactly; and beside a cf128 (#832)
         resolve_op(n)
         return
     }

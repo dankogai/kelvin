@@ -4,7 +4,8 @@
 // numbers with arithmetic and the elementary functions, cf64 with f64
 // parts and cf32 with f32 parts, named by what each part is (#818: they
 // were c64 and c32), also as complexFloat64 and complexFloat32, their
-// long names (#150). One of two f128s, cf128, is not made. ci64 is a
+// long names (#150). One of two f128s, cf128, is the f128 module's
+// (#832). ci64 is a
 // Gaussian integer, a complex number of two i64s (#819), complexInt64 by
 // its long name: + - * are exact, a / b is cut toward zero in each part,
 // as an integer's quotient is, a % b is what that leaves, and gcd(a, b)

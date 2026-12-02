@@ -646,7 +646,9 @@ static Token *with_prelude(Token *toks, int n, int *out_n, const char *argv0) {
         own_types(toks, n, &one, NULL, NULL, argv0);
         for (int i = 0; i < n && !named; i++)
             named = toks[i].kind == TK_IDENT &&
-                    (!strcmp(toks[i].text, names[k]) || (!strcmp(names[k], "f128") && !strcmp(toks[i].text, "float128"))) &&
+                    (!strcmp(toks[i].text, names[k]) ||
+                     (!strcmp(names[k], "f128") && (!strcmp(toks[i].text, "float128") || !strcmp(toks[i].text, "cf128") ||
+                                                    !strcmp(toks[i].text, "complexFloat128")))) && /* cf128 is the module's too (#832) */
                     !own_name(toks, i);
         if (!strcmp(names[k], "UnicodeData")) /* (#520) */
             named = !source_name || strcmp(source_name, "UnicodeData");

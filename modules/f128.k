@@ -5,6 +5,8 @@
 // is another size on each platform (clongdouble, #810).
 // Built by kelvinc --prelude into f128.kh and an object that libkelvin
 // holds; a program that names f128 or float128 has it with no import.
+// cf128, a complex number of two f128s (#832), is at its end, and a
+// program that names cf128 or complexFloat128 has the module too.
 //
 //     let x = f128("0.1")                         // the nearest f128 to a tenth
 //     println(x)                                  // 0.100000000000000000000000000000000005
@@ -962,4 +964,360 @@ extend f128 {
     static let <=(a:f64, b:Self):bool { f128(a) <= b }
     static let >=(a:Self, b:f64):bool { a >= f128(b) }
     static let >=(a:f64, b:Self):bool { f128(a) >= b }
+}
+
+// ---------- a complex number of two f128s (#832) ----------
+
+// cf128 is a complex number of two f128s, complexFloat128 by its long
+// name, as math's cf64 is of two f64s: a program that names it has it
+// with no import, as it has f128. Its makers, + - * /, conj, norm, abs,
+// its text and x.i of an f128 are here; its functions, exp, log, the
+// sines and pow, and what turns it into a cf64 or a CBF, come with
+// #import <BigNum>, as f128's functions do: a module of the prelude is
+// built without math, so nothing here names a cf64.
+//
+//     let z = cf128(1.5, 0.1)                     // each literal an f128, exactly
+//     println(z * z, " ", abs(cf128(3, 4)), " ", z.conj())
+struct cf128 {
+    real: f128
+    imag: f128
+}
+typealias complexFloat128 = cf128
+
+let cf128(real:f128, imag:f128):cf128 { (cf128){real, imag} }
+let cf128(real:f128):cf128 { (cf128){real, (f128){0, 0}} }
+let cf128(real:f64, imag:f64):cf128 { (cf128){f128(real), f128(imag)} }
+let cf128(real:f64):cf128 { (cf128){f128(real), (f128){0, 0}} }
+let cf128(real:i64, imag:i64):cf128 { (cf128){f128(real), f128(imag)} }
+let cf128(real:i64):cf128 { (cf128){f128(real), (f128){0, 0}} }
+
+// the square root of x² + y², the nearest f128: the two squares' sum
+// whole, a BigInt, and its integer root of 116 bits and more, with
+// whether anything is left; of an infinity an infinity, whatever the
+// other is. Where the two are 2^120 apart and more it is the greater
+// one's magnitude
+let f128_hypot(x:f128, y:f128):f128 {
+    if f128_is_inf(x) || f128_is_inf(y) { return f128_an_inf(false) }
+    if f128_is_nan(x) || f128_is_nan(y) { return f128_a_nan() }
+    let ax:f128 = {x.lo, x.hi & 0x7fffffffffffffff}
+    let ay:f128 = {y.lo, y.hi & 0x7fffffffffffffff}
+    if f128_is_zero(x) { return ay }
+    if f128_is_zero(y) { return ax }
+    let a = f128_parts(x)
+    let b = f128_parts(y)
+    if a.pow - b.pow > 120 { return ax }
+    if b.pow - a.pow > 120 { return ay }
+    let low:i64 = a.pow < b.pow ? a.pow : b.pow
+    let ma = BigInt(a.sig as i128) << (a.pow - low)
+    let mb = BigInt(b.sig as i128) << (b.pow - low)
+    var s = ma * ma + mb * mb
+    var e:i64 = 2 * low
+    var sticky = false
+    let bits:i64 = f128_bitlen(s)
+    if bits > 240 {                                      // its root past 120 bits: the low ones dropped, an even count
+        var down:i64 = bits - 240
+        if (down & 1) != 0 { down += 1 }
+        sticky = !(s & ((BigInt(1) << down) - 1)).isZero
+        s = s >> down
+        e += down
+    } else if bits < 232 {                               // a root of 116 bits at least
+        var up:i64 = 232 - bits
+        if (up & 1) != 0 { up += 1 }
+        s = s << up
+        e -= up
+    }
+    let r = s.isqrt()
+    if r * r != s { sticky = true }
+    return f128_pack(false, e / 2, f128_low(r), sticky)
+}
+
+// ---------- its text ----------
+
+// its parts' texts joined: the imaginary part's sign joins the two, and
+// a + is written before one that has none, a nan's
+let cf128_text(real:cstr, imag:cstr):String {
+    var s = $"("
+    s += real
+    if imag[0] != '+' as u8 && imag[0] != '-' as u8 { s += "+" }
+    s += imag
+    s += ".i)"
+    return s
+}
+
+// The reader of a complex number's text, as math's is of a cf64's: a
+// module of the prelude is built without math, so it is written again
+// here, of floats alone.
+
+// past the spaces at text[at]
+let cf128_spaces(text:cstr, at:i64):i64 {
+    var i:i64 = at
+    while text[i] == ' ' as u8 || (text[i] >= 9 && text[i] <= 13) { i += 1 }
+    return i
+}
+
+// whether the word, of small letters, is at text[at], in either case
+// where loose is true
+let cf128_word(text:cstr, at:i64, word:cstr, loose:bool):bool {
+    var i:i64 = 0
+    while word[i] != 0 {
+        if text[at + i] != word[i] && !(loose && text[at + i] == word[i] - 32) { return false }
+        i += 1
+    }
+    return true
+}
+
+let cf128_digit(c:u8, hex:bool):bool {
+    if c >= '0' as u8 && c <= '9' as u8 { return true }
+    return hex && ((c >= 'a' as u8 && c <= 'f' as u8) || (c >= 'A' as u8 && c <= 'F' as u8))
+}
+
+// where the float at text[at] ends: a sign, then inf, infinity or nan,
+// or 0x and hex digits with a point and a p exponent, or digits with a
+// point and an e exponent; -1 where none is
+let cf128_float(text:cstr, at:i64):i64 {
+    var i:i64 = at
+    if text[i] == '+' as u8 || text[i] == '-' as u8 { i += 1 }
+    if cf128_word(text, i, "infinity", true) { return i + 8 }
+    if cf128_word(text, i, "inf", true) { return i + 3 }
+    if cf128_word(text, i, "nan", true) { return i + 3 }
+    var hex = false
+    if text[i] == '0' as u8 && (text[i + 1] == 'x' as u8 || text[i + 1] == 'X' as u8) {
+        if cf128_digit(text[i + 2], true) || (text[i + 2] == '.' as u8 && cf128_digit(text[i + 3], true)) {
+            hex = true
+            i += 2
+        }
+    }
+    var digits:i64 = 0
+    while cf128_digit(text[i], hex) {
+        i += 1
+        digits += 1
+    }
+    if text[i] == '.' as u8 {
+        var j:i64 = i + 1
+        while cf128_digit(text[j], hex) { j += 1 }
+        if digits + j - i - 1 > 0 {
+            digits += j - i - 1
+            i = j
+        }
+    }
+    if digits == 0 { return -1 }
+    let mark:u8 = hex ? 'p' as u8 : 'e' as u8
+    if text[i] == mark || text[i] == mark - 32 {
+        var j:i64 = i + 1
+        if text[j] == '+' as u8 || text[j] == '-' as u8 { j += 1 }
+        if text[j] >= '0' as u8 && text[j] <= '9' as u8 {
+            while text[j] >= '0' as u8 && text[j] <= '9' as u8 { j += 1 }
+            i = j
+        }
+    }
+    return i
+}
+
+// past the .i at text[at], or -1 where none is; the point may be the
+// number's own, which ends before at, as in 2.i
+let cf128_mark(text:cstr, at:i64):i64 {
+    if text[at] == '.' as u8 && text[at + 1] == 'i' as u8 { return at + 2 }
+    if text[at] == 'i' as u8 && text[at - 1] == '.' as u8 { return at + 1 }
+    return -1
+}
+
+// where the parts of the text begin, -1 for one left out, whether the
+// sign that joins them is a -, and where the text ends, -1 of none
+struct cf128_layout {
+    real: i64
+    imag: i64
+    negative: bool
+    end: i64
+}
+
+let cf128_body(text:cstr, at:i64):cf128_layout {
+    let a = cf128_float(text, at)
+    if a < 0 { return (cf128_layout){-1, -1, false, -1} }
+    let alone = cf128_mark(text, a)
+    if alone >= 0 { return (cf128_layout){-1, at, false, alone} }
+    let sign:i64 = cf128_spaces(text, a)
+    if text[sign] != '+' as u8 && text[sign] != '-' as u8 { return (cf128_layout){at, -1, false, a} }
+    let second:i64 = cf128_spaces(text, sign + 1)
+    if text[second] == '+' as u8 || text[second] == '-' as u8 { return (cf128_layout){-1, -1, false, -1} }
+    let b = cf128_float(text, second)
+    if b < 0 { return (cf128_layout){-1, -1, false, -1} }
+    let both = cf128_mark(text, b)
+    if both < 0 { return (cf128_layout){-1, -1, false, -1} }
+    return (cf128_layout){at, second, text[sign] == '-' as u8, both}
+}
+
+// all of the text: (1.5-2.0.i), with its parentheses or with none, a
+// part alone, 1.5 or 2.0.i, or the text of a struct of the parts,
+// {real: 1.5, imag: -2.0}; spaces may come first and last, inside the
+// parentheses and the braces, and about the sign that joins the parts
+let cf128_layout(text:cstr):cf128_layout {
+    var i:i64 = cf128_spaces(text, 0)
+    if text[i] == '{' as u8 {
+        i = cf128_spaces(text, i + 1)
+        if !cf128_word(text, i, "real", false) { return (cf128_layout){-1, -1, false, -1} }
+        i = cf128_spaces(text, i + 4)
+        if text[i] != ':' as u8 { return (cf128_layout){-1, -1, false, -1} }
+        let real:i64 = cf128_spaces(text, i + 1)
+        i = cf128_float(text, real)
+        if i < 0 { return (cf128_layout){-1, -1, false, -1} }
+        i = cf128_spaces(text, i)
+        if text[i] != ',' as u8 { return (cf128_layout){-1, -1, false, -1} }
+        i = cf128_spaces(text, i + 1)
+        if !cf128_word(text, i, "imag", false) { return (cf128_layout){-1, -1, false, -1} }
+        i = cf128_spaces(text, i + 4)
+        if text[i] != ':' as u8 { return (cf128_layout){-1, -1, false, -1} }
+        let imag:i64 = cf128_spaces(text, i + 1)
+        i = cf128_float(text, imag)
+        if i < 0 { return (cf128_layout){-1, -1, false, -1} }
+        i = cf128_spaces(text, i)
+        if text[i] != '}' as u8 { return (cf128_layout){-1, -1, false, -1} }
+        i = cf128_spaces(text, i + 1)
+        if text[i] != 0 { return (cf128_layout){-1, -1, false, -1} }
+        return (cf128_layout){real, imag, false, i}
+    }
+    var open = false
+    if text[i] == '(' as u8 {
+        open = true
+        i = cf128_spaces(text, i + 1)
+    }
+    let at = cf128_body(text, i)
+    if at.end < 0 { return (cf128_layout){-1, -1, false, -1} }
+    i = cf128_spaces(text, at.end)
+    if open {
+        if text[i] != ')' as u8 { return (cf128_layout){-1, -1, false, -1} }
+        i = cf128_spaces(text, i + 1)
+    }
+    if text[i] != 0 { return (cf128_layout){-1, -1, false, -1} }
+    return (cf128_layout){at.real, at.imag, at.negative, i}
+}
+
+// the part that begins at text[at], an f128: its float's text alone,
+// read as f128(text) reads it
+let cf128_part(text:cstr, at:i64):f128 {
+    let end:i64 = cf128_float(text, at)
+    var s = $""
+    var i:i64 = at
+    while i < end {
+        s += text[i] as u32
+        i += 1
+    }
+    return f128_read(s.cstr)
+}
+
+// a cf128 of its text: cf128(z.dec), cf128(z.hex) and cf128 of what
+// print writes, z.cstr, are z, the sign of a zero too; a part left out
+// is 0. Text that is no complex number is a NaN in both parts
+let cf128(text:cstr):cf128 {
+    let at = cf128_layout(text)
+    if at.end < 0 { return (cf128){f128_a_nan(), f128_a_nan()} }
+    var z = (cf128){(f128){0, 0}, (f128){0, 0}}
+    if at.real >= 0 { z.real = cf128_part(text, at.real) }
+    if at.imag >= 0 {
+        let v = cf128_part(text, at.imag)
+        z.imag = at.negative ? (f128){v.lo, v.hi ~ ((1 as u64) << 63)} : v
+    }
+    return z
+}
+let cf128(text:const String^):cf128 { cf128(text^.cstr) }
+
+// ---------- its arithmetic ----------
+
+// a / b by Smith's algorithm, as a cf64's: the ratio of b's parts, so
+// that b's norm, which may be past the range, is not asked. By 0 each
+// part is an f128's quotient by 0, an infinity or a NaN, and by an
+// infinity it is 0, where a is finite
+let cf128_quotient(a:cf128, b:cf128):cf128 {
+    if f128_is_zero(b.real) && f128_is_zero(b.imag) { return (cf128){a.real / b.real, a.imag / b.real} }
+    if f128_is_inf(b.real) || f128_is_inf(b.imag) {
+        if !a.real.isFinite || !a.imag.isFinite { return (cf128){f128_a_nan(), f128_a_nan()} }
+        let zero:f128 = {0, 0}
+        let c:f128 = f128_is_inf(b.real) ? f128(b.real.sign) : zero
+        let d:f128 = f128_is_inf(b.imag) ? f128(b.imag.sign) : zero
+        return (cf128){zero * (a.real * c + a.imag * d), zero * (a.imag * c - a.real * d)}
+    }
+    if b.real.abs >= b.imag.abs {
+        let r = b.imag / b.real
+        let d = b.real + b.imag * r
+        return (cf128){(a.real + a.imag * r) / d, (a.imag - a.real * r) / d}
+    }
+    let r = b.real / b.imag
+    let d = b.imag + b.real * r
+    return (cf128){(a.real * r + a.imag) / d, (a.imag * r - a.real) / d}
+}
+
+extend cf128 {
+    // each part an f128's, rounded as it is: a cf128, an f128, an i64 or
+    // an f64 on either side
+    static let +(a:Self, b:Self):Self { (Self){a.real + b.real, a.imag + b.imag} }
+    static let +(a:Self, b:f128):Self { (Self){a.real + b, a.imag} }
+    static let +(a:f128, b:Self):Self { (Self){a + b.real, b.imag} }
+    static let -(a:Self, b:Self):Self { (Self){a.real - b.real, a.imag - b.imag} }
+    static let -(a:Self, b:f128):Self { (Self){a.real - b, a.imag} }
+    static let -(a:f128, b:Self):Self { (Self){a - b.real, -b.imag} }
+    static let -(a:Self):Self { (Self){-a.real, -a.imag} }
+    static let *(a:Self, b:Self):Self {
+        (Self){a.real * b.real - a.imag * b.imag, a.real * b.imag + a.imag * b.real}
+    }
+    static let *(a:Self, b:f128):Self { (Self){a.real * b, a.imag * b} }
+    static let *(a:f128, b:Self):Self { (Self){a * b.real, a * b.imag} }
+    static let /(a:Self, b:Self):Self { cf128_quotient(a, b) }
+    static let /(a:Self, b:f128):Self { (Self){a.real / b, a.imag / b} }
+    static let /(a:f128, b:Self):Self { cf128_quotient((Self){a, (f128){0, 0}}, b) }
+
+    static let +(a:Self, b:i64):Self { a + f128(b) }
+    static let +(a:i64, b:Self):Self { f128(a) + b }
+    static let -(a:Self, b:i64):Self { a - f128(b) }
+    static let -(a:i64, b:Self):Self { f128(a) - b }
+    static let *(a:Self, b:i64):Self { a * f128(b) }
+    static let *(a:i64, b:Self):Self { f128(a) * b }
+    static let /(a:Self, b:i64):Self { a / f128(b) }
+    static let /(a:i64, b:Self):Self { f128(a) / b }
+    static let +(a:Self, b:f64):Self { a + f128(b) }
+    static let +(a:f64, b:Self):Self { f128(a) + b }
+    static let -(a:Self, b:f64):Self { a - f128(b) }
+    static let -(a:f64, b:Self):Self { f128(a) - b }
+    static let *(a:Self, b:f64):Self { a * f128(b) }
+    static let *(a:f64, b:Self):Self { f128(a) * b }
+    static let /(a:Self, b:f64):Self { a / f128(b) }
+    static let /(a:f64, b:Self):Self { f128(a) / b }
+
+    // a part that is a NaN equals nothing, as an f128's
+    static let ==(a:Self, b:Self):bool { a.real == b.real && a.imag == b.imag }
+    static let !=(a:Self, b:Self):bool { !(a == b) }
+}
+
+// the conjugate; the norm, real² + imag²; and the magnitude, the nearest
+// f128 to it, with no overflow where the norm has one
+let conj(z:cf128):cf128 { (cf128){z.real, -z.imag} }
+let norm(z:cf128):f128 { z.real * z.real + z.imag * z.imag }
+let abs(z:cf128):f128 { f128_hypot(z.real, z.imag) }
+
+extend cf128 {
+    let conj():Self { conj(self) }
+    let norm():f128 { norm(self) }
+    let abs():f128 { abs(self) }
+    let i:Self { (Self){-self.imag, self.real} }          // z times i
+
+    // its text, which print shows and .cstr gives: (1.5-2.0.i), each part
+    // an f128's text, every digit of 36, both parts always
+    let string:String {
+        let real = self.real.string
+        let imag = self.imag.string
+        return cf128_text(real.cstr, imag.cstr)
+    }
+    // its parts' texts with a sign always, and their hex floats
+    let dec:String {
+        let real = self.real.dec
+        let imag = self.imag.dec
+        return cf128_text(real.cstr, imag.cstr)
+    }
+    let hex:String {
+        let real = self.real.hex
+        let imag = self.imag.hex
+        return cf128_text(real.cstr, imag.cstr)
+    }
+}
+
+extend f128 {
+    let i:cf128 { (cf128){(f128){0, 0}, self} }           // x rotated a quarter turn: cf128(0, x)
 }

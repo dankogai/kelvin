@@ -532,7 +532,7 @@
         },
         {
           "name": "support.type.kelvin",
-          "match": "\\b(?:bool|any|cstr|size_t|String|Bytes|Array|Dictionary|Set|Optional|Result|IO|Task|Iterator|Range|Match|BytesMatch|RegExp|cf64|cf32|complexFloat64|complexFloat32|ci64|complexInt64|ci128|complexInt128|rat64|rat32|rat16|rat8|BigRat)\\b"
+          "match": "\\b(?:bool|any|cstr|size_t|String|Bytes|Array|Dictionary|Set|Optional|Result|IO|Task|Iterator|Range|Match|BytesMatch|RegExp|cf64|cf32|complexFloat64|complexFloat32|ci64|complexInt64|ci128|complexInt128|cf128|complexFloat128|rat64|rat32|rat16|rat8|BigRat)\\b"
         }
       ]
     },
