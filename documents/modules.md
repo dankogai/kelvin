@@ -126,6 +126,9 @@ let main():int32 {
     - `BigNum.kh` writes `#import <math>`: a header that named `cf64`
       and was imported before `<BigNum>` came before math, and C did
       not know its `cf64`.
+    - `f128.kh` writes `#import <BigInt>`: a program that wrote
+      `#import <BigInt>` and named `f128` had f128's declarations read
+      before BigInt's, and kelvinc refused them (#851).
   - A module of the prelude is linked from the static libkelvin.a, as
     the rest of it: a program that uses none of it links none of it.
   - `JSON` ([json.md](json.md)) is built the same from `JSON.k` alone

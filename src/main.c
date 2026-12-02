@@ -596,12 +596,13 @@ static Token *prelude_first(Token *toks, int n, int *out_n, const char *path, co
     *out_n = n;
     char *id = file_id(path);
     int at = -1, end = -1;
-    for (int i = 0; i < n && at < 0; i++)
-        if (toks[i].kind == TK_IMPORT_K && !strcmp(file_id(import_path(&toks[i], argv0)), id))
-            at = i;
-    for (int j = at + 1; at >= 0 && j < n && end < 0; j++)
+    for (int j = 0; j < n && end < 0; j++) /* the module's tokens end here */
         if (toks[j].kind == TK_FILE_END && !strcmp(file_id(toks[j].text), id))
             end = j;
+    for (int i = 0; i < end; i++) /* and begin after the last import of it before: an earlier one, f128.kh's #import
+                                     <BigInt> where the program imports BigInt, was read already and is no more (#851) */
+        if (toks[i].kind == TK_IMPORT_K && !strcmp(file_id(import_path(&toks[i], argv0)), id))
+            at = i;
     if (at < 0 || end < 0)
         return toks;
     bool first = true; /* nothing but imports before it: it is where the prelude's is */

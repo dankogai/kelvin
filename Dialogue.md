@@ -16105,3 +16105,13 @@ type has and of a converter of text called.
 Details are provisional P855.
 
 There are 1913 tests, and all pass with clang and with gcc 15.
+
+### 898. an f128 beside #import <BigInt>
+
+**Claude** made #851: a program that imports BigInt and names f128
+builds in kelvinc, as in kc, BigInt read before f128's
+declarations.
+
+Details are provisional P856.
+
+There are 1914 tests, and all pass with clang and with gcc 15.
