@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #836.
+What is left, checked against the code after #837.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -25,10 +25,13 @@ What is left, checked against the code after #836.
   - `a * b` and `a / b` are of several f128 operations each, as a
     `cf64`'s are of f64's, and not the nearest to what they are
     exactly.
-  - Its functions are `CBF`'s at 180 bits still, with `#import
-    <BigNum>`, where an f128's are the working number's (#835, #836):
-    they follow, the user's order. A `cf64` of one needs the import,
-    the prelude's module being built without math.
+  - `pow(z, w)` and `z ** w` are `CBF`'s at 180 bits still, with
+    `#import <BigNum>`, where its other functions are the working
+    number's (#837). `CBF` reckons a logarithm to as many bits as the
+    angle of the result asks, a `w` of any size; 256 bits do not, and
+    a `pow` of them would promise less.
+  - A `cf64` of one needs the import, the prelude's module being
+    built without math.
 - `BigFloat`'s `atan2` of a `y` below 0 beside an infinite `x` has the
   sign of a `y` above 0: `atan2(BigFloat(-1), -inf)` is pi, where it
   is -pi beside any finite `x` (#836 found; an f128's is mended).
@@ -145,14 +148,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #836 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #837 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P833 to P841, the details of #828 to #836, until reviewed; the
+- P833 to P842, the details of #828 to #837, until reviewed; the
   reviews confirmed every row to P832, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -160,7 +163,7 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 586 programs of tests/run and examples, and
+- kc builds each of the 588 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1275 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -215,7 +218,7 @@ The numbers:
   a working number of 256 bits in modules/f128.k, with no heap, and of
   it `exp`, `log`, `pow`, the hyperbolic functions and their kin, with
   no import (#835); the sines and their inverses, by 2 / pi's bits
-  (#836).
+  (#836); a cf128's functions, but `pow` (#837).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

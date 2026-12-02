@@ -197,16 +197,25 @@ with no import, as `f128` is.
   - `cf128(text)` reads each, and a part alone, `1.5`, `2.0.i`, and
     `{real: 1.5, imag: -2.0}`, as `cf64(text)` does; text that is none
     is a NaN in both parts.
-- **Its functions** (#833) come with `#import <BigNum>`, as an
-  `f128`'s do, each a function and a method: `exp(z)`, `z.exp()`.
+- **Its functions** (#833, #837) need no import, as an `f128`'s need
+  none, each a function and a method: `exp(z)`, `z.exp()`.
   - `exp`, `log`, `sqrt`; `sin`, `cos`, `tan`, `asin`, `acos`, `atan`;
-    `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`; `pow(z, w)`,
-    with an `f128` on either side too, and `z ** w`; `arg(z)`, its
+    `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`; `arg(z)`, its
     angle, an `f128`.
-  - Each is `CBF`'s ([bignum.md](bignum.md)), each part reckoned to
-    180 significant bits and rounded once: the nearest `f128` to what
-    it is exactly, but where that lies within 2 to the -67 of the
-    middle of two.
+  - Each part is reckoned in an f128's working number of 256 bits
+    ([f128.md](f128.md), #835), with no heap, and rounded once: the
+    nearest `f128` to what it is exactly, but where that lies within 2
+    to the -120 of the middle of two.
+    - By forms that lose no bits where two numbers all but cancel: a
+      logarithm by the unit circle, `asin` and `acos` by 1, `atan` by
+      `i`, and a part far below the other.
+    - They were `CBF`'s ([bignum.md](bignum.md)), with `#import
+      <BigNum>`, each part to 180 bits and within 2 to the -67; a
+      program that imports it has them as it had.
+    - A part too small for any f128 is a zero with its sign, where it
+      was `0.0`: `exp` of `(-20000.0+2.0.i)` is `(-0.0+0.0.i)`.
+  - `pow(z, w)`, with an `f128` on either side too, and `z ** w` come
+    with `#import <BigNum>` still: `CBF`'s, each part to 180 bits.
   - The inverse functions take their principal values, with C99's
     branch cuts, and a zero's sign says which side of a cut: `sqrt` of
     `(-4.0+0.0.i)` is `(0.0+2.0.i)`, and of `(-4.0-0.0.i)` `(0.0-2.0.i)`.
@@ -333,7 +342,8 @@ ci128(real:int128, imag:int128):ci128, ci128(z:ci64):ci128, ci64(z:ci128):ci64, 
 exp(z:cf64):cf64, sin(z:cf64):cf64, pow(z:cf64, w:cf64):cf64, pow(z:cf64, x:float64):cf64   // and so for each of math's, and of a cf32
 cf128(real:float128, imag:float128):cf128, cf128(real:float128):cf128      // and of float64s, and of int64s (#832)
 cf128(text:cstr):cf128, conj(z:cf128):cf128, norm(z:cf128):float128, abs(z:cf128):float128
-exp(z:cf128):cf128, pow(z:cf128, w:cf128):cf128, pow(z:cf128, x:float128):cf128, arg(z:cf128):float128   // with <BigNum> (#833), and so for each function
+exp(z:cf128):cf128, sqrt(z:cf128):cf128, asin(z:cf128):cf128, arg(z:cf128):float128   // and so for each function (#833, #837)
+pow(z:cf128, w:cf128):cf128, pow(z:cf128, x:float128):cf128, pow(x:float128, w:cf128):cf128   // with <BigNum> (#833)
 cf128(z:cf64):cf128, cf128(z:CBF):cf128, cf64(z:cf128):cf64, CBF(z:cf128):CBF                             // with <BigNum>
 ```
 
@@ -359,9 +369,9 @@ cf128(z:cf64):cf128, cf128(z:CBF):cf128, cf64(z:cf128):cf64, CBF(z:cf128):CBF   
 | | `.string`, `${z}`, `println(z)`, `.cstr` | `(1.5-2.0.i)`: each part an `f128`'s text, both always |
 | | `.hex`, `.dec` | `(+0x1.8p0-0x1p+1.i)` and `(+1.5-2.0.i)`, `String`s |
 | | `cf128(text)` | of its text, as `cf64(text)`; a NaN in both parts of text that is none |
-| | `.exp()`, `.log()`, `.sqrt()`, `.sin()`, ..., `.atanh()`, `.pow(w)` | with `#import <BigNum>`, the function, each part the nearest `f128`, by `CBF` at 180 bits (#833) |
-| | `z ** w` | with `<BigNum>`, `pow(z, w)`, with a `cf128`, an `f128`, an `i64` or an `f64` on either side |
-| | `.arg()` | with `<BigNum>`, its angle, an `f128` |
+| | `.exp()`, `.log()`, `.sqrt()`, `.sin()`, ..., `.atanh()` | the function, each part the nearest `f128`, in a working number of 256 bits, with no import (#833, #837) |
+| | `.arg()` | its angle, an `f128` |
+| | `.pow(w)`, `z ** w` | with `#import <BigNum>`, `pow(z, w)`, by `CBF` at 180 bits, with a `cf128`, an `f128`, an `i64` or an `f64` on either side (#833) |
 | | `cf128(z)`, `cf64(z)`, `CBF(z)` | with `<BigNum>`: of a `cf64`, a `cf32`, a `ci64` and a `CBF`; a `cf64` and a `CBF` of a `cf128` |
 | `i64` | `.i` | a `ci64`: `ci64(0, n)`, as `4.i` (#819) |
 | `ci64` | `.real`, `.imag` | the parts, fields, `i64`s (#819) |

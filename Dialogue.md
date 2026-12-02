@@ -15923,3 +15923,15 @@ no import now.
 Details are provisional P841.
 
 There are 1888 tests, and all pass with clang and with gcc 15.
+
+### 884. cf128's functions in the working number
+
+**Claude** made #837 in the copy: a cf128's functions of the working
+number, with no import, all but pow. Compared with CBF's, 720000
+results: 3837 differ in the sign of a zero past the least f128, and
+19 of sqrt by a middle, the new the nearest. pow's promise wants more
+than 256 bits where w is great: it stays CBF's until the user says.
+
+Details are provisional P842.
+
+There are 1890 tests, and all pass with clang and with gcc 15.

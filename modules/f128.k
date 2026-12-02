@@ -5,8 +5,9 @@
 // is another size on each platform (clongdouble, #810).
 // Built by kelvinc --prelude into f128.kh and an object that libkelvin
 // holds; a program that names f128 or float128 has it with no import.
-// cf128, a complex number of two f128s (#832), is at its end, and a
-// program that names cf128 or complexFloat128 has the module too.
+// cf128, a complex number of two f128s (#832), is at its end, with its
+// functions, of the same working number (#837), and a program that
+// names cf128 or complexFloat128 has the module too.
 //
 //     let x = f128("0.1")                         // the nearest f128 to a tenth
 //     println(x)                                  // 0.100000000000000000000000000000000005
@@ -2159,4 +2160,340 @@ extend cf128 {
 
 extend f128 {
     let i:cf128 { (cf128){(f128){0, 0}, self} }           // x rotated a quarter turn: cf128(0, x)
+}
+
+// ---------- cf128's functions (#837) ----------
+
+// The functions of the mathematics of a cf128, with no import: each part
+// is reckoned in f128's working number of 256 bits (#835), by a formula
+// that takes no bits of it where two numbers all but cancel, and rounded
+// once. So each part is the nearest f128 to what it is exactly, but
+// where that lies within 2^-120 of the middle of two f128s. They were
+// CBF's, with #import <BigNum>, each part to 180 bits (#833).
+//
+// A zero's sign is kept by the functions' symmetry, as it was. Of a
+// conjugate each gives its value's conjugate, so of an imaginary part of
+// -0.0 it is its value at +0.0, conjugated: sqrt of (-4.0-0.0.i) is
+// (0.0-2.0.i), below the cut. And an odd function of a real part of -0.0
+// is its value at +0.0 with the real part's sign turned.
+
+// two working numbers, the parts of a result
+struct cf128_w {
+    re: f128_w
+    im: f128_w
+}
+
+// the nearest f128 to a working number, a zero's sign plus
+let cf128_w_part(a:f128_w):f128 { a.hi == 0 ? f128_a_zero(false) : f128_of_w(a) }
+// a with the sign that neg says
+let cf128_w_signed(a:f128_w, neg:bool):f128_w { (f128_w){neg, a.e, a.hi, a.lo} }
+// whether a is below b
+let cf128_w_less(a:f128_w, b:f128_w):bool {
+    let d = f128_w_sub(a, b)
+    return d.neg && d.hi != 0
+}
+// whether a, 0 or more, is below k / 2^down, k a small whole number
+let cf128_w_under(a:f128_w, k:i64, down:i64):bool {
+    if a.hi == 0 { return true }
+    if a.e + 256 + down > 40 { return false }
+    return f128_w_near(f128_w_scale(a, down)) < k
+}
+
+// a number past any f128 by far, 2^(2^46), which no product with an
+// f128 brings back: e to the |x| of an x of 2^20 and more
+let cf128_w_huge():f128_w { (f128_w){false, 70368744177664, (1 as u128) << 127, 0} }
+
+// e to the x, sinh and cosh of x, the sine and the cosine of x, x a
+// finite f128
+let cf128_w_exp(x:f128):f128_w {
+    if f128_is_zero(x) { return f128_w_one() }
+    if f128_w_high(x) < 20 { return f128_w_exp(f128_w(x)) }
+    return f128_neg_of(x) ? (f128_w){false, -70368744178174, (1 as u128) << 127, 0} : cf128_w_huge()
+}
+let cf128_w_sinh(x:f128):f128_w {
+    if f128_is_zero(x) { return f128_w_zero() }
+    let a = f128_w_abs(f128_w(x))
+    var r = cf128_w_huge()
+    if f128_w_high(x) < 20 {
+        if a.e + 256 > -2 {
+            let e = f128_w_exp(a)
+            r = f128_w_scale(f128_w_sub(e, f128_w_div(f128_w_one(), e)), -1)
+        } else {
+            let t = f128_w_expm1(a)
+            r = f128_w_scale(f128_w_add(t, f128_w_div(t, f128_w_add(t, f128_w_one()))), -1)
+        }
+    }
+    return cf128_w_signed(r, f128_neg_of(x))
+}
+let cf128_w_cosh(x:f128):f128_w {
+    if f128_is_zero(x) { return f128_w_one() }
+    if f128_w_high(x) >= 20 { return cf128_w_huge() }
+    let e = f128_w_exp(f128_w_abs(f128_w(x)))
+    return f128_w_scale(f128_w_add(e, f128_w_div(f128_w_one(), e)), -1)
+}
+let cf128_w_sin(x:f128):f128_w {
+    if f128_is_zero(x) { return f128_w_zero() }
+    let v = f128_w_wave(0, x)
+    return cf128_w_signed(v, f128_neg_of(x) != v.neg)
+}
+let cf128_w_cos(x:f128):f128_w { f128_is_zero(x) ? f128_w_one() : f128_w_wave(1, x) }
+
+// the angle of the point (x, y), from -pi to pi, with y's sign: of a y
+// that is 0 it is 0 right of 0 and at it, and pi left
+let cf128_w_atan2(y:f128_w, x:f128_w):f128_w {
+    let pi = f128_w_scale(f128_w_pio2(), 1)
+    if y.hi == 0 { return x.neg && x.hi != 0 ? pi : f128_w_zero() }
+    var r = f128_w_pio2()
+    if x.hi != 0 {
+        r = f128_w_atan(f128_w_div(f128_w_abs(y), f128_w_abs(x)))
+        if x.neg { r = f128_w_sub(pi, r) }
+    }
+    return cf128_w_signed(r, y.neg)
+}
+
+// e to the z: e to the real part, times the cosine and the sine of the
+// imaginary one
+let cf128_w_exp_of(a:f128, b:f128):cf128_w {
+    let e = cf128_w_exp(a)
+    return (cf128_w){f128_w_mul(e, cf128_w_cos(b)), f128_w_mul(e, cf128_w_sin(b))}
+}
+
+// the logarithm, of a z that is no 0: half of that of a² + b², and the
+// angle. Where the greater part m is from a half to 2, a² + b² is by 1,
+// and it is log1p of (m - 1)(m + 1) + n², each of the two exact, so
+// that what cancels takes no bits
+let cf128_w_log_of(a:f128, b:f128):cf128_w {
+    let wa = f128_w(a)
+    let wb = f128_w(b)
+    let great = f128_cmp(f128_w_size(a), f128_w_size(b)) >= 0
+    let m = f128_w_abs(great ? wa : wb)
+    let n = f128_w_abs(great ? wb : wa)
+    let one = f128_w_one()
+    var re = f128_w_zero()
+    if m.e + 256 >= 0 && m.e + 256 <= 1 {
+        re = f128_w_log1p(f128_w_add(f128_w_mul(f128_w_sub(m, one), f128_w_add(m, one)), f128_w_mul(n, n)))
+    } else {
+        re = f128_w_log(f128_w_add(f128_w_mul(m, m), f128_w_mul(n, n)))
+    }
+    return (cf128_w){f128_w_scale(re, -1), cf128_w_atan2(wb, wa)}
+}
+
+// the square root, right of the cut or on it: s is the root of half of
+// |z| + |a|, and the other part |b| / 2s
+let cf128_w_sqrt_of(a:f128, b:f128):cf128_w {
+    let wa = f128_w(a)
+    let wb = f128_w(b)
+    let left = wa.neg && wa.hi != 0
+    var s = f128_w_sqrt(f128_w_abs(wa))
+    var t = f128_w_zero()
+    if wb.hi != 0 {
+        let h = f128_w_sqrt(f128_w_add(f128_w_mul(wa, wa), f128_w_mul(wb, wb)))
+        s = f128_w_sqrt(f128_w_scale(f128_w_add(h, f128_w_abs(wa)), -1))
+        t = f128_w_div(f128_w_abs(wb), f128_w_scale(s, 1))
+    }
+    return left ? (cf128_w){t, cf128_w_signed(s, wb.neg)} : (cf128_w){s, cf128_w_signed(t, wb.neg)}
+}
+
+// the sine and the cosine: sin a cosh b + i cos a sinh b, and cos a cosh
+// b - i sin a sinh b; the tangent over cos²a + sinh²b, a sum of two that
+// are 0 and more
+let cf128_w_sin_of(a:f128, b:f128):cf128_w {
+    (cf128_w){f128_w_mul(cf128_w_sin(a), cf128_w_cosh(b)), f128_w_mul(cf128_w_cos(a), cf128_w_sinh(b))}
+}
+let cf128_w_cos_of(a:f128, b:f128):cf128_w {
+    (cf128_w){f128_w_mul(cf128_w_cos(a), cf128_w_cosh(b)), f128_w_neg(f128_w_mul(cf128_w_sin(a), cf128_w_sinh(b)))}
+}
+let cf128_w_tan_of(a:f128, b:f128):cf128_w {
+    let s = cf128_w_sin(a)
+    let c = cf128_w_cos(a)
+    let sh = cf128_w_sinh(b)
+    let ch = cf128_w_cosh(b)
+    let d = f128_w_add(f128_w_mul(c, c), f128_w_mul(sh, sh))
+    return (cf128_w){f128_w_div(f128_w_mul(s, c), d), f128_w_div(f128_w_mul(sh, ch), d)}
+}
+
+// the angles whose sine and whose cosine is z, x and y its parts'
+// magnitudes: the real part of the one, or of the other where cosine,
+// and the imaginary part's magnitude, which they share. Hull, Fairgrieve
+// and Tang's way: r and s are z's distances from -1 and from 1, A half
+// of their sum and B x / A; the angle is that of B, and the imaginary
+// part acosh(A), each by a form that loses no bits where B is by 1 or
+// A by 1
+let cf128_w_arc(x:f128_w, y:f128_w, cosine:bool):cf128_w {
+    let one = f128_w_one()
+    let xp1 = f128_w_add(x, one)
+    let xm1 = f128_w_sub(x, one)
+    let below = xm1.neg && xm1.hi != 0                  // x below 1
+    let y2 = f128_w_mul(y, y)
+    let r = f128_w_sqrt(f128_w_add(f128_w_mul(xp1, xp1), y2))
+    let s = f128_w_sqrt(f128_w_add(f128_w_mul(xm1, xm1), y2))
+    let a = f128_w_scale(f128_w_add(r, s), -1)
+    let b = f128_w_div(x, a)
+    let near = f128_w_div(y2, f128_w_add(r, xp1))       // y² / (r + x + 1)
+    let far = f128_w_add(s, f128_w_abs(xm1))            // s + |x - 1|
+    var re = f128_w_zero()
+    if cf128_w_under(b, 657, 10) {                      // B below 0.64: of B itself
+        let c = f128_w_cathetus(b)
+        if cosine {
+            re = b.hi == 0 ? f128_w_pio2() : f128_w_atan(f128_w_div(c, b))
+        } else {
+            re = f128_w_atan(f128_w_div(b, c))
+        }
+    } else {
+        let apx = f128_w_add(a, x)
+        var root = f128_w_zero()                        // the root of 1 - B², times A
+        if below || xm1.hi == 0 {
+            root = f128_w_sqrt(f128_w_scale(f128_w_mul(apx, f128_w_add(near, far)), -1))
+        } else {
+            root = f128_w_mul(y, f128_w_sqrt(f128_w_scale(f128_w_add(f128_w_div(apx, f128_w_add(r, xp1)), f128_w_div(apx, far)), -1)))
+        }
+        if cosine {
+            re = f128_w_atan(f128_w_div(root, x))
+        } else {
+            re = root.hi == 0 ? f128_w_pio2() : f128_w_atan(f128_w_div(x, root))
+        }
+    }
+    var im = f128_w_zero()
+    if cf128_w_under(a, 3, 1) {                         // A below 1.5: of A - 1
+        let am1 = f128_w_scale(f128_w_add(near, below ? f128_w_div(y2, far) : far), -1)
+        im = f128_w_log1p(f128_w_add(am1, f128_w_sqrt(f128_w_mul(am1, f128_w_add(a, one)))))
+    } else {
+        im = f128_w_log(f128_w_add(a, f128_w_sqrt(f128_w_mul(f128_w_sub(a, one), f128_w_add(a, one)))))
+    }
+    return (cf128_w){re, im}
+}
+
+// atanh of z, its real part's magnitude and its imaginary part: a
+// quarter of log1p of 4x / ((1 - x)² + y²), x the real part's
+// magnitude, and half of the angle of (1 - x)(1 + x) - y² and 2y, 1 - x
+// exact. At 1 the real part is huge
+let cf128_w_atanh(x:f128_w, y:f128_w):cf128_w {
+    let one = f128_w_one()
+    let om = f128_w_sub(one, x)
+    let y2 = f128_w_mul(y, y)
+    let den = f128_w_add(f128_w_mul(om, om), y2)
+    var re = cf128_w_huge()
+    if den.hi != 0 { re = f128_w_scale(f128_w_log1p(f128_w_div(f128_w_scale(x, 2), den)), -2) }
+    let d = f128_w_sub(f128_w_mul(om, f128_w_add(one, x)), y2)
+    return (cf128_w){re, f128_w_scale(cf128_w_atan2(f128_w_scale(y, 1), d), -1)}
+}
+
+// the function of the number f of (a + b.i): 0 exp, 1 log, 2 sqrt, 3 sin,
+// 4 cos, 5 tan, 6 asin, 7 acos, 8 atan, 9 sinh, 10 cosh, 11 tanh, 12
+// asinh, 13 acosh, 14 atanh. A zero is read with no sign
+let cf128_at(f:i64, a:f128, b:f128):cf128 {
+    let nan:cf128 = {f128_a_nan(), f128_a_nan()}
+    let zero = f128_a_zero(false)
+    let inf = f128_an_inf(false)
+    let na = f128_neg_of(a) && !f128_is_zero(a)
+    let nb = f128_neg_of(b) && !f128_is_zero(b)
+    let ia = f128_is_inf(a)
+    let ib = f128_is_inf(b)
+    if f128_is_nan(a) || f128_is_nan(b) || ia || ib {
+        // an infinity and a NaN: a NaN of both parts, but these
+        if (f == 6 || f == 14) && f128_is_zero(a) { return (cf128){zero, f128_a_nan()} }
+        if f128_is_nan(a) || f128_is_nan(b) { return nan }
+        if f == 0 && !ib {
+            if na { return (cf128){zero, zero} }
+            if f128_is_zero(b) { return (cf128){inf, zero} }
+            return (cf128){f128_an_inf(cf128_w_cos(b).neg), f128_an_inf(cf128_w_sin(b).neg)}
+        }
+        if f == 1 { return (cf128){inf, atan2(b, a)} }
+        if f == 2 {
+            if ib { return (cf128){inf, f128_an_inf(nb)} }
+            return na ? (cf128){zero, f128_an_inf(nb)} : (cf128){inf, zero}
+        }
+        if f == 5 && ib && !ia { return (cf128){zero, f128(nb ? -1 as i64 : 1 as i64)} }
+        if f == 11 && ia && !ib { return (cf128){f128(na ? -1 as i64 : 1 as i64), zero} }
+        return nan
+    }
+    let x = f128_w_abs(f128_w(a))
+    let y = f128_w_abs(f128_w(b))
+    var w = (cf128_w){f128_w_zero(), f128_w_zero()}
+    if f == 0 { w = cf128_w_exp_of(a, b) }
+    if f == 1 {
+        if f128_is_zero(a) && f128_is_zero(b) { return (cf128){f128_an_inf(true), zero} }
+        w = cf128_w_log_of(a, b)
+    }
+    if f == 2 { w = cf128_w_sqrt_of(a, b) }
+    if f == 3 { w = cf128_w_sin_of(a, b) }
+    if f == 4 { w = cf128_w_cos_of(a, b) }
+    if f == 5 { w = cf128_w_tan_of(a, b) }
+    if f == 6 {                                         // asin: its parts' signs are z's
+        let t = cf128_w_arc(x, y, false)
+        w = (cf128_w){cf128_w_signed(t.re, na), cf128_w_signed(t.im, nb)}
+    }
+    if f == 7 || f == 13 {                              // acos: left of 0 pi less it, and the imaginary part against z's
+        let t = cf128_w_arc(x, y, true)
+        let p = na ? f128_w_sub(f128_w_scale(f128_w_pio2(), 1), t.re) : t.re
+        w = f == 7 ? (cf128_w){p, cf128_w_signed(t.im, !nb)} : (cf128_w){t.im, cf128_w_signed(p, nb)}   // acosh is acos turned a quarter
+    }
+    if f == 8 {                                         // atan(z) is atanh(iz) turned back
+        let t = cf128_w_atanh(y, f128_w(a))
+        w = (cf128_w){t.im, cf128_w_signed(t.re, nb)}
+    }
+    if f == 9 { w = (cf128_w){f128_w_mul(cf128_w_sinh(a), cf128_w_cos(b)), f128_w_mul(cf128_w_cosh(a), cf128_w_sin(b))} }
+    if f == 10 { w = (cf128_w){f128_w_mul(cf128_w_cosh(a), cf128_w_cos(b)), f128_w_mul(cf128_w_sinh(a), cf128_w_sin(b))} }
+    if f == 11 {                                        // tanh(z) is tan(iz) turned back
+        let t = cf128_w_tan_of(b, a)
+        w = (cf128_w){t.im, t.re}
+    }
+    if f == 12 {                                        // asinh(z) is asin(iz) turned back
+        let t = cf128_w_arc(y, x, false)
+        w = (cf128_w){cf128_w_signed(t.im, na), cf128_w_signed(t.re, nb)}
+    }
+    if f == 14 {
+        let t = cf128_w_atanh(x, f128_w(b))
+        w = (cf128_w){cf128_w_signed(t.re, na), t.im}
+    }
+    return (cf128){cf128_w_part(w.re), cf128_w_part(w.im)}
+}
+
+// the function f of z, a zero's sign kept: odd says that f(-z) is -f(z)
+let cf128_fn(f:i64, odd:bool, z:cf128):cf128 {
+    let down = f128_is_zero(z.imag) && f128_neg_of(z.imag)
+    let left = odd && f128_is_zero(z.real) && f128_neg_of(z.real)
+    let zero = f128_a_zero(false)
+    var w = cf128_at(f, f128_is_zero(z.real) ? zero : z.real, f128_is_zero(z.imag) ? zero : z.imag)
+    if down { w = (cf128){w.real, f128_w_flip(w.imag)} }
+    if left { w = (cf128){f128_w_flip(w.real), w.imag} }
+    return w
+}
+
+let exp(z:cf128):cf128 { cf128_fn(0, false, z) }
+let log(z:cf128):cf128 { cf128_fn(1, false, z) }
+let sqrt(z:cf128):cf128 { cf128_fn(2, false, z) }
+let sin(z:cf128):cf128 { cf128_fn(3, true, z) }
+let cos(z:cf128):cf128 { cf128_fn(4, false, z) }
+let tan(z:cf128):cf128 { cf128_fn(5, true, z) }
+let asin(z:cf128):cf128 { cf128_fn(6, true, z) }
+let acos(z:cf128):cf128 { cf128_fn(7, false, z) }
+let atan(z:cf128):cf128 { cf128_fn(8, true, z) }
+let sinh(z:cf128):cf128 { cf128_fn(9, true, z) }
+let cosh(z:cf128):cf128 { cf128_fn(10, false, z) }
+let tanh(z:cf128):cf128 { cf128_fn(11, true, z) }
+let asinh(z:cf128):cf128 { cf128_fn(12, true, z) }
+let acosh(z:cf128):cf128 { cf128_fn(13, false, z) }
+let atanh(z:cf128):cf128 { cf128_fn(14, true, z) }
+
+// the angle of z, an f128's atan2 of its parts
+let arg(z:cf128):f128 { atan2(z.imag, z.real) }
+
+extend cf128 {
+    let exp():Self { exp(self) }
+    let log():Self { log(self) }
+    let sqrt():Self { sqrt(self) }
+    let sin():Self { sin(self) }
+    let cos():Self { cos(self) }
+    let tan():Self { tan(self) }
+    let asin():Self { asin(self) }
+    let acos():Self { acos(self) }
+    let atan():Self { atan(self) }
+    let sinh():Self { sinh(self) }
+    let cosh():Self { cosh(self) }
+    let tanh():Self { tanh(self) }
+    let asinh():Self { asinh(self) }
+    let acosh():Self { acosh(self) }
+    let atanh():Self { atanh(self) }
+    let arg():f128 { arg(self) }
 }

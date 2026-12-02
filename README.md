@@ -1109,3 +1109,6 @@ So far the changes from C are these, by topic.
   need no import either, an angle of any size brought within a quarter
   turn by 2 / pi's bits: every function of an f128 is the prelude's
   own (#836)
+- A `cf128`'s `exp`, `log`, `sqrt`, sines, their inverses and `arg`
+  need no import: each part reckoned in the f128's working number,
+  the nearest f128. Its `pow` is `<BigNum>`'s still (#837)

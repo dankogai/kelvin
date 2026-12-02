@@ -35,9 +35,10 @@ is `<Rational>`'s ([rational.md](rational.md)).
   - `CBF` (#581), `complexBigFloat` by its alias, a complex number of
     two `BigFloat`s: below.
   - an `f128` as a `BigFloat` and back (#815, [f128.md](f128.md)),
-    and the functions of a `cf128` (#833, [complex.md](complex.md)),
-    the prelude's: each `CBF`'s at 180 bits, rounded once. An f128's
-    own functions need no import (#835, #836).
+    a `cf128` as a `CBF` and back, and `pow` of a `cf128` (#833,
+    [complex.md](complex.md)), `CBF`'s at 180 bits, rounded once. An
+    f128's and a cf128's other functions need no import (#835 to
+    #837).
   - math's functions, `sqrt`, `exp`, `log`, `pow`, the trigonometric
     and hyperbolic ones and their inverses, of a `BigRat` (#553), a
     `CBR` (#554), a `BigFloat` (#580) and a `CBF` (#582), each to a
@@ -653,8 +654,7 @@ Of a `cf128` (#833), the prelude's complex number of two `f128`s
 
 <!-- fragment -->
 ```swift
-exp(z:cf128):cf128, log(z:cf128):cf128, sqrt(z:cf128):cf128, sin(z:cf128):cf128   // and so for each function of a CBF
-pow(z:cf128, w:cf128):cf128, pow(z:cf128, x:float128):cf128, pow(x:float128, w:cf128):cf128, arg(z:cf128):float128
+pow(z:cf128, w:cf128):cf128, pow(z:cf128, x:float128):cf128, pow(x:float128, w:cf128):cf128   // its other functions need no import (#837)
 CBF(z:cf128):CBF, cf128(z:CBF):cf128, cf128(z:cf64):cf128, cf64(z:cf128):cf64
 ```
 
