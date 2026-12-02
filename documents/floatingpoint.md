@@ -430,7 +430,8 @@ runs. It has what an `f64` has, above, and what this section adds.
       `8.67181013012378102479704402604335225e-35`, and
       `sin(f128("1e4900"))` is the nearest f128 too.
   - The same on every platform, reckoned in integers; and slower than
-    an `f64`'s by far, some 2 to 4 microseconds a call.
+    an `f64`'s by far, some 2 to 4 microseconds a call; `lgamma` and
+    `tgamma` to 12, and `erfc` by 2.5 to 80, below.
   - `exp(f128(1))` is `f128.e`, `log(f128(2))` is `f128.ln2`, and
     `atan(f128(1)) * 4` is `f128.pi`, to the last bit.
   - A NaN where there is no number, `log(-1)`, `asin(2)`; `log(0)` is
@@ -452,8 +453,9 @@ runs. It has what an `f64` has, above, and what this section adds.
   - `erfc(x)` keeps every bit far out, where `1 - erf(x)` keeps none:
     `erfc(10)` is `2.08848758376254475700078629495778865e-45`, and
     past some 106.6 it is 0.0. Below 2.5 the two are of a series whose
-    terms are all above 0, and past it of Laplace's continued fraction,
-    some 2 to 15 microseconds a call.
+    terms are all above 0, some 6.5 microseconds a call; past it of
+    Laplace's continued fraction, whose levels are the more the nearer
+    to 2.5: some 80 microseconds by 2.5, 40 by 5, 12 by 20.
   - `lgamma(x)` is the log of the gamma function's magnitude, as C's,
     and `tgamma(x)` the function (#841): `tgamma(0.5)` squared is
     `f128.pi`, and `tgamma(31)` is 30! exactly.
@@ -466,7 +468,8 @@ runs. It has what an `f64` has, above, and what this section adds.
       but cancel, and the working number keeps some 21 bits past the
       result's last: there a result is the nearest but within 2 to the
       -21 of the middle of two. Each of the seven f128s nearest each
-      of the 76 zeros from -2 to -41 was tried, every one the nearest.
+      of the 78 zeros from -2 to -41, 523 with the whole numbers
+      among them left out, was tried, every one the nearest.
     - `tgamma` past some 1755.5 is an infinity, and below some -1800
       a zero of its sign; of a whole number below 0 and of `-inf` a
       NaN, of `-0.0` `-inf`; `lgamma` of a zero, a whole number below

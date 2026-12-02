@@ -16018,3 +16018,25 @@ done.
 Details are provisional P849.
 
 There are 1899 tests, and all pass with clang and with gcc 15.
+
+### 892. The review, batch 42
+
+**Claude** pushed #838 to #844, each when clean, and asked what
+next; the question was set aside, and the app restarted.
+
+**User:** review P833 to P849
+
+**Claude** read the rows against the code and their runs: twelve
+sentences of counts and bounds were wrong, and erfc's speed by 2.5,
+some 83 microseconds where the row said 15, and lgamma's zeros, 78
+where #841 said 76; each amended, and floatingpoint.md with them.
+It ran a cf128's functions of parts to 2^16000, 384 results, none
+differing, kept as a test, and the batch's tools of new seeds. Three
+faults were found and listed: true where an f128 goes, of kelvinc;
+a clongdouble's sentence and x.abs() of an f128, of kc. It made the
+review #845: P833 to P849 marked confirmed, as later numbers amend
+them, and P850, #845's own row, confirmed by #845.
+
+Details are P850, confirmed by #845 itself.
+
+There are 1900 tests, and all pass with clang and with gcc 15.

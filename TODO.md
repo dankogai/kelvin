@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #844.
+What is left, checked against the code after #845.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -66,6 +66,17 @@ What is left, checked against the code after #844.
   - `(Nope){1.0, 2.0}`, a compound literal of a name that is no type:
     C's `unknown type name` of kelvinc's C, and kc's `expected ';' or a
     new line before '{'` (#822 found).
+  - A literal `true` or `false` where an f128 goes, `true as f128` and
+    `h(true)` of a function that takes an f128: C's error and `h takes
+    f128 here, and this is bool` of kelvinc, and 1.0 of kc; a bool
+    variable is 1.0 of both (#845 found).
+  - A clongdouble given to a function whose one overload takes an
+    f128, `h(q)`: kc's `h takes f128 here, and this is clongdouble:
+    C's function of the name ...`, kelvinc's `'v' of 'h' is an f128,
+    and this is a clongdouble: the two do not mix ...` (#845 found).
+  - `x.abs()` of an f128: kc's `'abs' is an attribute of f128: read it
+    as '.abs', with no parentheses`, and built by kelvinc, as an
+    f64's is (#845 found).
   - `(unsigned long)d`, `(long long)d` and `(unsigned char)d`, a C
     cast of two words other than `long double`: kelvinc's `C casts are
     not Kelvin: ...`, kc's `expected ')', found 'long'`, at the second
@@ -155,22 +166,21 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #844 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #845 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P833 to P849, the details of #828 to #844, until reviewed; the
-  reviews confirmed every row to P832, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P850, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 599 programs of tests/run and examples, and
+- kc builds each of the 600 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1275 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -294,7 +304,7 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P832: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P850: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
-  #805, #809, #817, #822 and #827.
+  #805, #809, #817, #822, #827 and #845.
