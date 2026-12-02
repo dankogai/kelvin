@@ -3695,16 +3695,11 @@ extend CBF {
     let pow(w:lent Self, precision:i64):Self { pow(self, w, precision) }
 }
 
-// ---------- f128's functions (#815) ----------
+// ---------- an f128 and a BigFloat (#815) ----------
 
-// An f128, the prelude's binary128 (#811), as a BigFloat and back, and
-// its sines and their inverses, which a program has with #import
-// <BigNum>: each is BigFloat's, reckoned to 180 significant bits, 67
-// more than an f128 keeps, and rounded once to the nearest f128. So a
-// result is the nearest f128 to what it is exactly but where that lies
-// within 2^-67 of the middle of two f128s, where it is one of the two.
-// Its other functions, exp, log, pow and their kin, are the prelude's
-// own since #835, modules/f128.k's, with no import.
+// An f128, the prelude's binary128 (#811), as a BigFloat and back. Its
+// functions were here, BigFloat's at 180 bits; they are the prelude's
+// own since #835 and #836, modules/f128.k's, with no import.
 
 // an f128 as a BigFloat, exactly; an f128's zero has a sign and a
 // BigFloat's none
@@ -3733,59 +3728,6 @@ let f128(b:lent BigFloat):f128 {
         e += sh
     }
     return f128_pack(neg, e, f128_low(m), sticky)
-}
-
-let sin(x:f128):f128 {
-    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
-    let b = BigFloat(x)
-    let r = sin(b, 180)
-    return f128(r)
-}
-let cos(x:f128):f128 {
-    let b = BigFloat(x)
-    let r = cos(b, 180)
-    return f128(r)
-}
-let tan(x:f128):f128 {
-    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
-    let b = BigFloat(x)
-    let r = tan(b, 180)
-    return f128(r)
-}
-let asin(x:f128):f128 {
-    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
-    let b = BigFloat(x)
-    let r = asin(b, 180)
-    return f128(r)
-}
-let acos(x:f128):f128 {
-    let b = BigFloat(x)
-    let r = acos(b, 180)
-    return f128(r)
-}
-let atan(x:f128):f128 {
-    if x == f128.zero { return x }                      // of a zero the zero itself, its sign kept
-    let b = BigFloat(x)
-    let r = atan(b, 180)
-    return f128(r)
-}
-// the angle of the point (x, y), as BigFloat's
-let atan2(y:f128, x:f128):f128 {
-    if y == f128.zero && x > f128.zero { return y }     // of a zero and a positive x the zero itself, its sign kept
-    let a = BigFloat(y)
-    let b = BigFloat(x)
-    let r = atan2(a, b, 180)
-    return f128(r)
-}
-
-extend f128 {
-    let sin():Self { sin(self) }
-    let cos():Self { cos(self) }
-    let tan():Self { tan(self) }
-    let asin():Self { asin(self) }
-    let acos():Self { acos(self) }
-    let atan():Self { atan(self) }
-    let atan2(x:Self):Self { atan2(self, x) }
 }
 
 // ---------- cf128's functions (#833) ----------

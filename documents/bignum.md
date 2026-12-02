@@ -34,11 +34,10 @@ is `<Rational>`'s ([rational.md](rational.md)).
     two `BigRat`s, exact in `+ - * /`: below.
   - `CBF` (#581), `complexBigFloat` by its alias, a complex number of
     two `BigFloat`s: below.
-  - the sines and their inverses of an `f128` (#815,
-    [f128.md](f128.md)) and the functions of a `cf128` (#833,
-    [complex.md](complex.md)), the prelude's: each `BigFloat`'s or
-    `CBF`'s at 180 bits, rounded once. An f128's other functions need
-    no import (#835).
+  - an `f128` as a `BigFloat` and back (#815, [f128.md](f128.md)),
+    and the functions of a `cf128` (#833, [complex.md](complex.md)),
+    the prelude's: each `CBF`'s at 180 bits, rounded once. An f128's
+    own functions need no import (#835, #836).
   - math's functions, `sqrt`, `exp`, `log`, `pow`, the trigonometric
     and hyperbolic ones and their inverses, of a `BigRat` (#553), a
     `CBR` (#554), a `BigFloat` (#580) and a `CBF` (#582), each to a

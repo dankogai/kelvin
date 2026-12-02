@@ -15911,3 +15911,15 @@ nearest in each. Found and mended: expm1(1e4000) was 0.0.
 Details are provisional P840.
 
 There are 1886 tests, and all pass with clang and with gcc 15.
+
+### 883. f128's sines in the working number
+
+**Claude** made #836 in the copy: the sines and their inverses of the
+working number, with 2 / pi's bits as a table for an angle of any
+size. Compared with BigFloat's, 1632000 results: none differs. Found
+and mended: atan2(-1, -inf) was pi. Every function of an f128 needs
+no import now.
+
+Details are provisional P841.
+
+There are 1888 tests, and all pass with clang and with gcc 15.

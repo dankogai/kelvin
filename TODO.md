@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #835.
+What is left, checked against the code after #836.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -11,11 +11,13 @@ What is left, checked against the code after #835.
 
 - `f128`, what is left of it, each found as it was made (#811 to
   #815):
-  - Its sines and their inverses are BigFloat's still, at 180 bits,
-    with `#import <BigNum>`: right, and slow. The working number of
-    #835 takes them next, the user's order.
   - Its text is BigInt's, and so are a whole power and `hypot`,
     reckoned whole.
+  - `pow` and `atan2` at a 0, an infinity and a NaN are as
+    `BigFloat`'s were, not C's, tried at #835 and #836: `pow(-inf,
+    3)`, `pow(1, nan)`, `pow(nan, 0)` and `pow(-1, inf)` are NaNs,
+    `pow(-0.0, 3)` is `0.0` and `atan2(-0.0, -1)` is pi, where C's are
+    -inf, 1, 1, 1, -0.0 and -pi.
   - `x.sign = 2` of an f128, a number written out that is neither -1
     nor 1, ends the program, where an f64's is an error before it is
     built: the module's setter, not the compiler's (#825).
@@ -23,9 +25,13 @@ What is left, checked against the code after #835.
   - `a * b` and `a / b` are of several f128 operations each, as a
     `cf64`'s are of f64's, and not the nearest to what they are
     exactly.
-  - Its functions are `CBF`'s at 180 bits, as an f128's are
-    `BigFloat`'s; and a `cf64` of one needs `#import <BigNum>`, the
-    prelude's module being built without math.
+  - Its functions are `CBF`'s at 180 bits still, with `#import
+    <BigNum>`, where an f128's are the working number's (#835, #836):
+    they follow, the user's order. A `cf64` of one needs the import,
+    the prelude's module being built without math.
+- `BigFloat`'s `atan2` of a `y` below 0 beside an infinite `x` has the
+  sign of a `y` above 0: `atan2(BigFloat(-1), -inf)` is pi, where it
+  is -pi beside any finite `x` (#836 found; an f128's is mended).
 - `ci64` and `CBI`, what is left of them, each found as it was made
   (#819, #820):
   - `k.i` of an `i32` or a smaller integer is `i32 has no member 'i'`:
@@ -139,14 +145,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #835 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #836 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P833 to P840, the details of #828 to #835, until reviewed; the
+- P833 to P841, the details of #828 to #836, until reviewed; the
   reviews confirmed every row to P832, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -154,7 +160,7 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 584 programs of tests/run and examples, and
+- kc builds each of the 586 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1275 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -208,7 +214,8 @@ The numbers:
 - An f128's functions with no `BigFloat`, the user's order after #828:
   a working number of 256 bits in modules/f128.k, with no heap, and of
   it `exp`, `log`, `pow`, the hyperbolic functions and their kin, with
-  no import (#835).
+  no import (#835); the sines and their inverses, by 2 / pi's bits
+  (#836).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

@@ -1105,3 +1105,7 @@ So far the changes from C are these, by topic.
   their kin need no import and no `BigFloat`: reckoned in a working
   number of 256 bits of the prelude's own, with no heap, each the
   nearest f128 (#835)
+- An `f128`'s `sin`, `cos`, `tan`, `asin`, `acos`, `atan` and `atan2`
+  need no import either, an angle of any size brought within a quarter
+  turn by 2 / pi's bits: every function of an f128 is the prelude's
+  own (#836)

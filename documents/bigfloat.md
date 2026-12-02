@@ -202,12 +202,12 @@ of as many bits as a program asks. It is `#import <BigNum>`'s (#576,
   - `BigFloat(text, precision)` rounds to that many bits; the text is
     a `cstr`, or a `String` by reference, `BigFloat(&s)`.
 
-- **An `f128`'s sines and their inverses** (#815) are these, with
-  this import: `sin(x)` of an f128 is `sin` of it as a `BigFloat` to
-  180 bits, rounded once to the nearest f128. See [f128.md](f128.md).
-  - Its other functions, `exp`, `log`, `pow` and their kin, were; they
-    are the prelude's own, with no import and no `BigFloat` (#835).
-  - `BigFloat(x)` of an f128 is exact, and `f128(b)` the nearest f128.
+- **An `f128`** is made a `BigFloat`, and of one, with this import
+  (#815): `BigFloat(x)` of an f128 is exact, and `f128(b)` the nearest
+  f128. See [f128.md](f128.md).
+  - Its functions were these, `exp(x)` of an f128 `exp` of it as a
+    `BigFloat` to 180 bits; they are the prelude's own, with no import
+    and no `BigFloat` (#835, #836).
 
 ## Where it lives
 

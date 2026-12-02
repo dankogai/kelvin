@@ -18,9 +18,9 @@
 // one. Every result is the nearest f128, a tie to the even one: + - * /
 // and the square root (#812), of the significands as integers. Its text
 // is every digit, 36 of them, as an f64's is its 17, read and written
-// exactly by the prelude's BigInt. Its functions, exp, log, pow and
-// their kin (#835), are reckoned in a working number of 256 bits, of
-// the file's own, and rounded once.
+// exactly by the prelude's BigInt. Its functions, exp, log, pow, the
+// sines and their kin (#835, #836), are reckoned in a working number
+// of 256 bits, of the file's own, and rounded once.
 #import <BigInt>
 
 struct f128 {
@@ -1248,7 +1248,8 @@ let f128_w_log1p(t:f128_w):f128_w {
 // once. So a result is the nearest f128 to what it is exactly, but
 // where that lies within 2^-120 of the middle of two f128s, where it
 // is one of the two. They were BigFloat's, with #import <BigNum>, to
-// 180 bits (#815, #823). The sines and their inverses are that still.
+// 180 bits (#815, #823). The sines and their inverses follow them
+// (#836).
 
 // the power of 2 of x's top bit: x, finite and no 0, is 2 to it and more
 let f128_w_high(x:f128):i64 { f128_parts(x).pow + 112 }
@@ -1476,6 +1477,332 @@ extend f128 {
     static let **(a:u64, b:Self):Self { pow(f128(a), b) }
     static let **(a:Self, b:f64):Self { pow(a, f128(b)) }
     static let **(a:f64, b:Self):Self { pow(f128(a), b) }
+}
+
+// ---------- the sines and their inverses (#836) ----------
+
+// half of pi
+let f128_w_pio2():f128_w { f128_w_bits(-255, 0xC90FDAA22168C234, 0xC4C6628B80DC1CD1, 0x29024E088A67CC74, 0x020BBEA63B139B22) }
+
+// the bits of 2 / pi after the point, 16896 of them, word i of 264, the
+// top one first; past either end 0. Written by tools/f128_two_over_pi.py
+let f128_w_two_over_pi(i:i64):u64 {
+    let bits:[u64](264) = [
+        0xA2F9836E4E441529, 0xFC2757D1F534DDC0, 0xDB6295993C439041, 0xFE5163ABDEBBC561,
+        0xB7246E3A424DD2E0, 0x06492EEA09D1921C, 0xFE1DEB1CB129A73E, 0xE88235F52EBB4484,
+        0xE99C7026B45F7E41, 0x3991D639835339F4, 0x9C845F8BBDF9283B, 0x1FF897FFDE05980F,
+        0xEF2F118B5A0A6D1F, 0x6D367ECF27CB09B7, 0x4F463F669E5FEA2D, 0x7527BAC7EBE5F17B,
+        0x3D0739F78A5292EA, 0x6BFB5FB11F8D5D08, 0x56033046FC7B6BAB, 0xF0CFBC209AF4361D,
+        0xA9E391615EE61B08, 0x6599855F14A06840, 0x8DFFD8804D732731, 0x06061556CA73A8C9,
+        0x60E27BC08C6B47C4, 0x19C367CDDCE8092A, 0x8359C4768B961CA6, 0xDDAF44D15719053E,
+        0xA5FF07053F7E33E8, 0x32C2DE4F98327DBB, 0xC33D26EF6B1E5EF8, 0x9F3A1F35CAF27F1D,
+        0x87F121907C7C246A, 0xFA6ED5772D30433B, 0x15C614B59D19C3C2, 0xC4AD414D2C5D000C,
+        0x467D862D71E39AC6, 0x9B0062337CD2B497, 0xA7B4D55537F63ED7, 0x1810A3FC764D2A9D,
+        0x64ABD770F87C6357, 0xB07AE715175649C0, 0xD9D63B3884A7CB23, 0x24778AD623545AB9,
+        0x1F001B0AF1DFCE19, 0xFF319F6A1E666157, 0x9947FBACD87F7EB7, 0x652289E83260BFE6,
+        0xCDC4EF09366CD43F, 0x5DD7DE16DE3B5892, 0x9BDE2822D2E88628, 0x4D58E232CAC616E3,
+        0x08CB7DE050C017A7, 0x1DF35BE01834132E, 0x6212830148835B8E, 0xF57FB0ADF2E91E43,
+        0x4A48D36710D8DDAA, 0x425FAECE616AA428, 0x0AB499D3F2A6067F, 0x775C83C2A3883C61,
+        0x78738A5A8CAFBDD7, 0x6F63A62DCBBFF4EF, 0x818D67C12645CA55, 0x36D9CAD2A8288D61,
+        0xC277C9121426049B, 0x4612C459C444C5C8, 0x91B24DF31700AD43, 0xD4E5492910D5FDFC,
+        0xBE00CC941EEECE70, 0xF53E1380F1ECC3E7, 0xB328F8C79405933E, 0x71C1B3092EF3450B,
+        0x9C12887B20AB9FB5, 0x2EC292472F327B6D, 0x550C90A7721FE76B, 0x96CB314A1679E279,
+        0x4189DFF49794E884, 0xE6E29731996BED88, 0x365F5F0EFDBBB49A, 0x486CA46742727132,
+        0x5D8DB8159F09E5BC, 0x25318D3974F71C05, 0x30010C0D68084B58, 0xEE2C90AA4702E774,
+        0x24D6BDA67DF77248, 0x6EEF169FA6948EF6, 0x91B45153D1F20ACF, 0x3398207E4BF56863,
+        0xB25F3EDD035D407F, 0x8985295255C06437, 0x10D86D324832754C, 0x5BD4714E6E5445C1,
+        0x090B69F52AD56614, 0x9D072750045DDB3B, 0xB4C576EA17F9877D, 0x6B49BA271D296996,
+        0xACCCC65414AD6AE2, 0x9089D98850722CBE, 0xA4049407777030F3, 0x27FC00A871EA49C2,
+        0x663DE06483DD9797, 0x3FA3FD94438C860D, 0xDE41319D39928C70, 0xDDE7B7173BDF082B,
+        0x3715A0805C93805A, 0x921110D8E80FAF80, 0x6C4BFFDB0F903876, 0x185915A562BBCB61,
+        0xB989C7BD401004F2, 0xD2277549F6B6EBBB, 0x22DBAA140A2F2689, 0x768364333B091A94,
+        0x0EAA3A51C2A31DAE, 0xEDAF12265C4DC26D, 0x9C7A2D9756C0833F, 0x03F6F0098C402B99,
+        0x316D07B43915200C, 0x5BC3D8C492F54BAD, 0xC6A5CA4ECD37A736, 0xA9E69492AB6842DD,
+        0xDE6319EF8C76528B, 0x6837DBFCABA1AE31, 0x15DFA1AE00DAFB0C, 0x664D64B705ED3065,
+        0x29BF56573AFF47B9, 0xF96AF3BE75DF9328, 0x3080ABF68C6615CB, 0x040622FA1DE4D9A4,
+        0xB33D8F1B5709CD36, 0xE9424EA4BE13B523, 0x331AAAF0A8654FA5, 0xC1D20F3F0BCD785B,
+        0x76F923048B7B7217, 0x8953A6C6E26E6F00, 0xEBEF584A9BB7DAC4, 0xBA66AACFCF761D02,
+        0xD12DF1B1C1998C77, 0xADC3DA4886A05DF7, 0xF480C62FF0AC9AEC, 0xDDBC5C3F6DDED01F,
+        0xC790B6DB2A3A25A3, 0x9AAF009353AD0457, 0xB6B42D297E804BA7, 0x07DA0EAA76A1597B,
+        0x2A12162DB7DCFDE5, 0xFAFEDB89FDBE896C, 0x76E4FCA90670803E, 0x156E85FF87FD073E,
+        0x2833676186182AEA, 0xBD4DAFE7B36E6D8F, 0x3967955BBF3148D7, 0x8416DF30432DC735,
+        0x6125CE70C9B8CB30, 0xFD6CBFA200A4E46C, 0x05A0DD5A476F21D2, 0x1262845CB9496170,
+        0xE0566B0152993755, 0x50B7D51EC4F1335F, 0x6E13E4305DA92E85, 0xC3B21D3632A1A4B7,
+        0x08D4B1EA21F716E4, 0x698F77FF2780030C, 0x2D408DA0CD4F99A5, 0x20D3A2B30A5D2F42,
+        0xF9B4CBDA11D0BE7D, 0xC1DB9BBD17AB81A2, 0xCA5C6A0817552E55, 0x0027F0147F8607E1,
+        0x640B148D4196DEBE, 0x872AFDDAB6256B34, 0x897BFEF3059EBFB9, 0x4F6A68A82A4A5AC4,
+        0x4FBCF82D985AD795, 0xC7F48D4D0DA63A20, 0x5F57A4B13F149538, 0x800120CC86DD71B6,
+        0xDEC9F560BF11654D, 0x6B0701ACB08CD0C0, 0xB24855510EFB1EC3, 0x72953B06A33540C0,
+        0x7BDC06CC45E0FA29, 0x4EC8CAD641F3E8DE, 0x647CD8649B31BED9, 0xC397A4D45877C5E3,
+        0x6913DAF03C3ABA46, 0x18465F7555F5BDD2, 0xC6926E5D2EACED44, 0x0E423E1C87C461E9,
+        0xFD29F3D6E7CA7C22, 0x35916FC5E0088DD7, 0xFFE26A6EC6FDB0C1, 0x0893745D7CB2AD6B,
+        0x9D6ECD7B723E6A11, 0xC6A9CFF7DF7329BA, 0xC9B55100B70DB2E2, 0x24BA74607DE58AD8,
+        0x742C150D0C188194, 0x667E162901767A9F, 0xBEFDFDEF4556367E, 0xD913D9ECB9BA8BFC,
+        0x97C427A831C36EF1, 0x36C59456A8D8B5A8, 0xB40ECCCF2D891234, 0x576F89562CE3CE99,
+        0xB920D6AA5E6B9C2A, 0x3ECC5F114A0BFDFB, 0xF4E16D3B8E2C86E2, 0x84D4E9A9B4FCD1EE,
+        0xEFC9352E61392F44, 0x2138C8D91B0AFC81, 0x6A4AFBD81C2F84B4, 0x538C994ECC2254DC,
+        0x552AD6C6C096190B, 0xB8701A649569605A, 0x26EE523F0F117F11, 0xB5F4F5CBFC2DBC34,
+        0xEEBC34CC5DE8605E, 0xDD9B8E67EF3392B8, 0x17C99B5861BC57E1, 0xC68351103ED84871,
+        0xDDDD1C2DA118AF46, 0x2C21D7F359987AD9, 0xC0549EFA864FFC06, 0x56AE79E536228922,
+        0xAD38DC9367AAE855, 0x3826829BE7CAA40D, 0x51B133990ED7A948, 0x0569F0B265A7887F,
+        0x974C8836D1F9B392, 0x214A827B21CF98DC, 0x9F405547DC3A74E1, 0x42EB67DF9DFE5FD4,
+        0x5EA4677B7AACBAA2, 0xF65523882B55BA41, 0x086E59862A218347, 0x39E6E389D49EE540,
+        0xFB49E956FFCA0F1C, 0x8A59C52BFA94C5C1, 0xD3CFC50FAE5ADB86, 0xC5476243853B8621,
+        0x94792C8761107B4C, 0x2A1A2C8012BF4390, 0x2688893C78E4C4A8, 0x7BDBE5C23AC4EAF4,
+        0x268A67F7BF920D2B, 0xA365B1933D0B7CBD, 0xDC51A463DD27DDE1, 0x6919949A9529A828,
+        0xCE68B4ED09209F44, 0xCA984E638270237C, 0x7E32B90F8EF5A7E7, 0x561408F1212A9DB5,
+        0x4D7E6F5119A5ABF9, 0xB5D6DF8261DD9602, 0x36169F3AC4A1A283, 0x6DED727A8D39A9B8,
+        0x825C326B5B2746ED, 0x34007700D255F4FC, 0x4D59018071E0E13F, 0x89B295F364A8F1AE,
+        0xA74B38FC4CEAB2BB, 0x47270BABC3A734BA, 0x6052DD34F8563AEB, 0x7E8A31BB365895B7
+
+    ]
+    return i < 0 || i >= 264 ? 0 : bits[i]
+}
+
+// |x| less its whole quarter turns, r, from a quarter of pi below 0 to
+// one above, and their count's last two bits in turns^; x finite, of
+// magnitude a half and more. x is M * 2^E, M whole: of 2 / pi's bits
+// those from the place E - 1 are taken, the ones above them making
+// whole turns alone, 512 of them, and M times them, cut to 512 bits, is
+// x * 2 / pi less whole turns, two bits above the point. The 114 at its
+// low end are not sure, and it has 124 zeros after the point at most, no
+// f128 being nearer a whole quarter turn, as the continued fraction of
+// each exponent's bits tells (tools/f128_two_over_pi.py nearest): 256
+// good bits and more are left
+let f128_w_turns(x:f128, turns:i64^):f128_w {
+    let m:u128 = f128_sig(x)
+    let first:i64 = f128_pow(x) - 2                     // the window's first bit, counted from 0 at the point
+    var w:[u64](8) = [0, 0, 0, 0, 0, 0, 0, 0]           // the window, its low word first
+    for k in 0..<8 {
+        let b:i64 = first + 64 * (7 - k)
+        if b > -64 {
+            let at:i64 = b >= 0 ? b / 64 : -1
+            let sh:i64 = b - 64 * at
+            w[k] = f128_w_two_over_pi(at) << sh
+            if sh > 0 { w[k] |= f128_w_two_over_pi(at + 1) >> (64 - sh) }
+        }
+    }
+    let m0:u128 = (m as u64) as u128
+    let m1:u128 = m >> 64
+    var p:[u64](8) = [0, 0, 0, 0, 0, 0, 0, 0]
+    var carry:u128 = 0
+    for i in 0..<8 {
+        let t:u128 = (w[i] as u128) * m0 + carry
+        p[i] = t as u64
+        carry = t >> 64
+    }
+    carry = 0
+    for i in 0..<7 {
+        let t:u128 = (w[i] as u128) * m1 + (p[i + 1] as u128) + carry
+        p[i + 1] = t as u64
+        carry = t >> 64
+    }
+    var q:i64 = (p[7] >> 62) as i64
+    p[7] &= 0x3fffffffffffffff
+    var below = false
+    if (p[7] >> 61) == 1 {                              // a half and more: one more turn, less what is left to it
+        q += 1
+        below = true
+        var c:u64 = 1
+        for i in 0..<8 {
+            p[i] = ~p[i] + c
+            if p[i] != 0 { c = 0 }
+        }
+        p[7] &= 0x3fffffffffffffff
+    }
+    turns^ = q & 3
+    var t:i64 = 7
+    while t > 0 && p[t] == 0 { t -= 1 }
+    if p[t] == 0 { return f128_w_zero() }
+    let p1:u64 = t >= 1 ? p[t - 1] : 0
+    let p2:u64 = t >= 2 ? p[t - 2] : 0
+    let p3:u64 = t >= 3 ? p[t - 3] : 0
+    let p4:u64 = t >= 4 ? p[t - 4] : 0
+    var h:u128 = ((p[t] as u128) << 64) | (p1 as u128)
+    var l:u128 = ((p2 as u128) << 64) | (p3 as u128)
+    let up:i64 = 127 - f128_top(h)
+    if up > 0 {
+        h = (h << up) | (l >> (128 - up))
+        l = l << up
+        if up > 64 {
+            l |= (p4 as u128) << (up - 64)
+        } else {
+            l |= (p4 as u128) >> (64 - up)
+        }
+    }
+    let f:f128_w = (f128_w){below, 64 * (t - 3) - 510 - up, h, l}
+    return f128_w_mul(f, f128_w_pio2())
+}
+
+// the sine and the cosine of r, of magnitude 0.8 and less, by their
+// series
+let f128_w_sin(r:f128_w):f128_w {
+    if r.hi == 0 { return r }
+    let r2 = f128_w_mul(r, r)
+    var sum = r
+    var term = r
+    var n:u64 = 2
+    while true {
+        term = f128_w_neg(f128_w_over(f128_w_mul(term, r2), n * (n + 1)))
+        if term.e < sum.e - 262 { break }
+        sum = f128_w_add(sum, term)
+        n += 2
+    }
+    return sum
+}
+let f128_w_cos(r:f128_w):f128_w {
+    let r2 = f128_w_mul(r, r)
+    var sum = f128_w_one()
+    var term = f128_w_one()
+    var n:u64 = 1
+    while r2.hi != 0 {
+        term = f128_w_neg(f128_w_over(f128_w_mul(term, r2), n * (n + 1)))
+        if term.e < -520 { break }
+        sum = f128_w_add(sum, term)
+        n += 2
+    }
+    return sum
+}
+
+// the sine, the cosine and the tangent of |x|, numbered 0, 1 and 2: x
+// finite and no 0
+let f128_w_wave(f:i64, x:f128):f128_w {
+    var q:i64 = 0
+    var r = f128_w_abs(f128_w(x))
+    if f128_w_high(x) >= -1 { r = f128_w_turns(x, &q) }
+    if f == 2 {
+        let s = f128_w_sin(r)
+        let c = f128_w_cos(r)
+        return (q & 1) == 0 ? f128_w_div(s, c) : f128_w_neg(f128_w_div(c, s))
+    }
+    let k:i64 = (q + f) & 3                             // the cosine is the sine a quarter turn on
+    let v = (k & 1) == 0 ? f128_w_sin(r) : f128_w_cos(r)
+    return k >= 2 ? f128_w_neg(v) : v
+}
+
+// the angle whose tangent is x: of one above 1, half of pi less that of
+// 1 / x; the angle halved three times, a / (1 + sqrt(1 + a²)) its
+// tangent, where a is not small already; and the series a - a³/3 + ...
+let f128_w_atan(x:f128_w):f128_w {
+    if x.hi == 0 { return x }
+    var a = f128_w_abs(x)
+    let one = f128_w_one()
+    let big = a.e + 256 > 0
+    if big { a = f128_w_div(one, a) }
+    var halves:i64 = 0
+    while halves < 3 && a.e + 256 > -4 {
+        a = f128_w_div(a, f128_w_add(one, f128_w_sqrt(f128_w_add(one, f128_w_mul(a, a)))))
+        halves += 1
+    }
+    var sum = a
+    if a.hi != 0 {
+        let a2 = f128_w_mul(a, a)
+        var power = a
+        var n:u64 = 3
+        while true {
+            power = f128_w_neg(f128_w_mul(power, a2))
+            let term = f128_w_over(power, n)
+            if term.e < sum.e - 262 { break }
+            sum = f128_w_add(sum, term)
+            n += 2
+        }
+        sum.e += halves
+    }
+    if big { sum = f128_w_sub(f128_w_pio2(), sum) }
+    return (f128_w){x.neg, sum.e, sum.hi, sum.lo}
+}
+
+// the root of 1 - a², of (1 - a)(1 + a), 1 - a exact: the cosine of the
+// angle whose sine is a, a from 0 to 1
+let f128_w_cathetus(a:f128_w):f128_w {
+    let one = f128_w_one()
+    return f128_w_sqrt(f128_w_mul(f128_w_sub(one, a), f128_w_add(one, a)))
+}
+
+// the sine, the cosine and the tangent: of an infinity a NaN, and of a
+// zero the sine and the tangent are that zero
+let sin(x:f128):f128 {
+    if f128_is_nan(x) || f128_is_inf(x) { return f128_a_nan() }
+    if f128_is_zero(x) { return x }
+    let v = f128_w_wave(0, x)
+    return f128_of_w(f128_neg_of(x) ? f128_w_neg(v) : v)
+}
+let cos(x:f128):f128 {
+    if f128_is_nan(x) || f128_is_inf(x) { return f128_a_nan() }
+    if f128_is_zero(x) { return f128(1 as i64) }
+    return f128_of_w(f128_w_wave(1, x))
+}
+let tan(x:f128):f128 {
+    if f128_is_nan(x) || f128_is_inf(x) { return f128_a_nan() }
+    if f128_is_zero(x) { return x }
+    let v = f128_w_wave(2, x)
+    return f128_of_w(f128_neg_of(x) ? f128_w_neg(v) : v)
+}
+// the angles whose sine and whose cosine is x, x from -1 to 1, and a NaN
+// past them: of the tangent x / sqrt(1 - x²), and of what it is 1 over
+let asin(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    if f128_is_zero(x) { return x }
+    let c:i64 = f128_w_beside_one(x)
+    if c > 0 { return f128_a_nan() }
+    var r = f128_w_pio2()
+    if c < 0 {
+        let a = f128_w_abs(f128_w(x))
+        r = f128_w_atan(f128_w_div(a, f128_w_cathetus(a)))
+    }
+    return f128_of_w(f128_neg_of(x) ? f128_w_neg(r) : r)
+}
+let acos(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    if f128_is_zero(x) { return f128_of_w(f128_w_pio2()) }
+    let c:i64 = f128_w_beside_one(x)
+    if c > 0 { return f128_a_nan() }
+    let pi = f128_w_scale(f128_w_pio2(), 1)
+    if c == 0 { return f128_neg_of(x) ? f128_of_w(pi) : f128_a_zero(false) }
+    let a = f128_w_abs(f128_w(x))
+    let r = f128_w_atan(f128_w_div(f128_w_cathetus(a), a))
+    return f128_of_w(f128_neg_of(x) ? f128_w_sub(pi, r) : r)
+}
+// the angle whose tangent is x: of an infinity half of pi, with its sign
+let atan(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    if f128_is_zero(x) { return x }
+    if f128_is_inf(x) { return f128_of_w((f128_w){f128_neg_of(x), -255, f128_w_pio2().hi, f128_w_pio2().lo}) }
+    return f128_of_w(f128_w_atan(f128_w(x)))
+}
+// the angle of the point (x, y), from -pi to pi, with y's sign: of |y| /
+// |x|, and pi less it left of 0. Of a y that is 0 it is that zero right
+// of 0, and 0 or pi else, by the sign of x; beside an infinity a
+// quarter of pi's multiple
+let atan2(y:f128, x:f128):f128 {
+    if f128_is_nan(y) || f128_is_nan(x) { return f128_a_nan() }
+    let left = f128_neg_of(x)
+    let pi = f128_w_scale(f128_w_pio2(), 1)
+    if f128_is_zero(y) {
+        if f128_is_zero(x) { return f128_a_zero(false) }
+        return left ? f128_of_w(pi) : y
+    }
+    var r = f128_w_pio2()
+    if f128_is_inf(y) {
+        if f128_is_inf(x) { r = left ? f128_w_scale(f128_w_mul(pi, f128_w_of(3)), -2) : f128_w_scale(pi, -2) }
+    } else if f128_is_inf(x) {
+        if !left { return f128_a_zero(f128_neg_of(y)) }
+        r = pi
+    } else if !f128_is_zero(x) {
+        r = f128_w_atan(f128_w_div(f128_w_abs(f128_w(y)), f128_w_abs(f128_w(x))))
+        if left { r = f128_w_sub(pi, r) }
+    }
+    return f128_of_w(f128_neg_of(y) ? f128_w_neg(r) : r)
+}
+
+extend f128 {
+    let sin():Self { sin(self) }
+    let cos():Self { cos(self) }
+    let tan():Self { tan(self) }
+    let asin():Self { asin(self) }
+    let acos():Self { acos(self) }
+    let atan():Self { atan(self) }
+    let atan2(x:Self):Self { atan2(self, x) }
 }
 
 // ---------- a complex number of two f128s (#832) ----------
