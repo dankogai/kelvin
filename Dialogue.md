@@ -15986,3 +15986,14 @@ results against mpmath, none differing.
 Details are provisional P846.
 
 There are 1897 tests, and all pass with clang and with gcc 15.
+
+### 889. a cf128's pow in the working number
+
+**Claude** made #842: a cf128's pow with no import, exact on the axes
+and diagonals as CBF's was, angles past 2^60 by 2/pi's bits. 6300
+results against mpmath, angles up to 2^120, none differing; the
+promise is said to shrink past an angle of 2^16.
+
+Details are provisional P847.
+
+There are 1899 tests, and all pass with clang and with gcc 15.

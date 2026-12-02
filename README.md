@@ -1122,3 +1122,6 @@ So far the changes from C are these, by topic.
   keeps its bits far out (#840)
 - An `f128`'s `lgamma` and `tgamma`, the nearest, with no import: every
   function of `math.h` an `f64` has, an `f128` has too (#841)
+- A `cf128`'s `pow` and `**` need no import, of the working number,
+  exact on the axes and the diagonals: every function of an `f128` and
+  of a `cf128` is the prelude's own (#842)

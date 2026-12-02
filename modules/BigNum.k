@@ -3734,10 +3734,9 @@ let f128(b:lent BigFloat):f128 {
 
 // What the prelude's module of a cf128, the complex number of two f128s
 // (#832), could not name, being built without math and without this
-// library: a cf128 of a cf64 and of a CBF, and those of a cf128. And z
-// to the w, CBF's, each part reckoned to 180 significant bits and
-// rounded once. Its other functions were here, CBF's too; they are the
-// prelude's own since #837, modules/f128.k's, with no import.
+// library: a cf128 of a cf64 and of a CBF, and those of a cf128. Its
+// functions were here, CBF's; they are the prelude's own since #837 and
+// #842, modules/f128.k's, with no import.
 
 let CBF(z:cf128):CBF { (CBF){BigFloat(z.real), BigFloat(z.imag)} }
 let cf128(z:lent CBF):cf128 { (cf128){f128(z.real), f128(z.imag)} }
@@ -3745,29 +3744,6 @@ let cf128(z:cf64):cf128 { (cf128){f128(z.real), f128(z.imag)} }
 let cf128(z:cf32):cf128 { (cf128){f128(z.real), f128(z.imag)} }
 let cf128(z:ci64):cf128 { (cf128){f128(z.real), f128(z.imag)} }
 let cf64(z:cf128):cf64 { (cf64){z.real.f64, z.imag.f64} }
-
-// z to the w, CBF's
-let pow(z:cf128, w:cf128):cf128 {
-    let a = CBF(z)
-    let b = CBF(w)
-    let r = pow(a, b, 180)
-    return cf128(r)
-}
-let pow(z:cf128, x:f128):cf128 { pow(z, (cf128){x, f128.zero}) }
-let pow(x:f128, w:cf128):cf128 { pow((cf128){x, f128.zero}, w) }
-
-extend cf128 {
-    let pow(w:Self):Self { pow(self, w) }
-
-    // z ** w, pow's: a cf128, an f128, an i64 or an f64 on either side
-    static let **(a:Self, b:Self):Self { pow(a, b) }
-    static let **(a:Self, b:f128):Self { pow(a, b) }
-    static let **(a:f128, b:Self):Self { pow(a, b) }
-    static let **(a:Self, b:i64):Self { pow(a, f128(b)) }
-    static let **(a:i64, b:Self):Self { pow(f128(a), b) }
-    static let **(a:Self, b:f64):Self { pow(a, f128(b)) }
-    static let **(a:f64, b:Self):Self { pow(f128(a), b) }
-}
 
 // ========== CBI, a Gaussian integer of any size (#820) ==========
 

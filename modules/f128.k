@@ -2919,3 +2919,222 @@ extend cf128 {
     let atanh():Self { atanh(self) }
     let arg():f128 { arg(self) }
 }
+
+// ---------- cf128's pow (#842) ----------
+
+// z to the w with no import, each part of the working number and rounded
+// once, where it was CBF's with #import <BigNum> (#833): e^(w log z),
+// whose real part r = wr log|z| - wi arg z is its size and whose
+// imaginary part theta = wr arg z + wi log|z| its angle. As CBF's, a zero
+// is read with no sign, a zero part is +0.0, and an infinity or a NaN on
+// either side makes a NaN; where z is on an axis or a diagonal and w is
+// real the angle is counted in eighths of a turn in integers, so that
+// (-1) ** 0.5 is i and (1 + i) ** 2 is 2i exactly.
+
+// half of pi in two: its top 192 bits, of which a whole number of 60 bits
+// times it is exact, and what is left; and the root of a half
+let cf128_w_pio2a():f128_w { f128_w_bits(-255, 0xC90FDAA22168C234, 0xC4C6628B80DC1CD1, 0x29024E088A67CC74, 0) }
+let cf128_w_pio2b():f128_w { f128_w_bits(-453, 0x82EFA98EC4E6C894, 0x52821E638D01377B, 0xE5466CF34E90C6CC, 0x0AC29B7C97C50DD3) }
+let cf128_w_root_half():f128_w { f128_w_bits(-256, 0xB504F333F9DE6484, 0x597D89B3754ABE9F, 0x1D6F60BA893BA84C, 0xED17AC8583339915) }
+
+// the cosine and the sine of q quarter turns and r, r from -0.8 to 0.8
+let cf128_w_turn(q:i64, r:f128_w):cf128_w {
+    let c = f128_w_cos(r)
+    let s = f128_w_sin(r)
+    let k:i64 = ((q % 4) + 4) % 4
+    if k == 0 { return (cf128_w){c, s} }
+    if k == 1 { return (cf128_w){f128_w_neg(s), c} }
+    if k == 2 { return (cf128_w){f128_w_neg(c), f128_w_neg(s)} }
+    return (cf128_w){s, f128_w_neg(c)}
+}
+
+// |t| less its whole quarter turns, as f128_w_turns, of a working number
+// of 2^60 and more: t is M * 2^E, M of 256 bits, and the window of 2 / pi's
+// bits from the place E - 1 is of 640, M times it cut to 640 bits; its
+// low 257 are not sure, and 381 are left
+let cf128_w_turns(t:f128_w, turns:i64^):f128_w {
+    let first:i64 = t.e - 2
+    var w:[u64](10) = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]    // the window, its low word first
+    for k in 0..<10 {
+        let b:i64 = first + 64 * (9 - k)
+        if b > -64 {
+            let at:i64 = b >= 0 ? b / 64 : -1
+            let sh:i64 = b - 64 * at
+            w[k] = f128_w_two_over_pi(at) << sh
+            if sh > 0 { w[k] |= f128_w_two_over_pi(at + 1) >> (64 - sh) }
+        }
+    }
+    let m:[u64](4) = [t.lo as u64, (t.lo >> 64) as u64, t.hi as u64, (t.hi >> 64) as u64]
+    var p:[u64](10) = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]    // M times the window, mod 2^640
+    for j in 0..<4 {
+        var carry:u128 = 0
+        var i:i64 = 0
+        while i + j < 10 {
+            let s:u128 = (w[i] as u128) * (m[j] as u128) + (p[i + j] as u128) + carry
+            p[i + j] = s as u64
+            carry = s >> 64
+            i += 1
+        }
+    }
+    var q:i64 = (p[9] >> 62) as i64
+    p[9] &= 0x3fffffffffffffff
+    var below = false
+    if (p[9] >> 61) == 1 {                              // a half and more: one more turn, less what is left to it
+        q += 1
+        below = true
+        var c:u64 = 1
+        for i in 0..<10 {
+            p[i] = ~p[i] + c
+            if p[i] != 0 { c = 0 }
+        }
+        p[9] &= 0x3fffffffffffffff
+    }
+    turns^ = q & 3
+    var u:i64 = 9
+    while u > 0 && p[u] == 0 { u -= 1 }
+    if p[u] == 0 { return f128_w_zero() }
+    let p1:u64 = u >= 1 ? p[u - 1] : 0
+    let p2:u64 = u >= 2 ? p[u - 2] : 0
+    let p3:u64 = u >= 3 ? p[u - 3] : 0
+    let p4:u64 = u >= 4 ? p[u - 4] : 0
+    var h:u128 = ((p[u] as u128) << 64) | (p1 as u128)
+    var l:u128 = ((p2 as u128) << 64) | (p3 as u128)
+    let up:i64 = 127 - f128_top(h)
+    if up > 0 {
+        h = (h << up) | (l >> (128 - up))
+        l = l << up
+        if up > 64 {
+            l |= (p4 as u128) << (up - 64)
+        } else {
+            l |= (p4 as u128) >> (64 - up)
+        }
+    }
+    let f:f128_w = (f128_w){below, 64 * (u - 3) - 638 - up, h, l}
+    return f128_w_mul(f, f128_w_pio2())
+}
+
+// the cosine and the sine of an angle below 2^250 in size: its whole
+// quarter turns k taken off, half of pi in two parts below 2^60, and 2 /
+// pi's bits past it, so that what is left, from -pi/4 to pi/4, is as good
+// as the angle was
+let cf128_w_angle(t:f128_w):cf128_w {
+    if t.hi == 0 { return (cf128_w){f128_w_one(), f128_w_zero()} }
+    if t.e + 256 > 60 {
+        var q:i64 = 0
+        let r = cf128_w_turns(f128_w_abs(t), &q)
+        let cs = cf128_w_turn(q, r)
+        return t.neg ? (cf128_w){cs.re, f128_w_neg(cs.im)} : cs
+    }
+    let k:i64 = f128_w_near(f128_w_div(t, f128_w_pio2()))
+    var r = t
+    if k != 0 {
+        let n = f128_w_of(k)
+        r = f128_w_sub(f128_w_sub(t, f128_w_mul(cf128_w_pio2a(), n)), f128_w_mul(cf128_w_pio2b(), n))
+    }
+    return cf128_w_turn(k, r)
+}
+
+// the cosine and the sine of x times e eighths of a turn, x a finite f128
+// and e from -4 to 4, no 0: x * |e| = v * 2^p, v whole; its whole eighths mod 8
+// and its fraction, exact, the fraction's angle from -1/16 of a turn to
+// 1/16 and the rest by eighths: an even count of them is quarter turns,
+// exact, and an odd one a quarter turn and an eighth, by the root of a
+// half
+let cf128_w_eighths(x:f128, e:i64):cf128_w {
+    if f128_is_zero(x) { return (cf128_w){f128_w_one(), f128_w_zero()} }
+    let v:u128 = f128_sig(x) * ((e < 0 ? 0 - e : e) as u128)
+    let p:i64 = f128_pow(x)
+    var n:i64 = 0                                       // whole eighths, mod 8
+    var frac = f128_w_zero()                            // and what is left, from 0 to 1
+    if p >= 0 {
+        n = p >= 3 ? 0 : ((v << p) & 7) as i64
+    } else if p > -128 {
+        let q:i64 = 0 - p
+        n = ((v >> q) & 7) as i64
+        frac = f128_w_make(false, p, 0, v & (((1 as u128) << q) - 1))
+    } else {
+        frac = f128_w_make(false, p, 0, v)
+    }
+    if f128_neg_of(x) != (e < 0) {                      // -(n + f) is (8 - n - 1) + (1 - f), or 8 - n of a whole one
+        if frac.hi == 0 {
+            n = (8 - n) % 8
+        } else {
+            n = (15 - n) % 8
+            frac = f128_w_sub(f128_w_one(), frac)
+        }
+    }
+    let half = f128_w_scale(f128_w_one(), -1)
+    if !cf128_w_less(frac, half) {                      // a half and more: one more eighth, less what is left to it
+        n = (n + 1) % 8
+        frac = f128_w_sub(frac, f128_w_one())
+    }
+    let eighth = f128_w_scale(f128_w_pio2(), -1)        // pi / 4
+    let t = cf128_w_turn(n / 2, f128_w_mul(frac, eighth))
+    if (n & 1) == 0 { return t }
+    let h = cf128_w_root_half()                         // times (1 + i) / root 2: an eighth of a turn more
+    return (cf128_w){f128_w_mul(f128_w_sub(t.re, t.im), h), f128_w_mul(f128_w_add(t.re, t.im), h)}
+}
+
+// e to r times (c, s), each part: past any f128 an infinity of its sign, a
+// zero part 0
+let cf128_w_scaled(r:f128_w, cs:cf128_w):cf128 {
+    if r.hi != 0 && !r.neg && r.e + 256 > 14 {           // r above 16384
+        return (cf128){cs.re.hi == 0 ? f128_a_zero(false) : f128_an_inf(cs.re.neg), cs.im.hi == 0 ? f128_a_zero(false) : f128_an_inf(cs.im.neg)}
+    }
+    if r.hi != 0 && r.neg && r.e + 256 > 14 { return (cf128){f128_a_zero(false), f128_a_zero(false)} }
+    let m = f128_w_exp(r)
+    return (cf128){cf128_w_part(f128_w_mul(m, cs.re)), cf128_w_part(f128_w_mul(m, cs.im))}
+}
+
+// z to the w
+let pow(z:cf128, w:cf128):cf128 {
+    let nan:cf128 = {f128_a_nan(), f128_a_nan()}
+    let one:cf128 = {f128(1 as i64), f128_a_zero(false)}
+    let zero:cf128 = {f128_a_zero(false), f128_a_zero(false)}
+    if f128_exp_of(z.real) == 0x7fff || f128_exp_of(z.imag) == 0x7fff || f128_exp_of(w.real) == 0x7fff || f128_exp_of(w.imag) == 0x7fff { return nan }
+    let a = f128_is_zero(z.real) ? f128_a_zero(false) : z.real
+    let b = f128_is_zero(z.imag) ? f128_a_zero(false) : z.imag
+    let wr = f128_is_zero(w.real) ? f128_a_zero(false) : w.real
+    let wi = f128_is_zero(w.imag) ? f128_a_zero(false) : w.imag
+    if f128_is_zero(wr) && f128_is_zero(wi) { return one }
+    if f128_is_zero(a) && f128_is_zero(b) {             // 0 to the w: 0 where w's real part is above 0
+        if f128_neg_of(wr) || f128_is_zero(wr) { return f128_is_zero(wi) ? (cf128){f128_an_inf(false), f128_a_zero(false)} : nan }
+        return zero
+    }
+    let l = cf128_w_log_of(a, b)                        // log|z| and arg z
+    let ww = f128_w(wr)
+    let wv = f128_w(wi)
+    let r = f128_w_sub(f128_w_mul(ww, l.re), f128_w_mul(wv, l.im))
+    // on an axis or a diagonal, of a real w, and of any w where z is 1, -1,
+    // i or -i, whose log|z| is 0: the angle, wr arg z, in eighths of a turn,
+    // arg z being from -pi to pi
+    var e:i64 = 9
+    let unit = (f128_is_zero(b) && f128_cmp(f128_w_size(a), f128(1 as i64)) == 0) || (f128_is_zero(a) && f128_cmp(f128_w_size(b), f128(1 as i64)) == 0)
+    if f128_is_zero(wi) || unit {
+        if f128_is_zero(b) { e = f128_neg_of(a) ? 4 : 0 }
+        if f128_is_zero(a) { e = f128_neg_of(b) ? -2 : 2 }
+        if !f128_is_zero(a) && !f128_is_zero(b) && f128_cmp(f128_w_size(a), f128_w_size(b)) == 0 {
+            e = f128_neg_of(a) ? (f128_neg_of(b) ? -3 : 3) : (f128_neg_of(b) ? -1 : 1)
+        }
+    }
+    if e == 0 { return cf128_w_scaled(r, (cf128_w){f128_w_one(), f128_w_zero()}) }
+    if e != 9 { return cf128_w_scaled(r, cf128_w_eighths(wr, e)) }
+    let t = f128_w_add(f128_w_mul(ww, l.im), f128_w_mul(wv, l.re))
+    if t.hi != 0 && t.e + 256 > 250 { return nan }     // an angle past 2^250, of which no bit is known
+    return cf128_w_scaled(r, cf128_w_angle(t))
+}
+let pow(z:cf128, x:f128):cf128 { pow(z, (cf128){x, f128_a_zero(false)}) }
+let pow(x:f128, w:cf128):cf128 { pow((cf128){x, f128_a_zero(false)}, w) }
+
+extend cf128 {
+    let pow(w:Self):Self { pow(self, w) }
+
+    // z ** w, pow's: a cf128, an f128, an i64 or an f64 on either side
+    static let **(a:Self, b:Self):Self { pow(a, b) }
+    static let **(a:Self, b:f128):Self { pow(a, b) }
+    static let **(a:f128, b:Self):Self { pow(a, b) }
+    static let **(a:Self, b:i64):Self { pow(a, f128(b)) }
+    static let **(a:i64, b:Self):Self { pow(f128(a), b) }
+    static let **(a:Self, b:f64):Self { pow(a, f128(b)) }
+    static let **(a:f64, b:Self):Self { pow(f128(a), b) }
+}

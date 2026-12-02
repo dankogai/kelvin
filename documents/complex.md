@@ -197,10 +197,12 @@ with no import, as `f128` is.
   - `cf128(text)` reads each, and a part alone, `1.5`, `2.0.i`, and
     `{real: 1.5, imag: -2.0}`, as `cf64(text)` does; text that is none
     is a NaN in both parts.
-- **Its functions** (#833, #837) need no import, as an `f128`'s need
-  none, each a function and a method: `exp(z)`, `z.exp()`.
+- **Its functions** (#833, #837, #842) need no import, as an
+  `f128`'s need none, each a function and a method: `exp(z)`,
+  `z.exp()`.
   - `exp`, `log`, `sqrt`; `sin`, `cos`, `tan`, `asin`, `acos`, `atan`;
-    `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`; `arg(z)`, its
+    `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`; `pow(z, w)`,
+    with an `f128` on either side too, and `z ** w`; `arg(z)`, its
     angle, an `f128`.
   - Each part is reckoned in an f128's working number of 256 bits
     ([floatingpoint.md](floatingpoint.md#f128-ieee-754s-binary128), #835), with no heap, and rounded once: the
@@ -214,8 +216,28 @@ with no import, as `f128` is.
       program that imports it has them as it had.
     - A part too small for any f128 is a zero with its sign, where it
       was `0.0`: `exp` of `(-20000.0+2.0.i)` is `(-0.0+0.0.i)`.
-  - `pow(z, w)`, with an `f128` on either side too, and `z ** w` come
-    with `#import <BigNum>` still: `CBF`'s, each part to 180 bits.
+  - `pow(z, w)` (#842) is e to `w log z`, whose angle, the imaginary
+    part, may be great: each part is reckoned to 2 to the -250 of
+    `|z ** w|` times the angle, where that is past 1, and rounded once.
+    - So it is the nearest f128, but where it lies within 2 to the
+      -120 of the middle of two, where the angle is below 2 to the 16
+      and the part not far below the other; past them the margin
+      shrinks as they grow. 6300 results against mpmath, of angles up
+      to 2 to the 120, were each the nearest.
+    - An angle past 2 to the 60 is brought within a quarter turn by 2
+      / pi's bits, as an f128's sine is; past 2 to the 250, where no
+      bit of it is known, it is a NaN.
+    - On an axis and on a diagonal, of a real `w`, and of any `w` where
+      `z` is 1, -1, `i` or `-i`, the angle is counted in eighths of a
+      turn, exactly: `(-1) ** 0.5` is `(0.0+1.0.i)`, `(1 + i) ** 2` is
+      `(0.0+2.0.i)` and `i ** i` is real.
+    - At its ends it is as `CBF`'s was: a zero is read with no sign,
+      an infinity or a NaN on either side makes a NaN, `0 ** w` is 0
+      of a `w` whose real part is above 0, and a part that is 0 is
+      `0.0`; but one too small for any f128 is a zero with its sign,
+      as `exp`'s.
+    - It was `CBF`'s, with `#import <BigNum>` (#833), some 14
+      microseconds a call now.
   - The inverse functions take their principal values, with C99's
     branch cuts, and a zero's sign says which side of a cut: `sqrt` of
     `(-4.0+0.0.i)` is `(0.0+2.0.i)`, and of `(-4.0-0.0.i)` `(0.0-2.0.i)`.
@@ -343,7 +365,7 @@ exp(z:cf64):cf64, sin(z:cf64):cf64, pow(z:cf64, w:cf64):cf64, pow(z:cf64, x:floa
 cf128(real:float128, imag:float128):cf128, cf128(real:float128):cf128      // and of float64s, and of int64s (#832)
 cf128(text:cstr):cf128, conj(z:cf128):cf128, norm(z:cf128):float128, abs(z:cf128):float128
 exp(z:cf128):cf128, sqrt(z:cf128):cf128, asin(z:cf128):cf128, arg(z:cf128):float128   // and so for each function (#833, #837)
-pow(z:cf128, w:cf128):cf128, pow(z:cf128, x:float128):cf128, pow(x:float128, w:cf128):cf128   // with <BigNum> (#833)
+pow(z:cf128, w:cf128):cf128, pow(z:cf128, x:float128):cf128, pow(x:float128, w:cf128):cf128   // (#833, #842)
 cf128(z:cf64):cf128, cf128(z:CBF):cf128, cf64(z:cf128):cf64, CBF(z:cf128):CBF                             // with <BigNum>
 ```
 
@@ -371,7 +393,7 @@ cf128(z:cf64):cf128, cf128(z:CBF):cf128, cf64(z:cf128):cf64, CBF(z:cf128):CBF   
 | | `cf128(text)` | of its text, as `cf64(text)`; a NaN in both parts of text that is none |
 | | `.exp()`, `.log()`, `.sqrt()`, `.sin()`, ..., `.atanh()` | the function, each part the nearest `f128`, in a working number of 256 bits, with no import (#833, #837) |
 | | `.arg()` | its angle, an `f128` |
-| | `.pow(w)`, `z ** w` | with `#import <BigNum>`, `pow(z, w)`, by `CBF` at 180 bits, with a `cf128`, an `f128`, an `i64` or an `f64` on either side (#833) |
+| | `.pow(w)`, `z ** w` | `pow(z, w)`, in a working number of 256 bits, with no import, with a `cf128`, an `f128`, an `i64` or an `f64` on either side (#833, #842) |
 | | `cf128(z)`, `cf64(z)`, `CBF(z)` | with `<BigNum>`: of a `cf64`, a `cf32`, a `ci64` and a `CBF`; a `cf64` and a `CBF` of a `cf128` |
 | `i64` | `.i` | a `ci64`: `ci64(0, n)`, as `4.i` (#819) |
 | `ci64` | `.real`, `.imag` | the parts, fields, `i64`s (#819) |
