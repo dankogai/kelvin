@@ -16058,3 +16058,14 @@ are f128(b), in both compilers.
 Details are provisional P851.
 
 There are 1901 tests, and all pass with clang and with gcc 15.
+
+### 894. kc's sentence of a clongdouble where an f128 goes
+
+**Claude** made #847: kc says kelvinc's sentence of a clongdouble
+where an f128 goes, of an argument, a member, an element, an
+Optional and an entry; kc built the member's, of wrong bits. Four
+more differences found are listed.
+
+Details are provisional P852.
+
+There are 1906 tests, and all pass with clang and with gcc 15.

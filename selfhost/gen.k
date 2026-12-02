@@ -4486,7 +4486,8 @@ let gen_arg_to(a:int64, p:int64, d:int64):bool {
         let name:String = tok_text(shown)
         let lit0 = nodes[a].kind == N_NUM || nodes[a].kind == N_CHAR || (nodes[a].kind == N_UNARY && tok_is(nodes[a].t, "-") && nodes[nodes[a].a].kind == N_NUM)
         let ay0:int64 = lit0 || (nodes[a].kind == N_ID && var_type(nodes[a].t) >= 0) ? type_of(a) : 0 - 1
-        if nodes[d].c < 0 && overloads_of(nodes[d].t) < 2 && py0 >= 0 && struct_of(py0) >= 0 && ay0 >= 0 && is_number_kind(types[ay0].kind) {
+        let cld_f128 = py0 >= 0 && ay0 >= 0 && is_f128(py0) && types[ay0].kind == Y_CLD   // a clongdouble to an f128: they do not mix, said below as kelvinc's (#847)
+        if nodes[d].c < 0 && overloads_of(nodes[d].t) < 2 && py0 >= 0 && struct_of(py0) >= 0 && ay0 >= 0 && is_number_kind(types[ay0].kind) && !cld_f128 {
             var m = name.copy()                          // C's function of the name, hidden (#223)
             m += " takes "
             let w:String = kelvin_type_text(py0)
@@ -13127,6 +13128,7 @@ let member_value_ok(v:int64, f:int64, s:int64):bool {
     let sw:String = kelvin_name(nodes[s].t)
     lead += &sw
     lead += " is"
+    if f128_cld_said(v, y, &lead) { return false }       // {q} of an f128's member: the two do not mix, as kelvinc says it (#847)
     if k == Y_FIXED {
         if array_shape_wrong(v, y, &lead) { return false }   // {[i64](3)} of a member that is a [i64](2) (#773)
         let wrong:cstr := wrong_for_array(v, y)
@@ -17054,6 +17056,11 @@ let fixed_list_fits(v:int64, y:int64):bool {
         } else if value_case(e) >= 0 && !is_case_word(x) {   // a value of another kind where an Optional's element goes: its case's sentence, as kelvinc says it (#757)
             if !case_value_fits(x, value_case(e), e) { return false }
         } else {
+            var el = $"an element of "                   // [q] of [f128]: the two do not mix, as kelvinc says it (#847)
+            let aw0:String = type_text(y)
+            el += &aw0
+            el += " is"
+            if f128_cld_said(x, e, &el) { return false }
             let bad:String = value_mismatch_text(x, e)
             if bad.count > 0 && nodes[x].kind == N_STR && types[e].kind == Y_FIXED && types[e].name < 0 {   // ["ab", "cd"] of [[u8]], as kelvinc says it
                 gen_error(x, "the rows of an array of arrays are written [...], or their count is written in the type, as in '[[T](n)]'")
@@ -23065,6 +23072,9 @@ let value_mismatch_text(v:int64, vy:int64):String {
     let psv:int64 = pointer_sum_of(v)                   // p + 1, 1 + p: the pointer's type; p - q a number (#795)
     if psv == 0 - 2 { return is_number_kind(vk) || vk == Y_BOOL ? $"" : $"a number" }
     let y:int64 = psv >= 0 ? psv : own_plain(type_of(v))   // a p:i64^ const is an i64^ where a value goes (#742)
+    if y >= 0 && ((is_f128(vy) && types[y].kind == Y_CLD) || (is_f128(y) && vk == Y_CLD)) {   // an f128 and a clongdouble, one each way: they do not mix, as kelvinc says it (#847)
+        return is_f128(vy) ? $"a clongdouble: the two do not mix, C's long double being of the platform's size; convert it, as in 'f128(q)'" : $"an f128: the two do not mix, C's long double being of the platform's size; convert it, as in 'clongdouble(x)'"
+    }
     if y >= 0 && vk == Y_CSTR && (types[y].kind == Y_PTR || types[y].kind == Y_FIXED) && types[y].elem >= 0 && (types[types[y].elem].kind == Y_U8 || types[types[y].elem].kind == Y_I8) { return $"" }   // a u8^, an i8^ and an array of them where a cstr goes: text, as kelvinc takes them (#795)
     if y < 0 || y == vy || (is_number_kind(types[y].kind) && is_number_kind(vk)) { return $"" }
     if k == N_COND && vk == Y_FN && fn_arm(v) { return $"" }   // a choice with a function's arm where a function goes: each arm is asked, as kelvinc asks it (#791)

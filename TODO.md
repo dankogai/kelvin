@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #846.
+What is left, checked against the code after #847.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -72,10 +72,21 @@ What is left, checked against the code after #846.
   - `true` where a `cf64` or a `cf128` goes, `let z:cf64 = true`:
     kelvinc's `'z' is a cf64, and this is a number`, and kc's C error,
     `initializing 'struct cf64' with ... 'bool'` (#846 found).
-  - A clongdouble given to a function whose one overload takes an
-    f128, `h(q)`: kc's `h takes f128 here, and this is clongdouble:
-    C's function of the name ...`, kelvinc's `'v' of 'h' is an f128,
-    and this is a clongdouble: the two do not mix ...` (#845 found).
+  - `a[i] = v` of a fixed array, `[f64]`, `[f128]`, `[cf64]`, where v
+    is not an element: kelvinc's `an element is an f64, and this is
+    text`, and C's error of kc, `assigning to 'double' from
+    incompatible type ...`, of a clongdouble in an `[f128]` too (#847
+    found).
+  - `var a:[P] = [{1.0}]`, a fixed array of a struct written as
+    braces: kelvinc builds it, and kc says `index 0 is past the end of
+    [P](0): it has none` where it is read (#847 found).
+  - A choice of a clongdouble and a literal where an f128 goes, `let
+    x:f128 = c ? q : 1.0`: kelvinc's `this is a number`, kc's `this is
+    a clongdouble: the two do not mix ...` (#847 found).
+  - `struct P { let x:f128 }`: kelvinc's `expected a name, found
+    'let'`, kc's `a parameter or a member says its type: name:T`; and
+    `let p = P{1.0}`: kelvinc's `'p' needs a type ...`, kc's `expected
+    ';' or a new line before '{'` (#847 found).
   - `x.abs()` of an f128: kc's `'abs' is an attribute of f128: read it
     as '.abs', with no parentheses`, and built by kelvinc, as an
     f64's is (#845 found).
@@ -168,15 +179,15 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #846 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #847 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P851, the details of #846, until reviewed; the reviews confirmed
-  every row to P850, and a review's own detail row is confirmed by that
+- P851 and P852, the details of #846 and #847, until reviewed; the
+  reviews confirmed every row to P850, and a review's own detail row is confirmed by that
   review (#675).
 
 ## Resolved
@@ -185,7 +196,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 601 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1275 programs of tests/error in kelvinc's words
+- kc says each of the 1277 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -251,7 +262,9 @@ The numbers:
   of a `rat64` with it (#844).
 - The faults review #845 found, and three found beside them, the
   user's order after #845: a bool of any shape where an f128 goes,
-  `true`, `a < b`, in kelvinc as in kc (#846).
+  `true`, `a < b`, in kelvinc as in kc (#846); kc's sentence of a
+  clongdouble where an f128 goes, kelvinc's, of an argument, a member,
+  an element, an Optional and an entry (#847).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).
