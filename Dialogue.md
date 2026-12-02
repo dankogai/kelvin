@@ -16094,3 +16094,14 @@ f128's after math's.
 Details are provisional P854.
 
 There are 1909 tests, and all pass with clang and with gcc 15.
+
+### 897. a number's attribute called, and its member it has not
+
+**Claude** made #850: a number's attribute called says to read it
+with no parentheses in both compilers, x.sign() of an f64 and
+x.f64() of an f128, and kc says kelvinc's sentences of a member no
+type has and of a converter of text called.
+
+Details are provisional P855.
+
+There are 1913 tests, and all pass with clang and with gcc 15.

@@ -2415,6 +2415,57 @@ let f64_method_like(n:int64):bool {
     return false
 }
 
+// whether the token t names an attribute kc gives the number y of its
+// own (#850), as kelvinc's number_attribute: the conversions, .f64 to
+// .u128 and .bool, .size and .align of any; .f128 of any but a bool and
+// a clongdouble; .bits of an integer; .abs and .sign of a signed integer,
+// an f64 and an f32; .isNaN, .isInfinite, .isFinite, .exponent and
+// .significand of an f64 and an f32
+let number_attr(y:int64, t:int64):bool {
+    if y < 0 { return false }
+    let k:ykind = types[y].kind
+    let b = k == Y_BOOL
+    if !is_int_kind(k) && !is_float_kind(k) && !b { return false }
+    if number_word(t) >= 0 || tok_is(t, "bool") || tok_is(t, "size") || tok_is(t, "align") { return !tok_is(t, "f128") || (!b && k != Y_CLD) }
+    if tok_is(t, "bits") { return is_int_kind(k) }
+    let f = k == Y_F64 || k == Y_F32
+    if tok_is(t, "abs") || tok_is(t, "sign") { return f || is_signed_kind(k) }
+    return f && (tok_is(t, "isNaN") || tok_is(t, "isInfinite") || tok_is(t, "isFinite") || tok_is(t, "exponent") || tok_is(t, "significand"))
+}
+
+// x.m(...) of a number or a bool y that has no method m (#850), as
+// kelvinc says it: an attribute's sentence where m is one of its own,
+// else the types that have the method (#539), else no member; whether
+// it was said
+let number_member_said(n:int64, y:int64):bool {
+    let t:int64 = nodes[n].t
+    if number_attr(y, t) {
+        var m = $"'"
+        m += tok_text(t)
+        m += "' is an attribute of "
+        let w:String = kelvin_type_text(y)
+        m += &w
+        m += ": read it as '."
+        m += tok_text(t)
+        m += "', with no parentheses"
+        gen_error(n, m.cstr)
+        return true
+    }
+    if tok_is(t, "flip") || tok_is(t, "bit") || tok_is(t, "fmt") || tok_is(t, "toString") { return false }   // their own sentences, said later
+    if tok_is(t, "pretty") {                             // n.pretty(2), as kelvinc says it, and as n.pretty
+        member_unknown(n, y)
+        return true
+    }
+    if method_elsewhere(n) { return true }
+    if failed { return true }
+    var m:String = kelvin_type_text(y)
+    m += " has no member '"
+    m += tok_text(t)
+    m += "'"
+    gen_error(n, m.cstr)
+    return true
+}
+
 // whether the struct y has a method of the name w
 let has_method_named(y:int64, w:cstr):bool {
     for d in decls {
@@ -3826,6 +3877,7 @@ let type_of(n:int64):int64 {
         if types[y].kind == Y_STRING && (tok_is(t, "has") || tok_is(t, "starts") || tok_is(t, "ends")) { return base_type(Y_BOOL) }
         if types[y].kind == Y_STRING && tok_is(t, "trim") { return y }                 // a new String
         if types[y].kind == Y_IO { return io_method_type(n) }                          // f.glob(p), f.chmod(m)... (#464)
+        if (is_int_kind(types[y].kind) || is_float_kind(types[y].kind) || types[y].kind == Y_BOOL) && number_member_said(n, y) { return 0 - 1 }   // d.sign(), d.nosuch() (#850), as kelvinc says it, before the declaration's type is asked
         if (is_number_kind(types[y].kind) || types[y].kind == Y_STRUCT) && method_elsewhere(n) { return -1 }   // another type's method, as kelvinc says it (#539, #542)
         return base_type(Y_VOID)
     }
@@ -11711,6 +11763,11 @@ let gen_method_of(n:int64) {
         }
     }
     let f:int64 = method_of(n)
+    if f < 0 && nodes[a].kind != N_TYPE && !names_type(a) && !failed {   // d.sign(), n.f64() (#850): a number's attribute called, as kelvinc says it
+        let ay:int64 = type_of(a)
+        if failed { return }
+        if number_attr(ay, t) && number_member_said(n, ay) { return }
+    }
     if f >= 0 && nodes[f].c >= 0 && nodes[f].flag != 1 && attributes.get(f, 0) == 0 && !static_attrs.has(f) && subscripts.get(f, 0) == 0 && one_method(f) && !next_blocks.has(n) {   // a block on the next line is its own error, said after
         let none = $""
         if count_wrong(n, f, none) { return }            // (#627)
@@ -12227,7 +12284,7 @@ let gen_method_of(n:int64) {
             }
             gen_error(w, m.cstr)
         }
-    } else if number_word(t) >= 0 && nodes[n].b >= 0 {   // s.i64(16), as kelvinc says it
+    } else if (number_word(t) >= 0 || tok_is(t, "bool")) && (nodes[n].b >= 0 || !(is_int_kind(yk) || is_float_kind(yk) || yk == Y_BOOL)) {   // s.i64(16), and "1.5".f64() of text or a String (#850), as kelvinc says it
         let w:String = short_number(t)
         var m = $"'."
         m += &w
@@ -12262,6 +12319,7 @@ let gen_method_of(n:int64) {
         }
         gen_error(n, m.cstr)
     } else if !method_elsewhere(n) {
+        if y >= 0 && (is_int_kind(yk) || is_float_kind(yk) || yk == Y_BOOL) && number_member_said(n, y) { return }   // i.nosuch() (#850): kelvinc's words, where kc said this method is not known
         gen_error(n, "this method is not known")
     }
 }

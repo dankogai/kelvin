@@ -358,7 +358,7 @@ let is_number_kind(k:ykind):bool    // a prototype: gen.k's, of atomic's types (
 let short_number(t:int64):String {
     if tok_is(t, "float64") { return $"f64" }
     if tok_is(t, "float32") { return $"f32" }
-    var s = codes[toks[t].at] == 'u' ? $"u" : $"i"
+    var s = codes[toks[t].at] == 'u' ? $"u" : codes[toks[t].at] == 'f' ? $"f" : $"i"   // f64 is f64, not i64 (#850)
     var k:int64 = 0
     while k < toks[t].len && !is_digit(codes[toks[t].at + k]) { k += 1 }
     if k == toks[t].len { return tok_text(t) }

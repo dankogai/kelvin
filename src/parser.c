@@ -811,6 +811,7 @@ static Decl *choose_among(List *cands, Expr **args, int nargs, List *maybe, Pos 
 static void make_converted(Expr *x, Type *want);
 static bool is_f128(Type *t);
 static bool f64_has_method(const char *name);
+static bool number_attribute(Type *t, const char *member);
 static Type *cf128_part(Type *t);
 static bool count_var(Expr *e);
 static void member_value(Expr *v, Type *want, const char *lead, Pos pos);
@@ -2848,9 +2849,27 @@ static Expr *parse_postfix_steps(Expr *e) {
                     continue;
                 }
             }
-            if (call && is_converter(name) && !converter_is_field(e, member))
+            if (call && !converter_is_field(e, member)) { /* d.sign(), n.f64() (#850), the user's answer: a number's
+                                                             attribute called is the attribute's sentence, as an
+                                                             f128's x.sign() is, where its type has no method of it */
+                Type *nt = value_type(e)         ? value_type(e)
+                           : literal_arithmetic(e) ? base_type(literal_arithmetic(e), e->pos) /* (2 + 3).sign, an i64's (#548) */
+                                                   : arg_type(e);
+                if (number_attribute(nt, member) && !method_named(e, member)) {
+                    bare_tags = true;
+                    char *tn = kelvin_type(unqualified(nt));
+                    bare_tags = false;
+                    error_at(name->pos, "'%s' is an attribute of %s: read it as '.%s', with no parentheses", member, tn,
+                             member);
+                }
+            }
+            Decl *conv_attr = call && is_converter(name) ? method_named(e, member) : NULL;
+            Type *cvt = value_type(e) ? unqualified(value_type(e)) : NULL; /* the value's own type's attribute */
+            bool own_attr = conv_attr && conv_attr->attribute && conv_attr->recv && cvt && cvt->kind == T_BASE &&
+                            !strcmp(cvt->name, conv_attr->recv->name);
+            if (call && is_converter(name) && !converter_is_field(e, member) && !own_attr)
                 error_at(name->pos, "'.%s' takes no arguments: read text in a base with %s(text, base)", member,
-                         member);
+                         member); /* x.f64() of an f128 is its attribute's sentence, below (#850) */
             if (call && !is_method_name(member)) { /* a function of the type is called by the type's name (#111) */
                 Decl *record;
                 if (expr_class(e, &record) == 's' && record && record->name &&
@@ -3906,7 +3925,8 @@ static Expr *parse_postfix_steps(Expr *e) {
                 Decl *mrec;
                 Type *mrt = value_type(e) ? unqualified(value_type(e)) : NULL;
                 char mcls = mrt && mrt->kind == T_BASE && strncmp(mrt->name, "enum ", 5) ? type_class(mrt, &mrec) : 'u';
-                if (!m && (mcls == 'i' || mcls == 'f' || (mcls == 's' && !record_has_field(mrec, member))) &&
+                bool mbool = mrt && mrt->kind == T_BASE && mrt->name && !strcmp(mrt->name, "bool"); /* b.abs() (#850), as kc lists it */
+                if (!m && (mcls == 'i' || mcls == 'f' || mbool || (mcls == 's' && !record_has_field(mrec, member))) &&
                     !method_candidates(e, member).len) {
                     /* n.over(3) of a u8 (#539): a type kelvinc sees, which has no method of the name
                        that another has, is Kelvin's error, where C's _Generic refused it */
@@ -8778,6 +8798,35 @@ static void resolve_call_of(Expr *call);
 
 /* is t the prelude's f128 (#811): the struct of modules/f128.k, which a
    program's own type of the name is not */
+/* whether member is an attribute kelvinc gives the number t of its own (#850): the conversions, .f64 to .u128
+   and .bool, .size and .align of any; .f128 of any but a bool and a clongdouble; .bits of an integer; .abs and
+   .sign of a signed integer, an f64 and an f32; and .isNaN, .isInfinite, .isFinite, .exponent and .significand of
+   an f64 and an f32 */
+static bool number_attribute(Type *t, const char *member) {
+    Decl *r;
+    t = t ? unqualified(t) : NULL;
+    if (!t || t->kind != T_BASE || !t->name || !strncmp(t->name, "enum ", 5))
+        return false;
+    bool b = !strcmp(t->name, "bool"), cld = !strcmp(t->name, "clongdouble");
+    char c = b ? 'b' : type_class(t, &r);
+    if (c != 'i' && c != 'f' && c != 'b')
+        return false;
+    static const char *conv[] = {"f64", "f32", "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "i128", "u128",
+                                 "bool", "size", "align", NULL};
+    for (int i = 0; conv[i]; i++)
+        if (!strcmp(member, conv[i]))
+            return true;
+    if (!strcmp(member, "f128"))
+        return !b && !cld;
+    if (!strcmp(member, "bits"))
+        return c == 'i';
+    bool f = c == 'f' && !cld, si = c == 'i' && t->name[0] == 'i';
+    if (!strcmp(member, "abs") || !strcmp(member, "sign"))
+        return f || si;
+    return f && (!strcmp(member, "isNaN") || !strcmp(member, "isInfinite") || !strcmp(member, "isFinite") ||
+                 !strcmp(member, "exponent") || !strcmp(member, "significand"));
+}
+
 /* whether an f64 has a method of the name, not an attribute, as abs() (#848) */
 static bool f64_has_method(const char *name) {
     for (int i = 0; i < functions.len; i++) {

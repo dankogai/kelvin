@@ -142,6 +142,9 @@ text, print and show as text; then `f128` on its own, and why
     and `(-0.0).sign` -1.
     - An integer's is -1, 0 or 1, as it has one zero.
   - So `x.abs * x.sign as f64 == x` of any number but a NaN.
+  - Called, `x.sign()`, it is an error that says to read it as
+    `.sign`, with no parentheses, as of each attribute of a number but
+    `x.abs()`, a method (#850).
   - **`x.sign = s`** sets the bit, in the var that holds `x`:
     `x.sign = -1` makes it negative, zeros and NaN too.
     - `x.sign *= -1` flips it, and `x.sign = y.sign` is C's
