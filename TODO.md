@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #834.
+What is left, checked against the code after #835.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -11,8 +11,11 @@ What is left, checked against the code after #834.
 
 - `f128`, what is left of it, each found as it was made (#811 to
   #815):
-  - Its functions are BigFloat's at 180 bits: right, and slow. Its
-    text is BigInt's.
+  - Its sines and their inverses are BigFloat's still, at 180 bits,
+    with `#import <BigNum>`: right, and slow. The working number of
+    #835 takes them next, the user's order.
+  - Its text is BigInt's, and so are a whole power and `hypot`,
+    reckoned whole.
   - `x.sign = 2` of an f128, a number written out that is neither -1
     nor 1, ends the program, where an f64's is an error before it is
     built: the module's setter, not the compiler's (#825).
@@ -136,14 +139,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #834 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #835 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P833 to P839, the details of #828 to #834, until reviewed; the
+- P833 to P840, the details of #828 to #835, until reviewed; the
   reviews confirmed every row to P832, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -151,7 +154,7 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 582 programs of tests/run and examples, and
+- kc builds each of the 584 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1275 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -202,6 +205,10 @@ The numbers:
 - `BigFloat.precision` is 256 where none is set, the user's order
   after #828, with the advent of `f128`; `BigRat.precision` stays 128
   (#834).
+- An f128's functions with no `BigFloat`, the user's order after #828:
+  a working number of 256 bits in modules/f128.k, with no heap, and of
+  it `exp`, `log`, `pow`, the hyperbolic functions and their kin, with
+  no import (#835).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

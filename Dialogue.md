@@ -15899,3 +15899,15 @@ results, none differing.
 Details are provisional P839.
 
 There are 1885 tests, and all pass with clang and with gcc 15.
+
+### 882. f128's functions in a working number, the first part
+
+**Claude** made #835 in the copy: a working number of 256 bits in
+modules/f128.k, and of it exp, log, pow, the hyperbolic functions and
+their kin, with no import. Compared with BigFloat's, 4010904 results:
+238 differ, each by the middle of two f128s, the new one the
+nearest in each. Found and mended: expm1(1e4000) was 0.0.
+
+Details are provisional P840.
+
+There are 1886 tests, and all pass with clang and with gcc 15.

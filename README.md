@@ -1101,3 +1101,7 @@ So far the changes from C are these, by topic.
 - `BigFloat.precision` is 256 where a program sets no other, where it
   was 128: a `BigFloat` and a `CBF` have some 77 digits, twice an
   `f128`'s and more. A program that wants the old one sets it (#834)
+- An `f128`'s `exp`, `log`, `pow`, `**`, the hyperbolic functions and
+  their kin need no import and no `BigFloat`: reckoned in a working
+  number of 256 bits of the prelude's own, with no heap, each the
+  nearest f128 (#835)

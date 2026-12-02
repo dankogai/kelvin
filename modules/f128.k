@@ -18,7 +18,9 @@
 // one. Every result is the nearest f128, a tie to the even one: + - * /
 // and the square root (#812), of the significands as integers. Its text
 // is every digit, 36 of them, as an f64's is its 17, read and written
-// exactly by the prelude's BigInt.
+// exactly by the prelude's BigInt. Its functions, exp, log, pow and
+// their kin (#835), are reckoned in a working number of 256 bits, of
+// the file's own, and rounded once.
 #import <BigInt>
 
 struct f128 {
@@ -964,6 +966,516 @@ extend f128 {
     static let <=(a:f64, b:Self):bool { f128(a) <= b }
     static let >=(a:Self, b:f64):bool { a >= f128(b) }
     static let >=(a:f64, b:Self):bool { f128(a) >= b }
+}
+
+// ---------- the working number of its functions (#835) ----------
+
+// An f128's functions are reckoned in a number of 256 bits, f128_w: a
+// sign, and (hi * 2^128 + lo) * 2^e, the top bit of hi set, or hi 0, a
+// zero. It is a plain value, four words and an exponent, with no heap:
+// its sum, its product, its quotient and its square root are cut to 256
+// bits, not rounded, each within two of its last bit. A function is
+// reckoned in it and rounded once, to the nearest f128.
+struct f128_w {
+    neg: bool
+    e: i64
+    hi: u128
+    lo: u128
+}
+
+let f128_w_zero():f128_w { (f128_w){false, 0, 0, 0} }
+let f128_w_one():f128_w { (f128_w){false, -255, (1 as u128) << 127, 0} }
+
+// of any 256 bits, its top bit moved up to the top
+let f128_w_make(neg:bool, e:i64, hi:u128, lo:u128):f128_w {
+    var h:u128 = hi
+    var l:u128 = lo
+    var x:i64 = e
+    if h == 0 {
+        if l == 0 { return f128_w_zero() }
+        h = l
+        l = 0
+        x -= 128
+    }
+    let up:i64 = 127 - f128_top(h)
+    if up > 0 {
+        h = (h << up) | (l >> (128 - up))
+        l = l << up
+        x -= up
+    }
+    return (f128_w){neg, x, h, l}
+}
+
+// of a finite f128, and of a whole number: exactly
+let f128_w(x:f128):f128_w { f128_w_make(f128_neg_of(x), f128_pow(x), 0, f128_sig(x)) }
+let f128_w_of(n:i64):f128_w { f128_w_make(n < 0, 0, 0, n < 0 ? (0 - (n as i128)) as u128 : n as u128) }
+
+// the nearest f128 to it, a tie to the even one
+let f128_of_w(a:f128_w):f128 { f128_pack(a.neg, a.e + 128, a.hi, a.lo != 0) }
+
+let f128_w_neg(a:f128_w):f128_w { (f128_w){!a.neg, a.e, a.hi, a.lo} }
+let f128_w_abs(a:f128_w):f128_w { (f128_w){false, a.e, a.hi, a.lo} }
+// a * 2^k
+let f128_w_scale(a:f128_w, k:i64):f128_w { (f128_w){a.neg, a.e + k, a.hi, a.lo} }
+
+// a * b: the 512 bits of the product, its top 256 kept
+let f128_w_mul(a:f128_w, b:f128_w):f128_w {
+    if a.hi == 0 || b.hi == 0 { return f128_w_zero() }
+    let x:[u64](4) = [a.lo as u64, (a.lo >> 64) as u64, a.hi as u64, (a.hi >> 64) as u64]
+    let y:[u64](4) = [b.lo as u64, (b.lo >> 64) as u64, b.hi as u64, (b.hi >> 64) as u64]
+    var p:[u64](8) = [0, 0, 0, 0, 0, 0, 0, 0]
+    for i in 0..<4 {
+        var carry:u128 = 0
+        for j in 0..<4 {
+            let t:u128 = (x[i] as u128) * (y[j] as u128) + (p[i + j] as u128) + carry
+            p[i + j] = t as u64
+            carry = t >> 64
+        }
+        p[i + 4] = carry as u64
+    }
+    var h:u128 = ((p[7] as u128) << 64) | (p[6] as u128)
+    var l:u128 = ((p[5] as u128) << 64) | (p[4] as u128)
+    var e:i64 = a.e + b.e + 256
+    if (h >> 127) == 0 {
+        h = (h << 1) | (l >> 127)
+        l = (l << 1) | ((p[3] >> 63) as u128)
+        e -= 1
+    }
+    return (f128_w){a.neg != b.neg, e, h, l}
+}
+
+// a + b: the lesser moved down to the greater, what falls below it lost
+let f128_w_add(a:f128_w, b:f128_w):f128_w {
+    if a.hi == 0 { return b }
+    if b.hi == 0 { return a }
+    var x = a
+    var y = b
+    if a.e < b.e || (a.e == b.e && (a.hi < b.hi || (a.hi == b.hi && a.lo < b.lo))) {
+        x = b
+        y = a
+    }
+    let d:i64 = x.e - y.e
+    if d >= 256 { return x }
+    var yh:u128 = y.hi
+    var yl:u128 = y.lo
+    if d >= 128 {
+        yl = d == 128 ? yh : yh >> (d - 128)
+        yh = 0
+    } else if d > 0 {
+        yl = (yl >> d) | (yh << (128 - d))
+        yh = yh >> d
+    }
+    if x.neg == y.neg {
+        var l:u128 = x.lo + yl
+        let s:u128 = x.hi + yh
+        var h:u128 = s + (l < x.lo ? 1 : 0)
+        if s < x.hi || h < s {                           // a bit above the top: all move down one
+            l = (l >> 1) | (h << 127)
+            h = (h >> 1) | ((1 as u128) << 127)
+            return (f128_w){x.neg, x.e + 1, h, l}
+        }
+        return (f128_w){x.neg, x.e, h, l}
+    }
+    let l:u128 = x.lo - yl
+    let h:u128 = x.hi - yh - (x.lo < yl ? 1 : 0)
+    return f128_w_make(x.neg, x.e, h, l)
+}
+let f128_w_sub(a:f128_w, b:f128_w):f128_w { f128_w_add(a, f128_w_neg(b)) }
+
+// a / n, n a whole number from 1 to 2^32: a long division, a word at a
+// time, of five words
+let f128_w_over(a:f128_w, n:u64):f128_w {
+    if a.hi == 0 || n == 1 { return a }
+    let d:u128 = n as u128
+    let x:[u64](5) = [0, a.lo as u64, (a.lo >> 64) as u64, a.hi as u64, (a.hi >> 64) as u64]
+    var q:[u64](5) = [0, 0, 0, 0, 0]
+    var r:u128 = 0
+    var i:i64 = 4
+    while i >= 0 {
+        let t:u128 = (r << 64) | (x[i] as u128)
+        q[i] = (t / d) as u64
+        r = t % d
+        i -= 1
+    }
+    var h:u128 = ((q[4] as u128) << 64) | (q[3] as u128)
+    var l:u128 = ((q[2] as u128) << 64) | (q[1] as u128)
+    let up:i64 = 127 - f128_top(h)                      // 1 to 32, n being 2 and more
+    h = (h << up) | (l >> (128 - up))
+    l = (l << up) | ((q[0] as u128) >> (64 - up))
+    return (f128_w){a.neg, a.e - up, h, l}
+}
+
+// a / b, b no 0: one over b's 256 bits, first of f128's division, 112
+// bits, then by Newton's step twice, r(2 - br), and a times it
+let f128_w_div(a:f128_w, b:f128_w):f128_w {
+    if a.hi == 0 { return a }
+    let d:f128_w = (f128_w){false, -256, b.hi, b.lo}    // b's bits as a number from 1/2 to 1
+    var r = f128_w(f128_div(f128(1 as i64), f128_pack(false, -128, b.hi, b.lo != 0)))
+    let two = f128_w_of(2)
+    r = f128_w_mul(r, f128_w_sub(two, f128_w_mul(d, r)))
+    r = f128_w_mul(r, f128_w_sub(two, f128_w_mul(d, r)))
+    let q = f128_w_mul((f128_w){false, a.e - b.e - 256, a.hi, a.lo}, r)
+    return (f128_w){a.neg != b.neg, q.e, q.hi, q.lo}
+}
+
+// the square root of a, which is above 0: one over the root of its
+// bits, first of f128's root, then by Newton's step twice, y(3 - ay²)/2,
+// and a times it
+let f128_w_sqrt(a:f128_w):f128_w {
+    if a.hi == 0 { return a }
+    let odd:i64 = a.e & 1                               // the bits as a number from 1/4 to 1, the power of 2 left even
+    let d:f128_w = (f128_w){false, -256 - odd, a.hi, a.lo}
+    var y = f128_w(f128_div(f128(1 as i64), f128_sqrt(f128_pack(false, -128 - odd, a.hi, a.lo != 0))))
+    let three = f128_w_of(3)
+    y = f128_w_scale(f128_w_mul(y, f128_w_sub(three, f128_w_mul(d, f128_w_mul(y, y)))), -1)
+    y = f128_w_scale(f128_w_mul(y, f128_w_sub(three, f128_w_mul(d, f128_w_mul(y, y)))), -1)
+    return f128_w_scale(f128_w_mul(d, y), (a.e + 256 + odd) / 2)
+}
+
+// the whole number nearest a, which is below 2^62 in magnitude
+let f128_w_near(a:f128_w):i64 {
+    let s:i64 = 0 - a.e                                 // the bits below the point
+    if a.hi == 0 || s > 256 { return 0 }
+    var n:i64 = 1
+    if s < 256 { n = ((a.hi >> (s - 128)) + ((a.hi >> (s - 129)) & 1)) as i64 }
+    return a.neg ? 0 - n : n
+}
+
+// a number above 0 of its four words, the top one first, times 2^e
+let f128_w_bits(e:i64, a:u64, b:u64, c:u64, d:u64):f128_w {
+    (f128_w){false, e, ((a as u128) << 64) | (b as u128), ((c as u128) << 64) | (d as u128)}
+}
+
+// log(2), in two: its top 192 bits, of which a whole number of 60 bits
+// times it is exact, and what is left of it; and 1 / log(2) and log(10)
+let f128_w_ln2a():f128_w { f128_w_bits(-256, 0xB17217F7D1CF79AB, 0xC9E3B39803F2F6AF, 0x40F343267298B62D, 0x0000000000000000) }
+let f128_w_ln2b():f128_w { f128_w_bits(-448, 0x8A0D175B8BAAFA2B, 0xE7B876206DEBAC98, 0x559552FB4AFA1B10, 0xED2EAE35C1382144) }
+let f128_w_inv_ln2():f128_w { f128_w_bits(-255, 0xB8AA3B295C17F0BB, 0xBE87FED0691D3E88, 0x0000000000000000, 0x0000000000000000) }
+let f128_w_ln10():f128_w { f128_w_bits(-254, 0x935D8DDDAAA8AC16, 0xEA56D62B82D30A28, 0xE28FECF9DA5DF90E, 0x83C61E8201F02D72) }
+
+// k * log(2), k below 2^60 in magnitude
+let f128_w_ln2_times(k:i64):f128_w {
+    let n = f128_w_of(k)
+    return f128_w_add(f128_w_mul(f128_w_ln2a(), n), f128_w_mul(f128_w_ln2b(), n))
+}
+
+// e to the x less 1 by its series, x + x²/2 + x³/6 + ..., x below a
+// quarter in magnitude: a small x keeps its bits
+let f128_w_expm1_series(x:f128_w):f128_w {
+    if x.hi == 0 { return x }
+    var sum = x
+    var term = x
+    var n:u64 = 2
+    while true {
+        term = f128_w_over(f128_w_mul(term, x), n)
+        if term.e < sum.e - 262 { break }
+        sum = f128_w_add(sum, term)
+        n += 1
+    }
+    return sum
+}
+
+// e to the x, x below 2^60 in magnitude: x less the whole of log(2)s
+// in it, k, is r, of magnitude 0.35 and less; u is e to r / 256 less 1,
+// by the series, and u(2 + u), e to twice as much less 1, eight times,
+// so that the 1 takes no bits of it; and (1 + u) * 2^k
+let f128_w_exp(x:f128_w):f128_w {
+    if x.hi == 0 { return f128_w_one() }
+    let k:i64 = f128_w_near(f128_w_mul(x, f128_w_inv_ln2()))
+    var r = x
+    if k != 0 {
+        let n = f128_w_of(k)
+        r = f128_w_sub(f128_w_sub(x, f128_w_mul(f128_w_ln2a(), n)), f128_w_mul(f128_w_ln2b(), n))
+    }
+    var u = f128_w_expm1_series(f128_w_scale(r, -8))
+    let two = f128_w_of(2)
+    for i in 0..<8 { u = f128_w_mul(u, f128_w_add(two, u)) }
+    return f128_w_scale(f128_w_add(f128_w_one(), u), k)
+}
+
+// e to the x less 1: of the series below a quarter, else of e to the x
+let f128_w_expm1(x:f128_w):f128_w {
+    if x.hi == 0 || x.e + 256 <= -2 { return f128_w_expm1_series(x) }
+    return f128_w_sub(f128_w_exp(x), f128_w_one())
+}
+
+// twice atanh(s), 2(s + s³/3 + s⁵/5 + ...), s below 0.18 in magnitude:
+// the logarithm of (1 + s) / (1 - s)
+let f128_w_atanh2(s:f128_w):f128_w {
+    if s.hi == 0 { return s }
+    let s2 = f128_w_mul(s, s)
+    var sum = s
+    var power = s
+    var n:u64 = 3
+    while true {
+        power = f128_w_mul(power, s2)
+        let term = f128_w_over(power, n)
+        if term.e < sum.e - 262 { break }
+        sum = f128_w_add(sum, term)
+        n += 2
+    }
+    return f128_w_scale(sum, 1)
+}
+
+// the logarithm of x, which is above 0: x is f * 2^k, f from the root
+// of a half to the root of 2, and log(f) is twice atanh of (f - 1) /
+// (f + 1), f - 1 exact where x is
+let f128_w_log(x:f128_w):f128_w {
+    var k:i64 = x.e + 256
+    var f:f128_w = (f128_w){false, -256, x.hi, x.lo}
+    let half:u64 = 0xB504F333F9DE6484                   // the root of a half's top 64 bits
+    if ((x.hi >> 64) as u64) < half {
+        f.e = -255
+        k -= 1
+    }
+    let one = f128_w_one()
+    let r = f128_w_atanh2(f128_w_div(f128_w_sub(f, one), f128_w_add(f, one)))
+    return k == 0 ? r : f128_w_add(r, f128_w_ln2_times(k))
+}
+
+// the logarithm of 1 + t, t above -1: below a quarter of t / (2 + t),
+// so that a small t keeps its bits; else of 1 + t
+let f128_w_log1p(t:f128_w):f128_w {
+    if t.hi == 0 { return t }
+    if t.e + 256 > -2 { return f128_w_log(f128_w_add(f128_w_one(), t)) }
+    return f128_w_atanh2(f128_w_div(t, f128_w_add(f128_w_of(2), t)))
+}
+
+// ---------- its functions (#835) ----------
+
+// The functions of the mathematics of an f128, with no import: each is
+// reckoned in the working number, to 250 bits and more, and rounded
+// once. So a result is the nearest f128 to what it is exactly, but
+// where that lies within 2^-120 of the middle of two f128s, where it
+// is one of the two. They were BigFloat's, with #import <BigNum>, to
+// 180 bits (#815, #823). The sines and their inverses are that still.
+
+// the power of 2 of x's top bit: x, finite and no 0, is 2 to it and more
+let f128_w_high(x:f128):i64 { f128_parts(x).pow + 112 }
+// |x|, and -x
+let f128_w_size(x:f128):f128 { (f128){x.lo, x.hi & 0x7fffffffffffffff} }
+let f128_w_flip(x:f128):f128 { (f128){x.lo, x.hi ~ ((1 as u64) << 63)} }
+// 1, 0 or -1 as |x| is above, at or below 1
+let f128_w_beside_one(x:f128):i64 { f128_cmp(f128_w_size(x), f128(1 as i64)) }
+// whether y, a whole number, is odd
+let f128_w_odd(y:f128):bool {
+    let q:i64 = f128_pow(y)
+    return q <= 0 && q > -113 && ((f128_sig(y) >> (0 - q)) & 1) == 1
+}
+
+// e to the x: past 2^15 an infinity, and 0 below
+let exp(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    if f128_is_inf(x) { return f128_neg_of(x) ? f128_a_zero(false) : x }
+    if f128_is_zero(x) { return f128(1 as i64) }
+    if f128_w_high(x) > 15 { return f128_neg_of(x) ? f128_a_zero(false) : f128_an_inf(false) }
+    return f128_of_w(f128_w_exp(f128_w(x)))
+}
+// the natural logarithm: of a 0 -inf, and of a number below 0 a NaN
+let log(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    if f128_is_zero(x) { return f128_an_inf(true) }
+    if f128_neg_of(x) { return f128_a_nan() }
+    if f128_is_inf(x) { return x }
+    return f128_of_w(f128_w_log(f128_w(x)))
+}
+// e to the x less 1, right where x is small; of -inf it is -1
+let expm1(x:f128):f128 {
+    if f128_is_nan(x) || f128_is_zero(x) { return x }
+    if f128_is_inf(x) { return f128_neg_of(x) ? f128(-1 as i64) : x }
+    if f128_w_high(x) > 15 { return f128_neg_of(x) ? f128(-1 as i64) : f128_an_inf(false) }
+    return f128_of_w(f128_w_expm1(f128_w(x)))
+}
+// log(1 + x), right where x is small: of -1 it is -inf, and below it a NaN
+let log1p(x:f128):f128 {
+    if f128_is_nan(x) || f128_is_zero(x) { return x }
+    if f128_is_inf(x) { return f128_neg_of(x) ? f128_a_nan() : x }
+    let c:i64 = f128_cmp(x, f128(-1 as i64))
+    if c < 0 { return f128_a_nan() }
+    if c == 0 { return f128_an_inf(true) }
+    return f128_of_w(f128_w_log1p(f128_w(x)))
+}
+// the logarithm of base 2, log(x) / log(2); of a power of 2 its exponent,
+// exactly
+let log2(x:f128):f128 {
+    if f128_is_nan(x) || f128_is_inf(x) || f128_is_zero(x) || f128_neg_of(x) { return log(x) }
+    if x.significand == 1 { return f128(x.exponent) }
+    return f128_of_w(f128_w_div(f128_w_log(f128_w(x)), f128_w_add(f128_w_ln2a(), f128_w_ln2b())))
+}
+// the logarithm of base 10, log(x) / log(10)
+let log10(x:f128):f128 {
+    if f128_is_nan(x) || f128_is_inf(x) || f128_is_zero(x) || f128_neg_of(x) { return log(x) }
+    return f128_of_w(f128_w_div(f128_w_log(f128_w(x)), f128_w_ln10()))
+}
+// the cube root, e to a third of log|x|, with x's sign; of a zero, an
+// infinity and a NaN itself
+let cbrt(x:f128):f128 {
+    if f128_is_nan(x) || f128_is_inf(x) || f128_is_zero(x) { return x }
+    let r = f128_w_exp(f128_w_over(f128_w_log(f128_w_abs(f128_w(x))), 3))
+    return f128_of_w((f128_w){f128_neg_of(x), r.e, r.hi, r.lo})
+}
+
+// sinh, cosh and tanh, of e to the |x|; below a quarter sinh is of e to
+// the x less 1, and tanh always, so that a small x keeps its bits
+let sinh(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    if f128_is_inf(x) || f128_is_zero(x) { return x }
+    if f128_w_high(x) > 15 { return f128_an_inf(f128_neg_of(x)) }
+    let a = f128_w_abs(f128_w(x))
+    var r = f128_w_zero()
+    if a.e + 256 > -2 {
+        let e = f128_w_exp(a)
+        r = f128_w_sub(e, f128_w_div(f128_w_one(), e))
+    } else {
+        let t = f128_w_expm1(a)                         // e^a - 1/e^a is t + t / (t + 1)
+        r = f128_w_add(t, f128_w_div(t, f128_w_add(t, f128_w_one())))
+    }
+    return f128_of_w((f128_w){f128_neg_of(x), r.e - 1, r.hi, r.lo})
+}
+let cosh(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    if f128_is_inf(x) { return f128_an_inf(false) }
+    if f128_is_zero(x) { return f128(1 as i64) }
+    if f128_w_high(x) > 15 { return f128_an_inf(false) }
+    let e = f128_w_exp(f128_w_abs(f128_w(x)))
+    return f128_of_w(f128_w_scale(f128_w_add(e, f128_w_div(f128_w_one(), e)), -1))
+}
+let tanh(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    if f128_is_zero(x) { return x }
+    let neg = f128_neg_of(x)
+    if f128_is_inf(x) || f128_w_high(x) > 8 { return f128(neg ? -1 as i64 : 1 as i64) }
+    let t = f128_w_expm1(f128_w_scale(f128_w_abs(f128_w(x)), 1))   // (e^2a - 1) / (e^2a + 1)
+    let r = f128_w_div(t, f128_w_add(t, f128_w_of(2)))
+    return f128_of_w((f128_w){neg, r.e, r.hi, r.lo})
+}
+// their inverses, each a log1p: asinh of any x, acosh of 1 and more,
+// atanh from -1 to 1, where it is an infinity
+let asinh(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    if f128_is_inf(x) || f128_is_zero(x) { return x }
+    let a = f128_w_abs(f128_w(x))
+    let one = f128_w_one()
+    let a2 = f128_w_mul(a, a)                           // log(a + sqrt(a² + 1)) is log1p(a + a² / (1 + sqrt(a² + 1)))
+    let r = f128_w_log1p(f128_w_add(a, f128_w_div(a2, f128_w_add(one, f128_w_sqrt(f128_w_add(one, a2))))))
+    return f128_of_w((f128_w){f128_neg_of(x), r.e, r.hi, r.lo})
+}
+let acosh(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    let c:i64 = f128_cmp(x, f128(1 as i64))
+    if c < 0 { return f128_a_nan() }
+    if c == 0 { return f128_a_zero(false) }
+    if f128_is_inf(x) { return x }
+    let d = f128_w_sub(f128_w(x), f128_w_one())         // log(x + sqrt(x² - 1)) is log1p(d + sqrt(d(d + 2))), d = x - 1
+    return f128_of_w(f128_w_log1p(f128_w_add(d, f128_w_sqrt(f128_w_mul(d, f128_w_add(d, f128_w_of(2)))))))
+}
+let atanh(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    if f128_is_zero(x) { return x }
+    let c:i64 = f128_w_beside_one(x)
+    if c > 0 { return f128_a_nan() }
+    if c == 0 { return f128_an_inf(f128_neg_of(x)) }
+    let a = f128_w_abs(f128_w(x))                       // half of log1p(2a / (1 - a))
+    let r = f128_w_log1p(f128_w_div(f128_w_scale(a, 1), f128_w_sub(f128_w_one(), a)))
+    return f128_of_w((f128_w){f128_neg_of(x), r.e - 1, r.hi, r.lo})
+}
+
+// the f128 nearest m * 2^e, m above 0, a tie to the even one: m's top
+// 120 bits, and whether a bit below them is set
+let f128_of_big(m:lent BigInt, e:i64):f128 {
+    let n:i64 = f128_bitlen(m)
+    if n <= 120 { return f128_pack(false, e, f128_low(m), false) }
+    let top = m >> (n - 120)
+    let sticky = !(m - (top << (n - 120))).isZero
+    return f128_pack(false, e + n - 120, f128_low(top), sticky)
+}
+
+// x to a whole n, of 64 or less in magnitude, the nearest f128 always
+// (#823): the significand to the power, whole, a BigInt, and for an n
+// below 0 one over it, to 130 bits and one below them that says whether
+// anything is left. So x ** 2 is x * x and x ** -1 is 1 / x, to the
+// last bit
+let f128_whole_power(x:f128, n:i64):f128 {
+    let k:i64 = n < 0 ? 0 - n : n
+    let p = BigInt(x.significand) ** k
+    let e:i64 = x.exponent * k
+    var r = f128_a_zero(false)
+    if n > 0 {
+        r = f128_of_big(p, e)
+    } else {
+        let up:i64 = f128_bitlen(p) + 130
+        let one = BigInt(1) << up
+        let q = one / p
+        if (one - q * p).isZero {
+            r = f128_of_big(q, 0 - e - up)
+        } else {
+            r = f128_of_big((q << 1) + 1, 0 - e - up - 1)
+        }
+    }
+    return f128_neg_of(x) && (k & 1) == 1 ? f128_w_flip(r) : r
+}
+
+// x to the y, x above 0 and neither a 0 nor an infinity: e to the y log(x)
+let f128_w_power(x:f128, y:f128):f128 {
+    let z = f128_w_mul(f128_w(y), f128_w_log(f128_w(x)))
+    if z.hi == 0 { return f128(1 as i64) }
+    if z.e + 256 > 15 { return z.neg ? f128_a_zero(false) : f128_an_inf(false) }
+    return f128_of_w(f128_w_exp(z))
+}
+// x to the y: to a whole y of 64 or less the nearest always; of a
+// negative x and a whole y it is of |x|, with the sign where y is odd,
+// and of one not whole a NaN; anything to the 0 is 1, but a NaN
+let pow(x:f128, y:f128):f128 {
+    if f128_is_nan(x) || f128_is_nan(y) { return f128_a_nan() }
+    if f128_is_zero(y) { return f128(1 as i64) }
+    let down = f128_neg_of(y)
+    if f128_is_inf(x) {
+        if f128_neg_of(x) { return f128_a_nan() }
+        return down ? f128_a_zero(false) : x
+    }
+    if f128_is_zero(x) { return down ? f128_an_inf(false) : f128_a_zero(false) }
+    if f128_is_inf(y) {
+        if f128_neg_of(x) { return f128_a_nan() }
+        let c:i64 = f128_w_beside_one(x)
+        if c == 0 { return x }
+        return (c > 0) != down ? f128_an_inf(false) : f128_a_zero(false)
+    }
+    let whole = f128_cmp(y, f128_whole(y, 0)) == 0
+    if whole && f128_cmp(f128_w_size(y), f128(64 as i64)) <= 0 { return f128_whole_power(x, y.i64) }
+    if !f128_neg_of(x) { return f128_w_power(x, y) }
+    if !whole { return f128_a_nan() }
+    let r = f128_w_power(f128_w_size(x), y)
+    return f128_w_odd(y) ? f128_w_flip(r) : r
+}
+
+// the square root of x² + y², the nearest always, with no overflow
+let hypot(x:f128, y:f128):f128 { f128_hypot(x, y) }
+
+extend f128 {
+    let exp():Self { exp(self) }
+    let log():Self { log(self) }
+    let expm1():Self { expm1(self) }
+    let log1p():Self { log1p(self) }
+    let log2():Self { log2(self) }
+    let log10():Self { log10(self) }
+    let cbrt():Self { cbrt(self) }
+    let sinh():Self { sinh(self) }
+    let cosh():Self { cosh(self) }
+    let tanh():Self { tanh(self) }
+    let asinh():Self { asinh(self) }
+    let acosh():Self { acosh(self) }
+    let atanh():Self { atanh(self) }
+    let pow(y:Self):Self { pow(self, y) }
+    let hypot(y:Self):Self { hypot(self, y) }
+
+    // x ** y, pow's (#823): an f128, an i64, a u64 or an f64 on either side
+    static let **(a:Self, b:Self):Self { pow(a, b) }
+    static let **(a:Self, b:i64):Self { pow(a, f128(b)) }
+    static let **(a:i64, b:Self):Self { pow(f128(a), b) }
+    static let **(a:Self, b:u64):Self { pow(a, f128(b)) }
+    static let **(a:u64, b:Self):Self { pow(f128(a), b) }
+    static let **(a:Self, b:f64):Self { pow(a, f128(b)) }
+    static let **(a:f64, b:Self):Self { pow(f128(a), b) }
 }
 
 // ---------- a complex number of two f128s (#832) ----------
