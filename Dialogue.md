@@ -16115,3 +16115,23 @@ declarations.
 Details are provisional P856.
 
 There are 1914 tests, and all pass with clang and with gcc 15.
+
+### 899. The review, batch 43
+
+**Claude** pushed #846 to #851, each when clean and green.
+
+**User:** review P851 to P856
+
+**Claude** built both compilers at each number and at its parent
+and gave them the rows' statements: four sentences were wrong, a
+count of tests/error, a float where a clongdouble has none, the
+programs #851 mended, and kc's old sentence of a String's t.i32();
+each amended. It ran a bool where an f128 goes at places the runs
+left out, kept as a test, and found one fault, listed: x.hex() of
+a number says it has no member 'hex'. It made the review #852:
+P851 to P856 marked confirmed, as later numbers amend them, and
+P857, #852's own row, confirmed by #852.
+
+Details are P857, confirmed by #852 itself.
+
+There are 1915 tests, and all pass with clang and with gcc 15.

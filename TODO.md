@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #851.
+What is left, checked against the code after #852.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -121,6 +121,10 @@ What is left, checked against the code after #851.
 - Both, C's error where Kelvin's words could come (#810 found):
   - `String(x)` of an `i128` or a `u128`.
   - `x % 1`, `x & 1` and `x << 1` of a float.
+- Both: a number's property called, `x.hex()`, `i.oct()`, `i.bin()`,
+  `x.dec()` and `x.cstr()`, is `f64 has no member 'hex'`, where it has
+  one, `x.hex`; the attribute's sentence, as of `x.sign()`, would fit
+  (#852 found).
 - kelvinc: a program whose file has the name of a module of the
   prelude, math.k or f128.k, is read as that module, built without it:
   `d.sqrt()` in a math.k is `f64 has no member 'sqrt'`, and kc builds
@@ -180,22 +184,21 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #851 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #852 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P851 to P856, the details of #846 to #851, until reviewed; the
-  reviews confirmed every row to P850, and a review's own detail row is confirmed by that
-  review (#675).
+- None: the reviews confirmed every row to P857, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 603 programs of tests/run and examples, and
+- kc builds each of the 604 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1283 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -333,7 +336,7 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P850: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P857: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
-  #805, #809, #817, #822, #827 and #845.
+  #805, #809, #817, #822, #827, #845 and #852.
