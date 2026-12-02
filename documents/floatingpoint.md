@@ -483,7 +483,8 @@ runs. It has what an `f64` has, above, and what this section adds.
     left out, as C's, and `-0.0` the lesser of two zeros; `copysign(x,
     y)`, `x`'s magnitude with `y`'s sign.
   - `floor(x)`, `ceil(x)`, `round(x)` and `trunc(x)`, as the methods
-    are; `fabs(x)` and `abs(x)`, `x.abs`.
+    are; `fabs(x)` and `abs(x)`, `x.abs`; and `x.abs()`, `x.abs`, as
+    an `f64`'s method is (#848).
   - `x.isnan`, `x.isinf` and `x.isfinite`, math's names of the tests,
     and `x.bool`, C's truth: all but a zero, a NaN too.
   - `n.f128` of any number, `f128(n)`, as `n.f64` is `f64(n)`; and
@@ -654,6 +655,7 @@ The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing 
 | | `lgamma(x)`, `tgamma(x)`; `x.lgamma()`, `x.tgamma()` | the log of the gamma function's magnitude, and the function, the nearest (#841) |
 | | `fma(x, y, z)`, `fmod(x, y)`, `fmin`, `fmax`, `copysign`; `x.fma(y, z)`, ... | as C's, exact: `fma` rounded once (#839) |
 | | `floor(x)`, `ceil(x)`, `round(x)`, `trunc(x)`, `fabs(x)`, `abs(x)` | the methods' and `.abs`, as functions (#839) |
+| | `.abs()` | `.abs`, as an `f64`'s `x.abs()` is its method; another attribute called is an error, `x.sign()` (#848) |
 | | `.isnan`, `.isinf`, `.isfinite`, `.bool` | math's tests, and C's truth, `bool`s (#839) |
 | | `.f128` | itself; of any other number `f128(n)` (#839) |
 | | `.hi`, `.lo` | its bits, two `u64`s |

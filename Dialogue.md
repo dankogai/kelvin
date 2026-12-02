@@ -16069,3 +16069,18 @@ more differences found are listed.
 Details are provisional P852.
 
 There are 1906 tests, and all pass with clang and with gcc 15.
+
+### 895. an attribute called with parentheses
+
+**Claude** found that kelvinc built x.abs() of an f128 by C's
+_Generic, abs being another type's method, and so b.abs() of a
+BigInt, and asked: build it in both, as an f64's, or refuse it?
+
+**User:** Builds in both, as f64's.
+
+**Claude** made #848: x.abs() of an f128 is x.abs, and any other
+attribute called says so, in both compilers.
+
+Details are provisional P853.
+
+There are 1908 tests, and all pass with clang and with gcc 15.

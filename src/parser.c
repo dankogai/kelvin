@@ -810,6 +810,7 @@ static Expr *convert(Token *t, const char *name, Expr *v, Expr *base);
 static Decl *choose_among(List *cands, Expr **args, int nargs, List *maybe, Pos pos, const char *what);
 static void make_converted(Expr *x, Type *want);
 static bool is_f128(Type *t);
+static bool f64_has_method(const char *name);
 static Type *cf128_part(Type *t);
 static bool count_var(Expr *e);
 static void member_value(Expr *v, Type *want, const char *lead, Pos pos);
@@ -3957,6 +3958,19 @@ static Expr *parse_postfix_steps(Expr *e) {
                     int k = x->items.len;
                     reject_trailing_on_next_line(method_param_type(&mcands, m, k));
                     block_after_call = cur;
+                }
+                Type *art = value_type(e) ? unqualified(value_type(e)) : NULL;
+                if (m && m->attribute && m->recv && art && art->kind == T_BASE && !strcmp(art->name, m->recv->name)) {
+                    /* an attribute called (#848), the user's answer: x.abs() of an f128 is x.abs, as an f64's d.abs()
+                       is its method, where an f64 has a method of the name; any other is the attribute's sentence,
+                       where C's _Generic took b.abs() of a BigInt for the attribute's getter */
+                    if (!x->items.len && is_f128(art) && f64_has_method(member)) {
+                        x->attr = true;
+                        e = x;
+                        continue;
+                    }
+                    error_at(name->pos, "'%s' is an attribute of %s: read it as '.%s', with no parentheses", member,
+                             m->recv_name, member);
                 }
                 Decl *chosen = mcands.len == 1 ? mcands.data[0] : NULL;
                 if (chosen) { /* (#492) */
@@ -8738,6 +8752,17 @@ static void resolve_call_of(Expr *call);
 
 /* is t the prelude's f128 (#811): the struct of modules/f128.k, which a
    program's own type of the name is not */
+/* whether an f64 has a method of the name, not an attribute, as abs() (#848) */
+static bool f64_has_method(const char *name) {
+    for (int i = 0; i < functions.len; i++) {
+        Decl *d = functions.data[i];
+        if (d->recv && d->recv->name && !strcmp(d->recv->name, "f64") && !d->attribute && !d->setter && !d->type_fn &&
+            !strcmp(d->name, name))
+            return true;
+    }
+    return false;
+}
+
 static bool is_f128(Type *t) {
     Decl *r = NULL;
     t = t ? unqualified(t) : NULL;

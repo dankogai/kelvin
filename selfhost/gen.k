@@ -2404,6 +2404,17 @@ let count_wrong(n:int64, d:int64, what:String):bool {
     return true
 }
 
+// x.abs() of an f128 (#848), the user's answer: its attribute read where
+// it is called, as an f64's d.abs() is its method, where an f64 has a
+// method of the name, as kelvinc's f64_has_method
+let f64_method_like(n:int64):bool {
+    if nodes[n].b >= 0 || !is_f128(type_of(nodes[n].a)) { return false }
+    for d in decls {
+        if nodes[d].kind == D_FN && nodes[d].c >= 0 && tok_is(nodes[d].c, "f64") && same_text(nodes[d].t, nodes[n].t) && attributes.get(d, 0) == 0 { return true }
+    }
+    return false
+}
+
 // whether the struct y has a method of the name w
 let has_method_named(y:int64, w:cstr):bool {
     for d in decls {
@@ -11718,7 +11729,7 @@ let gen_method_of(n:int64) {
         tok_error(nodes[n].t + 1, m.cstr)                // at its (, as kelvinc's (#685)
         return
     }
-    if f >= 0 && attributes.get(f, 0) != 0 && !attr_reads.has(n) {   // as kelvinc says it (#131)
+    if f >= 0 && attributes.get(f, 0) != 0 && !attr_reads.has(n) && !f64_method_like(n) {   // as kelvinc says it (#131)
         var m = $"'"
         m += tok_text(t)
         m += "' is an attribute of "
