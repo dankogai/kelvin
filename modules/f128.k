@@ -23,6 +23,7 @@
 // sines and their kin (#835, #836), are reckoned in a working number
 // of 256 bits, of the file's own, and rounded once.
 #import <BigInt>
+#import <math.h> as C
 
 struct f128 {
     lo: u64
@@ -2226,6 +2227,44 @@ let tgamma(x:f128):f128 {
 extend f128 {
     let lgamma():Self { lgamma(self) }
     let tgamma():Self { tgamma(self) }
+}
+
+// ---------- C's long double (#843) ----------
+
+// An f128 and a clongdouble, C's long double of the platform's size, do
+// not mix: each is made of the other only so, by C's frexpl and ldexpl.
+let frexpl(x:clongdouble, e:i32^):clongdouble
+let ldexpl(x:clongdouble, e:i32):clongdouble
+
+// an f128 of a long double, exactly: the platform's 53, 64 or 113 bits
+// all fit
+let f128(q:clongdouble):f128 {
+    let zero:clongdouble = 0
+    if q != q { return f128_a_nan() }
+    if q == zero { return f128_a_zero((1 as clongdouble) / q < zero) }
+    let neg = q < zero
+    let a:clongdouble = neg ? -q : q
+    if a - a != zero { return f128_an_inf(neg) }       // an infinity less itself is a NaN
+    var e:i32 = 0
+    let m:clongdouble = frexpl(a, &e)                  // from 1/2 to 1
+    let sig:u128 = ldexpl(m, 113) as u128
+    return f128(neg ? -1 : 1, (e as i64) - 113, sig as i128)
+}
+
+extend f128 {
+    // a long double of it, the nearest the platform holds: its
+    // significand made one, the platform's rounding, and moved by its
+    // power of 2
+    let clongdouble:clongdouble {
+        let zero:clongdouble = 0
+        if f128_is_nan(self) { return zero / zero }
+        let neg = f128_neg_of(self)
+        let one:clongdouble = neg ? -1 : 1
+        if f128_is_inf(self) { return one / zero }
+        if f128_is_zero(self) { return neg ? -zero : zero }
+        let r:clongdouble = ldexpl(f128_sig(self) as clongdouble, f128_pow(self) as i32)
+        return neg ? -r : r
+    }
 }
 
 // ---------- a complex number of two f128s (#832) ----------

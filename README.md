@@ -1125,3 +1125,6 @@ So far the changes from C are these, by topic.
 - A `cf128`'s `pow` and `**` need no import, of the working number,
   exact on the axes and the diagonals: every function of an `f128` and
   of a `cf128` is the prelude's own (#842)
+- An `f128` or a `cf128` beside a number of any type in an operator
+  makes it an `f128`, `x + n` of an `i32`; `f128(q)` and
+  `clongdouble(x)` convert C's long double, which does not mix (#843)

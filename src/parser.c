@@ -9136,6 +9136,61 @@ static bool user_operator_on(const char *op, Type *t) {
     return false;
 }
 
+/* the name of a number type of C's that an f128 takes beside it (#843): an integer of any size, an f32 or an f64,
+   no enum; "clongdouble" of C's long double, which it does not take; NULL of anything else */
+static const char *number_beside_f128(Type *t) {
+    Decl *r;
+    t = t ? unqualified(t) : NULL;
+    if (!t || t->kind != T_BASE || t->cname || !t->name || type_class(t, &r) == 's' || !strncmp(t->name, "enum ", 5))
+        return NULL;
+    char c = type_class(t, &r);
+    return c == 'i' || c == 'f' ? t->name : NULL;
+}
+
+/* x, a number, made the prelude's f128 in its place (#843): the call f128(x), chosen of f128's makers by x's type */
+static void make_f128(Expr *x) {
+    Expr *orig = new_expr(x->kind, x->pos);
+    *orig = *x;
+    orig->paren = false;
+    bool paren = x->paren;
+    *x = (Expr){0};
+    x->kind = E_CALL;
+    x->pos = orig->pos;
+    x->paren = paren;
+    x->a = new_expr(E_IDENT, orig->pos);
+    x->a->text = "f128";
+    list_push(&x->items, orig);
+    resolve_call(x);
+}
+
+/* an f128 or a cf128 beside a number of another type in an operator (#843), the user's order: the number is made
+   an f128 first, f128(n), as C makes an int a double beside one, so that x + n of an i32 is x + f128(n) where two
+   of f128's operators fitted it equally. A clongdouble, C's long double of the platform's size, is no such number:
+   the two do not mix, the user's answer */
+static void f128_beside(Expr *e, const char *op, Expr *a, Expr *b, Type **ta, Type **tb) {
+    bool fa = is_f128(*ta) || cf128_part(*ta), fb = is_f128(*tb) || cf128_part(*tb);
+    if (fa == fb)
+        return;
+    Expr *x = fa ? b : a;
+    Type *mine = fa ? *ta : *tb;
+    const char *n = number_beside_f128(fa ? *tb : *ta);
+    if (!n)
+        return;
+    if (!strcmp(n, "clongdouble")) {
+        bare_tags = true;
+        char *w = kelvin_type(unqualified(mine));
+        bare_tags = false;
+        error_at(e->pos, "'%s' of %s %s and a clongdouble: the two do not mix, C's long double being of the platform's "
+                         "size; convert it, as in 'f128(q)'",
+                 op, article(w), w);
+    }
+    make_f128(x);
+    if (fa)
+        *tb = arg_type(b);
+    else
+        *ta = arg_type(a);
+}
+
 static Expr *resolve_operator(Expr *e, const char *op, Expr *a, Expr *b) {
     Decl *r;
     Type *ta = arg_type(a), *tb = b ? arg_type(b) : NULL;
@@ -9147,6 +9202,8 @@ static Expr *resolve_operator(Expr *e, const char *op, Expr *a, Expr *b) {
         tb = arg_type(b);
     else if (b && cf128_part(tb) && literal_to_f128(a, cf128_part(tb)))
         ta = arg_type(a);
+    else if (b)
+        f128_beside(e, op, a, b, &ta, &tb); /* x + n of an i32 (#843) */
     bool record = (ta && type_class(ta, &r) == 's') || (tb && type_class(tb, &r) == 's') || may_be_record(a) ||
                   (b && may_be_record(b));
     List cands = overloads_of(NULL, op);

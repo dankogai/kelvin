@@ -5984,6 +5984,53 @@ let user_operator_on(t:int64, y:int64):bool {
 // that defines one is an operand: from here on the call of the operator
 // chosen, as kelvinc's resolve_operator; else as it was, C's own or a
 // type's own
+// x, a number, made the prelude's f128 in its place (#843), as kelvinc's
+// make_f128: its node moved to a new one, and x the call f128(it)
+let make_f128(x:int64) {
+    let moved:node = nodes[x]
+    nodes += moved
+    let c:int64 = nodes.count as int64 - 1
+    nodes[c].next = 0 - 1
+    var name = $"f128"
+    let f:int64 = make_node(N_ID, made_token(&name))
+    toks[nodes[f].t].line = toks[nodes[x].t].line
+    toks[nodes[f].t].file = toks[nodes[x].t].file
+    nodes[x].kind = N_CALL
+    nodes[x].a = f
+    nodes[x].b = c
+    nodes[x].c = 0 - 1
+    nodes[x].ty = 0 - 1
+    nodes[x].flag = 0
+}
+
+// an f128 or a cf128 beside a number of another type in an operator
+// (#843), as kelvinc's f128_beside: the number made an f128 first; a
+// clongdouble does not mix with them. Whether it made one
+let f128_beside(n:int64, a:int64, b:int64, ya:int64, yb:int64):bool {
+    let fa = is_f128(ya) || cf128_part(ya) >= 0
+    let fb = is_f128(yb) || cf128_part(yb) >= 0
+    if fa == fb { return false }
+    let x:int64 = fa ? b : a
+    let yx:int64 = fa ? yb : ya
+    if yx < 0 { return false }
+    let kx:ykind = types[yx].kind
+    if !is_int_kind(kx) && !is_float_kind(kx) { return false }
+    if kx == Y_CLD {
+        let w:String = type_text(fa ? ya : yb)
+        var m = $"'"
+        m += tok_text(nodes[n].t)
+        m += "' of "
+        m += article_of(&w)
+        m += " "
+        m += &w
+        m += " and a clongdouble: the two do not mix, C's long double being of the platform's size; convert it, as in 'f128(q)'"
+        gen_error(n, m.cstr)
+        return true
+    }
+    make_f128(x)
+    return true
+}
+
 let resolve_op(n:int64) {
     let k:nkind = nodes[n].kind
     if k != N_BIN && k != N_UNARY { return }
@@ -5998,6 +6045,10 @@ let resolve_op(n:int64) {
     if failed { return }
     if !unary && (f128_lit(b, ya) || f128_lit(a, yb) || (cf128_part(ya) >= 0 && f128_lit(b, cf128_part(ya))) || (cf128_part(yb) >= 0 && f128_lit(a, cf128_part(yb)))) {   // x + 0.1 (#813): the literal beside an f128 is one, exactly; and beside a cf128 (#832)
         resolve_op(n)
+        return
+    }
+    if !unary && f128_beside(n, a, b, ya, yb) {           // x + n of an i32 (#843): the number made an f128
+        if !failed { resolve_op(n) }
         return
     }
     if builtin_kind(ya) != Y_VOID || builtin_kind(yb) != Y_VOID { // a String's, an Array's: their own, or their errors

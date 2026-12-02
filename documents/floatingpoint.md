@@ -338,15 +338,16 @@ runs. It has what an `f64` has, above, and what this section adds.
   - A NaN equals nothing, itself included, and has no order.
   - `-0.0` equals `0.0`.
 - **With another number** on either side, of arithmetic and of a
-  comparison: an `i64`, a `u64` or an `f64`, which is made an f128
-  first, exactly: `x + 1`, `1 / x`, `x * d`, `x < 3`.
-  - An `f32` is an `f64` there.
+  comparison: an integer of any size, an `f32` or an `f64`, which is
+  made an f128 first, `f128(n)`, as C makes an `int` a `double` beside
+  one: `x + 1`, `1 / x`, `x * d`, `x < n` (#843).
+  - Exactly where it fits 113 bits, as an `f64` and every integer to
+    an `i64` do; an `i128` or a `u128` past them is the nearest.
   - A literal there is an f128 (#813): `x + 0.1` adds the f128's
     tenth, and `x + d` of an `f64` the variable's.
-  - A number of another type is converted first, `x + f128(n)` of an
-    `i32`: `x + n` is an error that says so.
-  - A `clongdouble` does not mix with it at all:
-    [why](#f128-or-clongdouble-use-f128).
+  - A `cf128` takes them so too, `z * n`.
+  - A `clongdouble` does not mix with it: `x + q` is an error that
+    says to convert it, `f128(q)` ([why](#f128-or-clongdouble-use-f128)).
 - **Its text** is an `f64`'s way with 36 digits (#258, #259): every
   digit it takes to read it back, a point always, `1.0`.
   - `println(x)`, a template's `${x}`, `x.string`, a String, and
@@ -517,7 +518,8 @@ Both may hold more than an `f64`. Only one says how much.
   and it has all that an `f64` has.
 - **`clongdouble` is for C's interfaces alone**: the value a C
   function gives or takes, `strtold`, `sqrtl`, a member of a struct a
-  header declares. Take it from C and convert it at once, `f64(q)`.
+  header declares. Take it from C and convert it at once, `f128(q)`,
+  which is exact on every platform (#843).
 
 ### C's long double: `clongdouble`
 
@@ -543,8 +545,12 @@ println(sqrtl(q * 10), " ", q / 2, " ", f64(q) + 1)     // 5.0 1.25 3.5
   kin, and `**`, C's `powl`.
   - With an `f64`, an `f32` or an integer, the result is a
     `clongdouble`.
-  - With an `f128` it does not mix.
-- **It converts** to and from every number of C's.
+  - With an `f128` and a `cf128` it does not mix: `q + x` is an error
+    that says to convert it (#843).
+- **It converts** to and from every number of C's, and an `f128`.
+  - `f128(q)` is exact, as every platform's 53, 64 or 113 bits fit, by
+    C's `frexpl` (#843); `clongdouble(x)` and `x.clongdouble` of an
+    `f128` are the nearest the platform holds, by C's `ldexpl`.
   - `clongdouble(x)` and `x as clongdouble` make one.
   - `f64(q)`, `f32(q)` and `i64(q)` give the nearest value the type
     holds, as every converter does.
@@ -590,7 +596,8 @@ The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing 
 | | `f128(text)` | of a `cstr` or a String by reference, read exactly and rounded once; a NaN of what is none |
 | | `f128(sign, exponent, significand)` | the number of the three integers, the nearest; a NaN of a sign that is neither -1 nor 1 (#814) |
 | a literal | `0.1`, `1e40`, `0x1.8p1`, `3`, `inf`, `nan` where an f128 goes | the nearest f128, exact to 113 bits (#813) |
-| `clongdouble` | `clongdouble(x)`, `clongdouble(text)` | C's `long double` of a number, or read from text by C's `strtold` (#810) |
+| `clongdouble` | `clongdouble(x)`, `clongdouble(text)` | C's `long double` of a number, or read from text by C's `strtold` (#810); of an `f128` the nearest (#843) |
+| | `f128(q)` | the f128 of it, exactly (#843) |
 | | `.size`, `.align`, `.type`, `.typename`, `.cstr` | as an `f64`'s, of C's `long double` (#810) |
 | `f32`, `f64`, `f128` | `.size` | `sizeof`, a `size_t`: 16 of an `f128` |
 | | `.align` | `alignof` of its type, a `size_t` (#395) |
@@ -608,9 +615,10 @@ The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing 
 | | `.isInfinite`, `.isFinite` | whether it is `inf` or `-inf`; whether it is neither infinite nor NaN, `bool`s (#384) |
 | | `.i8` ... `.u64`, `.f32`, `.f64`, `.f128`, `.bool` | a conversion, `i64(v)` written after the value; of an `f128`, `.i8` to `.u128` too; `.f128` of any number (#839) |
 | `f128` | `.string` | its text, a String, which print shows |
-| | `+ - * /`, `+=` `-=` `*=` `/=` | the nearest f128, with an `f128`, an `i64`, a `u64` or an `f64` on the other side (#812) |
-| | `x % y`, `%=` | C's `fmod`, exact, of `x`'s sign, with an `f128`, an `i64`, a `u64` or an `f64` on the other side (#823) |
-| | `-x`, `== != < <= > >=` | the other sign; compared with an `f128`, an `i64`, a `u64` or an `f64` |
+| | `+ - * /`, `+=` `-=` `*=` `/=` | the nearest f128, with an `f128` or any other number but a `clongdouble` on the other side, made an f128 first (#812, #843) |
+| | `x % y`, `%=` | C's `fmod`, exact, of `x`'s sign, with an `f128` or any other number on the other side (#823, #843) |
+| | `-x`, `== != < <= > >=` | the other sign; compared with an `f128` or any other number (#843) |
+| | `.clongdouble`, `clongdouble(x)` | C's long double of it, the nearest the platform holds (#843) |
 | | `.sqrt()`, `sqrt(x)` | the square root, the nearest; a NaN of a negative number (#812) |
 | | `.floor()`, `.ceil()`, `.trunc()`, `.round()` | the whole number down, up, toward zero, and the nearest, a half away from zero (#814) |
 | | `exp(x)`, `log(x)`, `sin(x)`, ..., `atanh(x)`; `x.exp()`, ... | the function, the nearest f128, in a working number of 256 bits, with no import (#815, #835, #836) |

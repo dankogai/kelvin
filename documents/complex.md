@@ -179,8 +179,8 @@ with no import, as `f128` is.
       beside an `f64` or an `i64` variable a literal is as the
       variable is, `cf128(d, 0.25)`.
 - **Operators**: `+`, `-`, `*`, `/` and unary `-`, with a `cf128`, an
-  `f128`, an `i64` or an `f64` on either side; `==` and `!=`; `+=` and
-  its kin.
+  `f128` or any other number but a `clongdouble` on either side, made
+  an `f128` first (#843); `==` and `!=`; `+=` and its kin.
   - Each part is an `f128`'s result, rounded as it is; `a * b` and
     `a / b` are of several, and are not the nearest to what they are
     exactly.

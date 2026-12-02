@@ -15997,3 +15997,13 @@ promise is said to shrink past an angle of 2^16.
 Details are provisional P847.
 
 There are 1899 tests, and all pass with clang and with gcc 15.
+
+### 890. an f128 beside a number of any type
+
+**Claude** made #843: an f128 or a cf128 beside a number of any type
+in an operator makes it an f128, in both compilers; a clongdouble is
+an error that says to convert it, f128(q), which is exact.
+
+Details are provisional P848.
+
+There are 1900 tests, and all pass with clang and with gcc 15.
