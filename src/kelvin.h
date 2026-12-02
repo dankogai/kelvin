@@ -43,6 +43,8 @@ void set_source(const char *file, const char *src); /* each file's text, for mes
 const char *source_text_of(const char *file);       /* that text, or NULL */
 _Noreturn void fatal(const char *fmt, ...);
 bool prelude_file(const char *path); /* (#600) */
+extern List kv_implied; /* (#849): the prelude's modules main.c read as implied, RegExp, BigInt, f128, not written */
+int reading_rank(const char *path); /* (#849): where a file stands in kc's reading of a program's files */
 bool f128_literal(const char *text, bool neg, uint64_t *hi, uint64_t *lo); /* f128lit.c (#813) */
 char *kv_shown(const char *s); /* (#600): a text with such names as the program writes them */
 extern List kv_own_names; /* (#600): the prelude's types' names that a type of the program's own has, for a message */

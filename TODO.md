@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #848.
+What is left, checked against the code after #849.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -176,14 +176,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #848 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #849 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P851 to P853, the details of #846 to #848, until reviewed; the
+- P851 to P854, the details of #846 to #849, until reviewed; the
   reviews confirmed every row to P850, and a review's own detail row is confirmed by that
   review (#675).
 
@@ -193,7 +193,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 602 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1278 programs of tests/error in kelvinc's words
+- kc says each of the 1279 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -263,7 +263,8 @@ The numbers:
   clongdouble where an f128 goes, kelvinc's, of an argument, a member,
   an element, an Optional and an entry (#847); `x.abs()` of an f128,
   `x.abs`, as an f64's, and another attribute called its sentence in
-  kelvinc too, `b.abs()` of a BigInt (#848).
+  kelvinc too, `b.abs()` of a BigInt (#848); the types that have a
+  method listed in kc's order (#849).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

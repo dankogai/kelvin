@@ -112,6 +112,35 @@ bool prelude_file(const char *path) {
     return false;
 }
 
+/* where the file stands in the order kc reads a program's files in (#849), the user's answer, the prelude's
+   order: the program's own, 0; UnicodeData, 1; the modules it imports, 2; math, 3; and the modules of the prelude
+   it names and does not import, RegExp, BigInt and f128, 4, 5 and 6; so that a list of the types that have a
+   method is in one order of both compilers */
+List kv_implied;
+
+int reading_rank(const char *path) {
+    const char *slash = path ? strrchr(path, '/') : NULL;
+    const char *base = slash ? slash + 1 : path;
+    if (!base)
+        return 0;
+    size_t n = strlen(base);
+    const char *dot = strrchr(base, '.');
+    size_t stem = dot ? (size_t)(dot - base) : n;
+    static const char *late[] = {"RegExp", "BigInt", "f128"};
+    if (stem == 11 && !strncmp(base, "UnicodeData", 11) && prelude_file(path))
+        return 1;
+    if (stem == 4 && !strncmp(base, "math", 4) && prelude_file(path))
+        return 3;
+    for (int k = 0; k < 3; k++)
+        if (stem == strlen(late[k]) && !strncmp(base, late[k], stem) && prelude_file(path))
+            for (int i = 0; i < kv_implied.len; i++)
+                if (!strcmp(kv_implied.data[i], late[k]))
+                    return 4 + k;
+    if ((n > 3 && !strcmp(base + n - 3, ".kh")) || strstr(path, "modules/"))
+        return 2;
+    return 0;
+}
+
 /* A message as it is shown: a type of the program's own that has the name
    of one of the prelude's is _kv_own_T in the tokens and in C (#600), and
    T in what kelvinc says of it; the prelude's, where the program has such

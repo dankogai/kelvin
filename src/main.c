@@ -664,6 +664,7 @@ static Token *with_prelude(Token *toks, int n, int *out_n, const char *argv0) {
         if (source_name && !strcmp(source_name, names[k])) /* the module itself, which its own type kept out before (#600) */
             continue;
         int m;
+        list_push(&kv_implied, (void *)names[k]); /* (#849) read as implied, where kc reads it */
         Token *more = with_imports(&imp, 1, &m, argv0); /* the import, then the module's tokens */
         Token *all = xmalloc(sizeof(Token) * (size_t)(m + n + 1));
         memcpy(all, more, sizeof(Token) * (size_t)m);

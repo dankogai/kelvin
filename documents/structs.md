@@ -344,7 +344,11 @@ let main():int32 {
   - A number or a struct kelvinc sees, which has no method `name` where
     another type has one, is an error that names those types (#539):
     `u8 has no method 'over': it is a method of 'i64', 'i32', 'i16',
-    'i8'`. What only C sees is C's to refuse.
+    'i8', 'BigInt'` of `#import <Rational>`. What only C sees is C's to
+    refuse.
+    - The types are in the order the program's files are read in
+      (#849): its own, then what it imports, then the prelude's, math's
+      before an `f128`'s.
 
 ### Operators: `let +(a:T, b:T):T`
 

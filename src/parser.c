@@ -3913,15 +3913,41 @@ static Expr *parse_postfix_steps(Expr *e) {
                     Buf has = {0};
                     buf_puts(&has, "");
                     int owners = 0;
+                    List names = {0}, ranks = {0}; /* char *, and intptr_t: each type once, at its least rank */
                     for (int i = 0; i < functions.len; i++) {
                         Decl *d = functions.data[i];
                         if (!d->recv || d->setter || d->attribute || d->type_fn || strcmp(d->name, member))
                             continue;
                         const char *rn = d->recv_name ? d->recv_name : d->recv->name;
-                        if (strstr(has.buf, strfmt("'%s'", rn)))
-                            continue;
-                        buf_printf(&has, "%s'%s'", owners++ ? ", " : "", rn);
+                        intptr_t r = reading_rank(d->pos.file);
+                        int k = 0;
+                        while (k < names.len && strcmp(names.data[k], rn))
+                            k++;
+                        if (k < names.len) {
+                            if (r < (intptr_t)ranks.data[k]) { /* read sooner by kc: there */
+                                for (int j = k; j + 1 < names.len; j++) {
+                                    names.data[j] = names.data[j + 1];
+                                    ranks.data[j] = ranks.data[j + 1];
+                                }
+                                names.len--;
+                                ranks.len--;
+                            } else
+                                continue;
+                        }
+                        int at = names.len; /* after each of no greater rank, as kc reads them (#849) */
+                        while (at > 0 && (intptr_t)ranks.data[at - 1] > r)
+                            at--;
+                        list_push(&names, NULL);
+                        list_push(&ranks, NULL);
+                        for (int j = names.len - 1; j > at; j--) {
+                            names.data[j] = names.data[j - 1];
+                            ranks.data[j] = ranks.data[j - 1];
+                        }
+                        names.data[at] = (void *)rn;
+                        ranks.data[at] = (void *)r;
                     }
+                    for (int k = 0; k < names.len; k++)
+                        buf_printf(&has, "%s'%s'", owners++ ? ", " : "", (char *)names.data[k]);
                     bare_tags = true;
                     char *tn = kelvin_type(mrt);
                     bare_tags = false;

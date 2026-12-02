@@ -16084,3 +16084,13 @@ attribute called says so, in both compilers.
 Details are provisional P853.
 
 There are 1908 tests, and all pass with clang and with gcc 15.
+
+### 896. the types that have a method, in kc's order
+
+**Claude** made #849: kelvinc lists the types that have a method
+in the order kc reads the files, the program's own first and an
+f128's after math's.
+
+Details are provisional P854.
+
+There are 1909 tests, and all pass with clang and with gcc 15.
