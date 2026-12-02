@@ -1118,3 +1118,5 @@ So far the changes from C are these, by topic.
 - An `f128` has `exp2`, `fma`, `fmod`, `fmin`, `fmax`, `copysign`,
   `floor(x)` and its kin as functions, `x.isnan`, `x.bool` and
   `n.f128`, as an `f64` has them (#839)
+- An `f128`'s `erf` and `erfc`, the nearest, with no import; `erfc`
+  keeps its bits far out (#840)

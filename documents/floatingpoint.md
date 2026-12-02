@@ -392,7 +392,7 @@ runs. It has what an `f64` has, above, and what this section adds.
   - `exp`, `exp2`, `log`; `sin`, `cos`, `tan`, `asin`, `acos`, `atan`;
     `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`; `pow(x, y)` and
     `atan2(y, x)`, of two f128s; `cbrt`, `log2`, `log10`, `expm1`,
-    `log1p` and `hypot(x, y)`.
+    `log1p` and `hypot(x, y)`; `erf` and `erfc` (#840).
   - Each is reckoned in a working number of 256 bits, the module's
     own: a sign, four words and an exponent, a plain value with no
     heap. Its sum, product, quotient and square root are cut to 256
@@ -427,6 +427,11 @@ runs. It has what an `f64` has, above, and what this section adds.
     nearest always, the sum of the squares reckoned whole.
   - `exp2(x)` of a whole `x` is 2 to it exactly, and below the least
     a zero: `exp2(f128(-16494))` is the least, and `-16495` 0.0.
+  - `erfc(x)` keeps every bit far out, where `1 - erf(x)` keeps none:
+    `erfc(10)` is `2.08848758376254475700078629495778865e-45`, and
+    past some 106.6 it is 0.0. Below 2.5 the two are of a series whose
+    terms are all above 0, and past it of Laplace's continued fraction,
+    some 2 to 15 microseconds a call.
 - **The rest of `math.h`'s** (#839), exact, each as a function and a
   method, as an `f64`'s:
   - `fma(x, y, z)`, `x * y + z` rounded once: `fma(a, b, -1)` of `1 +
@@ -594,6 +599,7 @@ The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing 
 | | `pow(x, y)`, `x.pow(y)`, `atan2(y, x)`, `y.atan2(x)` | the two-argument ones, of two f128s (#815, #835, #836) |
 | | `cbrt(x)`, `log2(x)`, `log10(x)`, `expm1(x)`, `log1p(x)`, `hypot(x, y)`; `x.cbrt()`, ... | each the nearest f128 (#823, #835) |
 | | `exp2(x)`, `x.exp2()` | 2 to the x, the nearest; of a whole `x` exact (#839) |
+| | `erf(x)`, `erfc(x)`; `x.erf()`, `x.erfc()` | the error function and 1 less it, the nearest (#840) |
 | | `fma(x, y, z)`, `fmod(x, y)`, `fmin`, `fmax`, `copysign`; `x.fma(y, z)`, ... | as C's, exact: `fma` rounded once (#839) |
 | | `floor(x)`, `ceil(x)`, `round(x)`, `trunc(x)`, `fabs(x)`, `abs(x)` | the methods' and `.abs`, as functions (#839) |
 | | `.isnan`, `.isinf`, `.isfinite`, `.bool` | math's tests, and C's truth, `bool`s (#839) |

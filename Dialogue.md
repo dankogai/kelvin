@@ -15964,3 +15964,13 @@ and mpmath, none differing.
 Details are provisional P844.
 
 There are 1892 tests, and all pass with clang and with gcc 15.
+
+### 887. an f128's erf and erfc
+
+**Claude** made #840: an f128's erf and erfc, the nearest, with no
+import, erfc keeping its bits far out by a continued fraction. 8680
+results against mpmath, none differing.
+
+Details are provisional P845.
+
+There are 1894 tests, and all pass with clang and with gcc 15.

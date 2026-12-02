@@ -1924,6 +1924,93 @@ extend u128 { let f128:f128 { f128(self) } }
 extend f32 { let f128:f128 { f128(self) } }
 extend f64 { let f128:f128 { f128(self) } }
 
+// ---------- erf and erfc (#840) ----------
+
+// 2 / the root of pi
+let f128_w_two_over_root_pi():f128_w { f128_w_bits(-255, 0x906EBA8214DB688D, 0x71D48A7F6BFEC344, 0x1409A0EBAC3E7517, 0x39A15830CCE620B0) }
+
+// erf of a, 0 and more, below 2.5: 2 / the root of pi, times e^-a²,
+// times the sum of 2^n a^(2n+1) / (1 * 3 * ... * (2n+1)), whose terms
+// are all above 0, so that none cancels
+let f128_w_erf_series(a:f128_w):f128_w {
+    if a.hi == 0 { return a }
+    let a2 = f128_w_mul(a, a)
+    let two_a2 = f128_w_scale(a2, 1)
+    var sum = a
+    var term = a
+    var n:u64 = 3
+    while true {
+        term = f128_w_over(f128_w_mul(term, two_a2), n)
+        if term.e < sum.e - 262 { break }
+        sum = f128_w_add(sum, term)
+        n += 2
+    }
+    return f128_w_mul(f128_w_mul(sum, f128_w_exp(f128_w_neg(a2))), f128_w_two_over_root_pi())
+}
+
+// erfc of a, 2.5 and more: e^-a² / the root of pi times 2a / (2a² + 1 -
+// 1*2 / (2a² + 5 - 3*4 / (2a² + 9 - ...))), Laplace's continued fraction
+// in its even form, reckoned from its end. The count of its levels,
+// 2700 / a² and 20, gives 262 bits and more from 2.5 to the greatest
+let f128_w_erfc_fraction(a:f128_w, x:f128):f128_w {
+    let d:f64 = x.f64
+    let n:i64 = (2700.0 / (d * d)) as i64 + 20
+    let a2 = f128_w_mul(a, a)
+    let y = f128_w_scale(a2, 1)
+    var t = f128_w_zero()
+    var k:i64 = n
+    while k > 0 {
+        let den = f128_w_sub(f128_w_add(y, f128_w_of(4 * k + 1)), t)
+        t = f128_w_div(f128_w_of((2 * k - 1) * (2 * k)), den)
+        k -= 1
+    }
+    let q = f128_w_div(f128_w_scale(a, 1), f128_w_sub(f128_w_add(y, f128_w_one()), t))
+    return f128_w_scale(f128_w_mul(f128_w_mul(q, f128_w_exp(f128_w_neg(a2))), f128_w_two_over_root_pi()), -1)
+}
+
+// whether |x| is below 2.5
+let f128_w_below_two_and_half(x:f128):bool { f128_cmp(f128_w_size(x), f128(5 as i64) / 2) < 0 }
+
+// the error function, odd: of 2.5 and more 1 less erfc; of an
+// infinity 1 with its sign
+let erf(x:f128):f128 {
+    if f128_is_nan(x) || f128_is_zero(x) { return x }
+    if f128_is_inf(x) { return f128(f128_neg_of(x) ? -1 as i64 : 1 as i64) }
+    let a = f128_w_abs(f128_w(x))
+    var r = f128_w_zero()
+    if f128_w_below_two_and_half(x) {
+        r = f128_w_erf_series(a)
+    } else if f128_w_high(x) >= 7 {
+        r = f128_w_one()                                // erfc below 2^-16000
+    } else {
+        r = f128_w_sub(f128_w_one(), f128_w_erfc_fraction(a, x))
+    }
+    return f128_of_w((f128_w){f128_neg_of(x), r.e, r.hi, r.lo})
+}
+
+// 1 less erf: of what is below 0 1 and erf of its magnitude; below 2.5
+// 1 less the series, which loses 11 bits at most; past it the
+// continued fraction, and past some 106.6 0
+let erfc(x:f128):f128 {
+    if f128_is_nan(x) { return x }
+    if f128_is_inf(x) { return f128_neg_of(x) ? f128(2 as i64) : f128_a_zero(false) }
+    if f128_is_zero(x) { return f128(1 as i64) }
+    let a = f128_w_abs(f128_w(x))
+    if f128_neg_of(x) {
+        if f128_w_below_two_and_half(x) { return f128_of_w(f128_w_add(f128_w_one(), f128_w_erf_series(a))) }
+        if f128_w_high(x) >= 7 { return f128(2 as i64) }
+        return f128_of_w(f128_w_sub(f128_w_of(2), f128_w_erfc_fraction(a, x)))
+    }
+    if f128_w_below_two_and_half(x) { return f128_of_w(f128_w_sub(f128_w_one(), f128_w_erf_series(a))) }
+    if f128_w_high(x) >= 7 { return f128_a_zero(false) }
+    return f128_of_w(f128_w_erfc_fraction(a, x))
+}
+
+extend f128 {
+    let erf():Self { erf(self) }
+    let erfc():Self { erfc(self) }
+}
+
 // ---------- a complex number of two f128s (#832) ----------
 
 // cf128 is a complex number of two f128s, complexFloat128 by its long
