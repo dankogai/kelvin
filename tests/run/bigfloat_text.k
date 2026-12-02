@@ -13,6 +13,7 @@ struct probe {
     x: BigFloat
 }
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     let tenth = BigFloat("0.1")
     let third = BigFloat(1) / 3
     println(tenth, " ", third, " ", BigFloat(1), " ", BigFloat(-2.5), " ", BigFloat(0), " ", BigFloat(100), " ", BigFloat(0.1))

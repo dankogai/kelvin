@@ -15,6 +15,7 @@
 // not, the angle's bits being cut to 64 where the real part was larger
 #import <BigNum>
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     let tiny = BigFloat("0x1p-1000000000000")
     let huge = BigFloat("0x1p+1000000000000")
     let top = BigFloat("0x1p+9000000000000000000")

@@ -8,8 +8,8 @@ The numbers of any size, in one library: `BigFloat`, a float of any precision, `
 #import <BigNum>
 
 let main():int32 {
-    let x = BigFloat(1) / 3                      // a third, to 128 bits
-    println(x, " ", sqrt(BigFloat(2)))           // 0.333333333333333333333333333333333333334 1.41421356237309504880168872420969807857
+    let x = BigFloat(1) / 3                      // a third, to 256 bits
+    println(x, " ", sqrt(BigFloat(2)))           // 0.333333333333333333333333333333333333333333333333333333333333333333333333333335 1.4142135623730950488016887242096980785696718753769480731766797379907324784621
     println(CBF(1, 2) / CBF(3, 4), " ", abs(CBF(3, 4)))   // (0.44+0.08.i) 5.0
     let z = CBR(1n.over(2n), 1n.over(3n))        // of two BigRats, exact
     println(z * z, " ", sqrt(1n.over(4n)), " ", BigRat.pi(16))   // ((5n/36n)+(1n/3n).i) (1n/2n) (205887n/65536n)
@@ -242,11 +242,11 @@ result ([bigfloat.md](bigfloat.md)).
 #import <BigNum>
 
 let main():int32 {
-    println(sqrt(BigFloat(2)))                   // 1.41421356237309504880168872420969807857
-    println(exp(BigFloat(1)), " ", BigFloat.pi()) // 2.71828182845904523536028747135266249776 3.1415926535897932384626433832795028842
+    println(sqrt(BigFloat(2)))                   // 1.4142135623730950488016887242096980785696718753769480731766797379907324784621
+    println(exp(BigFloat(1)), " ", BigFloat.pi()) // 2.71828182845904523536028747135266249775724709369995957496696762772407663035355 3.1415926535897932384626433832795028841971693993751058209749445923078164062862
     let x = BigFloat("0.7")
     println(x.sin(16), " ", sin(x) * sin(x) + cos(x) * cos(x))   // 0.6442108154296875 1.0
-    println(exp(BigFloat(1000)), " ", exp(BigFloat(-1000)))      // 1.970071114017046993888879352243323125315e+434 5.0759588975494567652918094795743369193e-435
+    println(exp(BigFloat(1000)), " ", exp(BigFloat(-1000)))      // 1.97007111401704699388887935224332312531693798532384578995280299138506385078245e+434 5.0759588975494567652918094795743369193055992828928373618323938454105405429748e-435
     return 0
 }
 ```
@@ -256,11 +256,11 @@ let main():int32 {
   `acosh`, `atanh`, each a method too, `x.exp()`; and `BigFloat.pi()`.
 - **The precision** is a count of significant bits, a float's, where
   a BigRat's function counts bits after the point.
-  - With none written it is `BigFloat.precision`, 128; `f(x,
-    precision)` and `x.f(precision)` give another, `exp(x, 256)`,
+  - With none written it is `BigFloat.precision`, 256 (#834); `f(x,
+    precision)` and `x.f(precision)` give another, `exp(x, 512)`,
     `BigFloat.pi(64)`.
   - It is good whatever the size of the result: `exp(BigFloat(1000))`
-    has 128 good bits, and so has `exp(BigFloat(-1000))`, where a
+    has 256 good bits, and so has `exp(BigFloat(-1000))`, where a
     BigRat's 128 bits after the point would be 0.
 - **A result is the nearest** `BigFloat` to the true value, or, where
   that is all but midway between two, one of the two.
@@ -319,7 +319,7 @@ program asks.
 let main():int32 {
     let z = CBF(1, 2) / CBF(3, 4)                // or complexBigFloat(1, 2), by the alias
     println(z, " ", z * CBF(3, 4), " ", norm(CBF(3, 4)))   // (0.44+0.08.i) (1.0+2.0.i) 25.0
-    println(CBF(1, 1) / 3)                       // (0.333333333333333333333333333333333333334+0.333333333333333333333333333333333333334.i)
+    println(CBF(1, 1) / 3)                       // (0.333333333333333333333333333333333333333333333333333333333333333333333333333335+0.333333333333333333333333333333333333333333333333333333333333333333333333333335.i)
     let e = BigFloat("0x1p-100")                 // 2^-100: (1 + e)(1 - e) - 1 is -e², exactly
     println((CBF(BigFloat(1) + e, BigFloat(1)) * CBF(BigFloat(1) - e, BigFloat(1))).hex)   // (-0x1p-200+0x1p+1.i)
     let w = CBF("(0.1-0.2.i)")                   // of its text, each part a BigFloat's
@@ -398,11 +398,11 @@ math's functions take a `CBF` (#582), as they take a `cf64` and a
 
 let main():int32 {
     let z = CBF(1, 2)
-    println(exp(z))                              // (-1.13120438375681363843125525551079471063+2.47172667200481892761693089355166453273.i)
-    println(sqrt(CBF(-9)), " ", sqrt(CBF(3, 4)), " ", abs(CBF(3, 4)), " ", log(CBF(-1)))   // (0.0+3.0.i) (2.0+1.0.i) 5.0 (0.0+3.1415926535897932384626433832795028842.i)
+    println(exp(z))                              // (-1.13120438375681363843125525551079471062886799582652575021772191041650191661023+2.4717266720048189276169308935516645327361903692410081842007588352778396608113.i)
+    println(sqrt(CBF(-9)), " ", sqrt(CBF(3, 4)), " ", abs(CBF(3, 4)), " ", log(CBF(-1)))   // (0.0+3.0.i) (2.0+1.0.i) 5.0 (0.0+3.1415926535897932384626433832795028841971693993751058209749445923078164062862.i)
     println(z.exp(16), " ", z.abs(16), " ", z.arg(16))   // (-1.131195068359375+2.47174072265625.i) 2.236083984375 1.107147216796875
-    println(pow(CBF(-4), BigFloat("0.5")), " ", pow(CBF(0, 1), CBF(2)), " ", asin(CBF(2)))   // (0.0+2.0.i) (-1.0+0.0.i) (1.5707963267948966192313216916397514421+1.316957896924816708625046347307968444025.i)
-    println(exp(CBF(BigFloat(1), BigFloat("1e-300"))))   // (2.71828182845904523536028747135266249776+2.71828182845904523536028747135266249776e-300.i)
+    println(pow(CBF(-4), BigFloat("0.5")), " ", pow(CBF(0, 1), CBF(2)), " ", asin(CBF(2)))   // (0.0+2.0.i) (-1.0+0.0.i) (1.5707963267948966192313216916397514420985846996875529104874722961539082031431+1.31695789692481670862504634730796844402698197146751647976847225692046018541645.i)
+    println(exp(CBF(BigFloat(1), BigFloat("1e-300"))))   // (2.71828182845904523536028747135266249775724709369995957496696762772407663035355+2.71828182845904523536028747135266249775724709369995957496696762772407663035355e-300.i)
     return 0
 }
 ```
@@ -414,11 +414,11 @@ let main():int32 {
   - `pow(z, w)` takes a `CBF` and a `CBF`, or a `BigFloat` on either
     side.
 - **The precision** is a count of significant bits, of each part.
-  - With none written it is `BigFloat.precision`, 128; `f(z,
-    precision)` and `z.f(precision)` give another, `exp(z, 256)`.
+  - With none written it is `BigFloat.precision`, 256 (#834); `f(z,
+    precision)` and `z.f(precision)` give another, `exp(z, 512)`.
   - Each part has its bits whatever its size, and however far below
     the other part it is: `exp(CBF(1, 1e-300))` has an imaginary part
-    of 128 good bits, and so have the parts of `exp(CBF(-1000000,
+    of 256 good bits, and so have the parts of `exp(CBF(-1000000,
     1))`.
 - **A part of a result is the nearest** `BigFloat` to the true
   value's, or, where that is all but midway between two, one of the
@@ -690,11 +690,11 @@ conj(z:CBI):CBI, norm(z:CBI):BigInt, gcd(a:CBI, b:CBI):CBI, pow(z:CBI, n:int64):
 | | `.sqrt(p)`, `.exp(p)`, `.sin(p)`, ... | the same within `2^-p` |
 | | `.pow(y)`, `.pow(y, p)`, `.atan2(x)`, `.atan2(x, p)` | the two-argument ones |
 | `BigRat.` | `.pi()`, `.pi(p)` | pi to 128 bits, or within `2^-p` |
-| `BigFloat` (#580) | `.sqrt()`, `.exp()`, `.log()`, `.sin()`, ..., `.atanh()` | the function to `BigFloat.precision` significant bits, 128, a `BigFloat` |
+| `BigFloat` (#580) | `.sqrt()`, `.exp()`, `.log()`, `.sin()`, ..., `.atanh()` | the function to `BigFloat.precision` significant bits, 256, a `BigFloat` |
 | | `.sqrt(p)`, `.exp(p)`, `.sin(p)`, ... | the same to `p` significant bits |
 | | `.pow(y)`, `.pow(y, p)`, `.atan2(x)`, `.atan2(x, p)` | the two-argument ones |
 | `BigFloat.` | `.pi()`, `.pi(p)` | pi to `BigFloat.precision` bits, or to `p` |
-| | `.precision` | 128, the precision where none is written |
+| | `.precision` | 256, the precision where none is written (#834; it was 128) |
 | `CBF` (#581) | `.real`, `.imag` | the parts, fields, each a `BigFloat` |
 | | `+`, `-`, `*`, `/`, prefix `-`, `==`, `!=` | each part the exact one's, rounded once to `BigFloat.precision` bits; of two, or with a `BigFloat`, a `BigInt` or an `i64` on either side; `z / 0` is infinite, a part that is 0 staying 0, `(inf+0.0.i)` |
 | | `.conj()` | the conjugate, a `CBF` |

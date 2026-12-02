@@ -1098,3 +1098,6 @@ So far the changes from C are these, by topic.
   the sines and their inverses, `pow`, `**` and `arg`, each part the
   nearest f128, by `CBF`; and a `cf128` of a `cf64` and of a `CBF`
   (#833)
+- `BigFloat.precision` is 256 where a program sets no other, where it
+  was 128: a `BigFloat` and a `CBF` have some 77 digits, twice an
+  `f128`'s and more. A program that wants the old one sets it (#834)

@@ -37,6 +37,7 @@ let some(bits:i64, span:i64):BigFloat {
 }
 
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     let z = CBF(1, 2)
     let w:complexBigFloat = CBF(3, 4)
     println(z, " ", w, " ", z.typename, " ", CBF(5n), " ", CBF(2n, 3n) == CBF(2, 3), " ", CBF(1.5, -2.5), " ", CBF(BigFloat(7)))

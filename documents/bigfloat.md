@@ -1,6 +1,6 @@
 # BigFloat: `#import <BigNum>`
 
-A floating-point number of any precision, a `BigInt` times a power of 2: `BigFloat(1) / 3` is a third to 128 bits, `0.333333333333333333333333333333333333334`.
+A floating-point number of any precision, a `BigInt` times a power of 2: `BigFloat(1) / 3` is a third to 256 bits, `0.333333333333333333333333333333333333333333333333333333333333333333333333333335`.
 
 ## Synopsis
 
@@ -8,16 +8,16 @@ A floating-point number of any precision, a `BigInt` times a power of 2: `BigFlo
 #import <BigNum>
 
 let main():int32 {
-    let third = BigFloat(1) / 3                 // to 128 bits, the nearest
-    println(third, " ", third * 3)              // 0.333333333333333333333333333333333333334 1.0
+    let third = BigFloat(1) / 3                 // to 256 bits, the nearest
+    println(third, " ", third * 3)              // 0.333333333333333333333333333333333333333333333333333333333333333333333333333335 1.0
     println(third.round(8), " ", BigRat(third.round(8)))   // 0.333984375 (171n/512n): at 8 bits, and its value exactly
     println(third.round(4, BigFloat.up), " ", third.round(4, BigFloat.down))   // 0.34375 0.3125
     let x = BigFloat(1.5) * 3 - BigFloat(1n.over(4n))   // of an f64, an integer and a rational
     println(x, " ", x > third, " ", x.mantissa, " ", x.exponent, " ", x.hex)   // 4.25 true 17n -2 +0x1.1p+2
-    println(BigFloat("0.1"), " ", BigFloat(0.1), " ", BigFloat("0.1") + BigFloat("0.2"))   // 0.1 0.100000000000000005551115123125782702118 0.3
-    BigFloat.precision = 256                    // the bits of every result from here
-    println(BigFloat(2) / 3)                    // 0.66666666666666666666666666666666666666666666666666666666666666666666666666667
-    BigFloat.precision = 128
+    println(BigFloat("0.1"), " ", BigFloat(0.1), " ", BigFloat("0.1") + BigFloat("0.2"))   // 0.1 0.1000000000000000055511151231257827021181583404541015625 0.3
+    BigFloat.precision = 128                    // the bits of every result from here
+    println(BigFloat(2) / 3)                    // 0.666666666666666666666666666666666666668
+    BigFloat.precision = 256
     let inf = BigFloat(1) / 0                   // no division by zero: an infinity
     println(inf, " ", inf - inf, " ", inf / -2, " ", third.f64)   // inf nan -inf 0.33333333333333331
     return 0
@@ -33,7 +33,7 @@ of as many bits as a program asks. It is `#import <BigNum>`'s (#576,
 | Kelvin | C |
 |--------|---|
 | `BigFloat` | `struct BigFloat { BigInt mantissa; int64_t exponent; int64_t special; }`, an owner |
-| `BigFloat.precision` | `BigFloat__precision`, an `int64_t`, 128 |
+| `BigFloat.precision` | `BigFloat__precision`, an `int64_t`, 256 |
 | `BigFloat.up` | `BigFloat__up`, a `struct RoundingRule` |
 
 - **Its value** is `mantissa * 2^exponent`.
@@ -56,21 +56,22 @@ of as many bits as a program asks. It is `#import <BigNum>`'s (#576,
     - A sign that is neither -1 nor 1 makes a NaN.
 - **Every result is rounded** to `BigFloat.precision` significant
   bits, the bits of the mantissa wherever the point is.
-  - It is 128 where a program sets no other, some 38 decimal digits:
-    `BigFloat.precision = 256`.
+  - It is 256 where a program sets no other (#834), some 77 decimal
+    digits, twice an `f128`'s and more; it was 128.
+    - A program sets another: `BigFloat.precision = 128`.
     - One below 1 is 1.
   - So of `+ - * /` and of the making of one, to the nearest, and of
     two as near to the even one, as an `f64`'s are to its 53 bits.
-  - It never grows, as a `BigRat` does: a product of two of 128 bits
-    has 128.
+  - It never grows, as a `BigRat` does: a product of two of 256 bits
+    has 256.
   - It is seldom exact: `BigFloat(1) / 3` is not a third, though
     `BigFloat(1) / 3 * 3` is 1, rounded.
 - **Making one:** `BigFloat(n)` of an integer or a `BigInt`,
   `BigFloat(x)` of an `f64`, `BigFloat(r)` of a `BigRat`.
   - Each is the nearest of `BigFloat.precision` bits; an `f64` and an
-    `i64` fit 128 exactly.
+    `i64` fit 256 exactly.
   - `BigFloat(0.1)` is the `f64`'s value, which is not a tenth;
-    `BigFloat(1n.over(10n))` is a tenth to 128 bits.
+    `BigFloat(1n.over(10n))` is a tenth to 256 bits.
   - With a precision after it, it is the nearest of that many bits:
     `BigFloat(big, 256)`, `BigFloat(1n.over(3n), 4)`.
     - So `BigFloat(1, 3)` is 1, at 3 bits: no fraction, as
@@ -151,26 +152,27 @@ of as many bits as a program asks. It is `#import <BigNum>`'s (#576,
       each part to `BigFloat.precision` significant bits.
 - **Its text** (#577) is the fewest digits that read back:
   `BigFloat("0.1")` prints `0.1`, and `BigFloat(1) / 3`
-  `0.333333333333333333333333333333333333334`, 39 digits.
+  `0.333333333333333333333333333333333333333333333333333333333333333333333333333335`,
+  78 digits.
   - `BigFloat(text)` of it is the number again, at
     `BigFloat.precision` bits: no shorter decimal rounds to it, and of
     the shortest it is the nearest.
     - So `BigFloat(0.1)`, an f64's tenth, prints
-      `0.100000000000000005551115123125782702118` at 128 bits, and
-      `0.1` where the precision is 53.
+      `0.1000000000000000055511151231257827021181583404541015625`,
+      the `f64`'s value in full, and `0.1` where the precision is 53.
     - A number of more bits than the precision, made when it was
       greater, has the digits of its own count of bits:
       `BigFloat(text, bits)` reads it back.
   - It is laid out as an `f64`'s ([floatingpoint.md](floatingpoint.md)):
     plain from 0.0001 up to `2^precision`, where every integer is
     exact, with a point, `1.0`, `100000000000000000000.0`; and with an
-    exponent otherwise, `1e+40`, `1.234e-05`.
+    exponent otherwise, `1e+80`, `1.234e-05`.
     - `inf`, `-inf` and `nan` are an `f64`'s.
   - A number far from 1 has its text as soon as any (#584):
     `BigFloat("0x1p-1000000000000")` prints
-    `1.044250726930468202952436781310171121576e-301029995664`.
+    `1.04425072693046820295243678131017112157566629101224983795916668575355284178628e-301029995664`.
     - Up to the largest exponent there is: `2^9223372036854775807`
-      is `6.90466148990027132480002997655809470257e+2776511644261678565`.
+      is `6.9046614899002713248000299765580947025708189113837983779799387374441340676537e+2776511644261678565`.
     - And it reads back, as any.
   - It is `x.string`, a String (#506), so `` `${x}` `` and `x.cstr`
     give it, and a member, an element and an Optional's value show it:
@@ -187,7 +189,7 @@ of as many bits as a program asks. It is `#import <BigNum>`'s (#576,
     rounded: `"0.1"`, `"-.5"`, `"1.5e-3"`.
     - And what else a `BigRat` is read from
       ([rational.md](rational.md)): `BigFloat("1/3")` is a third to
-      128 bits.
+      256 bits.
     - An exponent far from 0 is read as soon as any (#584):
       `BigFloat("1e1000000000")` is the nearest to it still, and
       `BigFloat("1e1000000000/3")` to a third of it.
@@ -251,7 +253,7 @@ modules/BigFloat.k, `#import <BigFloat>`.
 | `BigFloat` | `BigFloat(n)`, `BigFloat(x)`, `BigFloat(r)` | of an `i64` or a `BigInt`, of an `f64`, of a `BigRat`: the nearest of `BigFloat.precision` bits (#576) |
 | | `BigFloat(n, precision)`, `BigFloat(x, precision)`, `BigFloat(r, precision)` | the nearest of `precision` bits |
 | | `BigFloat(text)`, `BigFloat(text, precision)` | of its text, `"0.1"`, `"1.5e-3"`, `"1/3"`, `"0x1.8p+1"`, `"inf"`, `"nan"`; a `cstr` or a `String` by reference; text that is none is a NaN (#577) |
-| | `BigFloat.precision` | the significant bits of every result, 128; a variable |
+| | `BigFloat.precision` | the significant bits of every result, 256 (#834); a variable |
 | | `.mantissa`, `.exponent` | its mantissa, a `BigInt`, odd or 0, and the power of 2 it is times |
 | | `.significand` | its mantissa without its sign, a `BigInt` (#598) |
 | | `BigFloat(sign, exponent, significand)` | `sign * significand * 2^exponent`, the significand a `BigInt` or an integer; a NaN where the sign is neither -1 nor 1 (#598) |

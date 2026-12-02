@@ -63,6 +63,7 @@ let check(got:lent CBF, ref:lent CBR, bits:i64, wide:i64) {
 }
 
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     let z = CBF(1, 2)
     let i = CBF(0, 1)
     println(abs(CBF(3, 4)), " ", abs(z), " ", arg(z), " ", arg(i) * 2 == BigFloat.pi())

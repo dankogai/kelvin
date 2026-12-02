@@ -178,7 +178,7 @@ floating-point number rounds: `1.over(3) + 1.over(6)` is `(1/2)`. It is
   BigRat is `CBR(0, r)`: see [bignum.md](bignum.md).
   - And math's functions take a BigRat (#553), each to a precision in
     bits: `sqrt(BigRat(2), 64)`, `x.exp()`, `BigRat.pi(256)`.
-  - And `BigFloat(r)` is the nearest float of 128 bits (#576), and
+  - And `BigFloat(r)` is the nearest float of `BigFloat.precision` bits, 256 (#576, #834), and
     `BigRat(x)` a BigFloat's value exactly: see
     [bigfloat.md](bigfloat.md).
   - `<Rational>` alone has none of these: a `BigRat` and its

@@ -6,7 +6,7 @@
 // Gaussian integer of two BigInts (#820), is last.
 //
 //     #import <BigNum>
-//     let x = BigFloat(1) / 3                              // a third, to 128 bits
+//     let x = BigFloat(1) / 3                              // a third, to 256 bits
 //     println(x, " ", sqrt(BigFloat(2)), " ", exp(CBF(0, 1)))
 //     println(sqrt(1n.over(2n), 64), " ", CBR(1n.over(2n), 1n.over(3n)).conj())
 //
@@ -1165,10 +1165,10 @@ extend CBR {
 // <BigFloat>, before #590.
 //
 //     #import <BigNum>
-//     let x = BigFloat(1) / 3                    // a third, to 128 bits
+//     let x = BigFloat(1) / 3                    // a third, to 256 bits
 //     println(x.f64, " ", (x * 3).f64, " ", BigRat(x.round(8)))   // 0.33333333333333331 1.0 (171n/512n)
 //
-// It is a float of BigFloat.precision bits, 128 where a program sets no
+// It is a float of BigFloat.precision bits, 256 where a program sets no
 // other: every result, of + - * / and of the making of one, is rounded to
 // that many significant bits, the bits of the mantissa wherever the point
 // is, to the nearest and of two as near to the even one, as an f64's are
@@ -1201,7 +1201,7 @@ struct RoundingRule {
 extend BigFloat {
     // the significant bits of every result; a program may set it, and
     // one below 1 is 1
-    static var precision:i64 = 128
+    static var precision:i64 = 256
 
     // to the nearest, and of two as near: to the one whose last bit is
     // 0, IEEE 754's and the one where none is written; or to the one
@@ -2518,7 +2518,7 @@ extend BigFloat {
 // CBF is a complex number whose parts are BigFloats, also
 // complexBigFloat by its alias, as CBR is complexBigRat:
 //
-//     let z = CBF(1, 2) / CBF(3, 4)        // (0.44+0.08.i), each part to 128 bits
+//     let z = CBF(1, 2) / CBF(3, 4)        // (0.44+0.08.i), each part to 256 bits
 //
 // Each part of a result of + - * / is the exact one's, rounded to
 // BigFloat.precision bits, the nearest and of two as near the even one,

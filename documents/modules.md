@@ -391,7 +391,7 @@ narrower integers (#539), and `BigRat` of two `BigInt`s (#540): see
 
 - `BigFloat` (#576), a floating-point number whose mantissa is a
   `BigInt`, every result rounded to `BigFloat.precision` significant
-  bits, 128, with `x.round(precision, rule)` and a float's infinities
+  bits, 256, with `x.round(precision, rule)` and a float's infinities
   and NaN; print writes the fewest digits that `BigFloat(text)` reads
   back (#577): see [bigfloat.md](bigfloat.md).
 - `CBR` (#552) and `CBF` (#581), complex numbers of two BigRats and of

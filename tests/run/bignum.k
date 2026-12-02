@@ -6,6 +6,7 @@
 // one import brings all of it, with math and Rational, which it imports
 #import <BigNum>
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     // BigFloat, and math's functions of one
     let x = BigFloat(1) / 3
     println(x, " ", sqrt(BigFloat(2)), " ", BigFloat.pi(64), " ", x.round(8).hex)

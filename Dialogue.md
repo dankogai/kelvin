@@ -15887,3 +15887,15 @@ results against mpmath, none differing.
 Details are provisional P838.
 
 There are 1883 tests, and all pass with clang and with gcc 15.
+
+### 881. BigFloat.precision 256
+
+**Claude** made #834 in the copy: BigFloat's precision 256 where none
+is set. Fifteen tests printed otherwise; fourteen of them try
+BigFloat's ends at 128 bits, and were set to 128, to print what they
+printed. The default was checked against exact arithmetic, 12000
+results, none differing.
+
+Details are provisional P839.
+
+There are 1885 tests, and all pass with clang and with gcc 15.

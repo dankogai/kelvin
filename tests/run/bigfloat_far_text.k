@@ -14,6 +14,7 @@ let far(text:cstr):bool {
     return BigFloat(x.string) == x && BigFloat(x.dec) == x && BigFloat(y.string) == y && BigFloat(y.hex) == y && BigFloat((-y).string) == -y
 }
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     let tiny = BigFloat("0x1p-1000000000000")
     println(tiny, " ", tiny.dec, " ", BigFloat(tiny.string) == tiny, " ", BigFloat(tiny.string).hex)
     println(-tiny * 3, " ", BigFloat(1) / tiny, " ", BigFloat(1) / 3 / tiny)

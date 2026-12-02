@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #833.
+What is left, checked against the code after #834.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -133,15 +133,17 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #818 is one, the user's order: a program that wrote `c64` writes
       `cf64`. The version's number changes with the chores, when they
       are ordered.
+    - #834 is another, the user's order: a `BigFloat` of no written
+      precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #833 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #834 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P833 to P838, the details of #828 to #833, until reviewed; the
+- P833 to P839, the details of #828 to #834, until reviewed; the
   reviews confirmed every row to P832, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -149,7 +151,7 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 580 programs of tests/run and examples, and
+- kc builds each of the 582 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1275 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -197,6 +199,9 @@ The numbers:
   `c32` are `cf64` and `cf32`, `complex64` and `complex32`
   `complexFloat64` and `complexFloat32`, and the old names name nothing
   of the prelude (#818).
+- `BigFloat.precision` is 256 where none is set, the user's order
+  after #828, with the advent of `f128`; `BigRat.precision` stays 128
+  (#834).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

@@ -122,7 +122,7 @@ the design decisions, numbered `#N` throughout, are in
   integer of two BigInts (#820).
 - [bigfloat.md](bigfloat.md): `BigFloat`, with `#import <BigNum>`, a
   float of any precision, a `BigInt` times a power of 2, rounded to
-  `BigFloat.precision` bits, 128; `x.round(precision, rule)` (#576).
+  `BigFloat.precision` bits, 256 (#834); `x.round(precision, rule)` (#576).
 - [combinatorics.md](combinatorics.md): `#import <Combinatorics>`,
   `Permutation`, `Combination`, `PowerSet`, `BaseN` and
   `CartesianProduct`, walked and indexed by a `BigInt`, and

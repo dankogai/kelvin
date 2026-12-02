@@ -13,6 +13,7 @@
 // sinh and cosh half of an e^x that is itself past
 #import <BigNum>
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     let x = BigFloat("0x1p+62")
     // from 2^62 up: numbers, where they were infinities and 0
     println(exp(x).hex, " ", exp(BigFloat("0x1.6p+62")).hex, " ", exp(-x).hex)

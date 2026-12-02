@@ -7,6 +7,7 @@
 // an infinity and a NaN come where a float's function gives one
 #import <BigNum>
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     let one = BigFloat(1)
     let two = BigFloat(2)
     println(sqrt(two), " ", exp(one), " ", BigFloat.pi())

@@ -6,6 +6,7 @@
 #import <Rational>
 #import <BigNum>
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     println(sqrt(BigFloat(2)), " ", exp(BigFloat(1)), " ", BigFloat.precision)
     return 0
 }

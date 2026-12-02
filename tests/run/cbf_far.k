@@ -11,6 +11,7 @@
 // take a part of any size too (#586, cbf_far_log.k)
 #import <BigNum>
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     let tiny = BigFloat("0x1p-1000000000000")
     let huge = BigFloat("0x1p+1000000000000")
     let zero = BigFloat(0)

@@ -12,6 +12,7 @@
 // And tanh's e^(-2|a|) was of 2|a| rounded to BigFloat.precision
 #import <BigNum>
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     let far = BigFloat("7000000000000000000")
     let tiny = BigFloat("0x1p-4000000000000000000")
     let quarter = BigFloat.pi() / 2

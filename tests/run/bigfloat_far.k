@@ -8,6 +8,7 @@
 // tangent of a number of 2^67108864 and more are NaNs, past reckoning
 #import <BigNum>
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     let tiny = BigFloat("0x1p-1000000000000")
     let huge = BigFloat("0x1p+1000000000000")
     let one = BigFloat(1)

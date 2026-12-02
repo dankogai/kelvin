@@ -10,6 +10,7 @@
 // the root of 2
 #import <BigNum>
 let main():int32 {
+    BigFloat.precision = 128                             // of 128 bits, BigFloat's precision before #834, which what follows was written of
     let top = BigFloat("0x1p+9000000000000000000")
     let low = BigFloat("0x1p-9000000000000000000")
     let big = BigFloat("0x1p+9223372036854775806")
