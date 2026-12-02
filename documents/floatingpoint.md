@@ -392,7 +392,8 @@ runs. It has what an `f64` has, above, and what this section adds.
   - `exp`, `exp2`, `log`; `sin`, `cos`, `tan`, `asin`, `acos`, `atan`;
     `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`; `pow(x, y)` and
     `atan2(y, x)`, of two f128s; `cbrt`, `log2`, `log10`, `expm1`,
-    `log1p` and `hypot(x, y)`; `erf` and `erfc` (#840).
+    `log1p` and `hypot(x, y)`; `erf` and `erfc` (#840); `lgamma` and
+    `tgamma` (#841).
   - Each is reckoned in a working number of 256 bits, the module's
     own: a sign, four words and an exponent, a plain value with no
     heap. Its sum, product, quotient and square root are cut to 256
@@ -432,6 +433,23 @@ runs. It has what an `f64` has, above, and what this section adds.
     past some 106.6 it is 0.0. Below 2.5 the two are of a series whose
     terms are all above 0, and past it of Laplace's continued fraction,
     some 2 to 15 microseconds a call.
+  - `lgamma(x)` is the log of the gamma function's magnitude, as C's,
+    and `tgamma(x)` the function (#841): `tgamma(0.5)` squared is
+    `f128.pi`, and `tgamma(31)` is 30! exactly.
+    - Of Stirling's series from 64, below it of the number moved up and
+      the product of what it moved by, by 1 and by 2, where `lgamma`
+      is 0, of a series of zeta(k), and below 0 of Euler's
+      reflection, so that every bit is kept by 1, by 2 and by a whole
+      number below 0.
+    - By a zero of `lgamma` below -2, as by -2.457, its two parts all
+      but cancel, and the working number keeps some 21 bits past the
+      result's last: there a result is the nearest but within 2 to the
+      -21 of the middle of two. Each of the seven f128s nearest each
+      of the 76 zeros from -2 to -41 was tried, every one the nearest.
+    - `tgamma` past some 1755.5 is an infinity, and below some -1800
+      a zero of its sign; of a whole number below 0 and of `-inf` a
+      NaN, of `-0.0` `-inf`; `lgamma` of a zero, a whole number below
+      0 and an infinity `inf`.
 - **The rest of `math.h`'s** (#839), exact, each as a function and a
   method, as an `f64`'s:
   - `fma(x, y, z)`, `x * y + z` rounded once: `fma(a, b, -1)` of `1 +
@@ -600,6 +618,7 @@ The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing 
 | | `cbrt(x)`, `log2(x)`, `log10(x)`, `expm1(x)`, `log1p(x)`, `hypot(x, y)`; `x.cbrt()`, ... | each the nearest f128 (#823, #835) |
 | | `exp2(x)`, `x.exp2()` | 2 to the x, the nearest; of a whole `x` exact (#839) |
 | | `erf(x)`, `erfc(x)`; `x.erf()`, `x.erfc()` | the error function and 1 less it, the nearest (#840) |
+| | `lgamma(x)`, `tgamma(x)`; `x.lgamma()`, `x.tgamma()` | the log of the gamma function's magnitude, and the function, the nearest (#841) |
 | | `fma(x, y, z)`, `fmod(x, y)`, `fmin`, `fmax`, `copysign`; `x.fma(y, z)`, ... | as C's, exact: `fma` rounded once (#839) |
 | | `floor(x)`, `ceil(x)`, `round(x)`, `trunc(x)`, `fabs(x)`, `abs(x)` | the methods' and `.abs`, as functions (#839) |
 | | `.isnan`, `.isinf`, `.isfinite`, `.bool` | math's tests, and C's truth, `bool`s (#839) |

@@ -1120,3 +1120,5 @@ So far the changes from C are these, by topic.
   `n.f128`, as an `f64` has them (#839)
 - An `f128`'s `erf` and `erfc`, the nearest, with no import; `erfc`
   keeps its bits far out (#840)
+- An `f128`'s `lgamma` and `tgamma`, the nearest, with no import: every
+  function of `math.h` an `f64` has, an `f128` has too (#841)

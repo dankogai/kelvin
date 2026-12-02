@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #840.
+What is left, checked against the code after #841.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -13,7 +13,6 @@ What is left, checked against the code after #840.
   order after #837, with the answers: conversions as an f64's both
   ways, `clongdouble` not mixed, the functions the nearest, push each.
   Ordered and not yet done:
-  - `tgamma` and `lgamma`, as functions and methods.
   - `String(x)` and `"1.5".f128`, of the compilers.
   - `pow` of a `cf128` with no import.
   - `x + n` of an `i8` to `i32`, a `u8` to `u32`, an `i128` and a
@@ -25,6 +24,10 @@ What is left, checked against the code after #840.
     meet.
 - `f128`, what is left of it, each found as it was made (#811 to
   #815):
+  - `lgamma` by its zeros below -2 keeps some 21 bits past the
+    result's last, where its other results keep 120 (#841): its two
+    parts there, each some tens, cancel to a number of 2^-110, and
+    more than 256 bits would be needed for the promise.
   - Its text is BigInt's, and so are a whole power and `hypot`,
     reckoned whole.
   - `pow` and `atan2` at a 0, an infinity and a NaN are as
@@ -162,14 +165,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #840 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #841 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P833 to P845, the details of #828 to #840, until reviewed; the
+- P833 to P846, the details of #828 to #841, until reviewed; the
   reviews confirmed every row to P832, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -177,7 +180,7 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 592 programs of tests/run and examples, and
+- kc builds each of the 595 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1275 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -237,7 +240,8 @@ The numbers:
   `f128` beside `clongdouble`, the user's order after #837 (#838); an
   f128's `exp2`, `fma`, `fmod`, `fmin`, `fmax`, `copysign`, the whole
   numbers and `fabs` and `abs` as functions, `.isnan` and its kin,
-  `.bool` and `n.f128` (#839); `erf` and `erfc` (#840).
+  `.bool` and `n.f128` (#839); `erf` and `erfc` (#840); `lgamma` and
+  `tgamma` (#841).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

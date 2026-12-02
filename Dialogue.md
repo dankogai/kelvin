@@ -15974,3 +15974,15 @@ results against mpmath, none differing.
 Details are provisional P845.
 
 There are 1894 tests, and all pass with clang and with gcc 15.
+
+### 888. an f128's lgamma and tgamma
+
+**Claude** made #841: an f128's lgamma and tgamma, the nearest, with
+no import; with them an f128 has every function of math.h an f64 has.
+By lgamma's zeros below -2 the working number keeps 21 bits past the
+last where elsewhere 126: said in the document and listed. 13338
+results against mpmath, none differing.
+
+Details are provisional P846.
+
+There are 1897 tests, and all pass with clang and with gcc 15.

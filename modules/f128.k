@@ -2011,6 +2011,223 @@ extend f128 {
     let erfc():Self { erfc(self) }
 }
 
+// ---------- lgamma and tgamma (#841) ----------
+
+// Stirling's coefficients, B(2k) / (2k(2k - 1)), of k from 1 to 34; written by tools/f128_gamma_table.py
+let f128_w_stirling(k:i64):f128_w {
+    let w:[u64](136) = [
+        0xAAAAAAAAAAAAAAAA, 0xAAAAAAAAAAAAAAAA, 0xAAAAAAAAAAAAAAAA, 0xAAAAAAAAAAAAAAAA,
+        0xB60B60B60B60B60B, 0x60B60B60B60B60B6, 0x0B60B60B60B60B60, 0xB60B60B60B60B60B,
+        0xD00D00D00D00D00D, 0x00D00D00D00D00D0, 0x0D00D00D00D00D00, 0xD00D00D00D00D00D,
+        0x9C09C09C09C09C09, 0xC09C09C09C09C09C, 0x09C09C09C09C09C0, 0x9C09C09C09C09C09,
+        0xDCA8F158C7F91AB8, 0x7539C0372A3C5631, 0xFE46AE1D4E700DCA, 0x8F158C7F91AB8753,
+        0xFB5586CCC9E3E40F, 0xB5586CCC9E3E40FB, 0x5586CCC9E3E40FB5, 0x586CCC9E3E40FB55,
+        0xD20D20D20D20D20D, 0x20D20D20D20D20D2, 0x0D20D20D20D20D20, 0xD20D20D20D20D20D,
+        0xF21436587A9CBEE1, 0x032547698BADCFF2, 0x1436587A9CBEE103, 0x2547698BADCFF214,
+        0xB7F4B1C0F033FFD0, 0xC3B7F4B1C0F033FF, 0xD0C3B7F4B1C0F033, 0xFFD0C3B7F4B1C0F0,
+        0xB23B3808C0F9CF6D, 0xEDCE7312CC3EA607, 0x48B14C1F4AA70223, 0xB3808C0F9CF6DEDC,
+        0xD672219167002D3A, 0x7A9C886459C00B4E, 0x9EA72219167002D3, 0xA7A9C886459C00B4,
+        0x9CD9292E6660D55B, 0x3F712EB9E07CA39D, 0xB44A9292E6660D55, 0xB3F712EB9E07CA39,
+        0x8911A740DA740DA7, 0x40DA740DA740DA74, 0x0DA740DA740DA740, 0xDA740DA740DA740D,
+        0x8D0CC570E255BF59, 0xFF6EEC24B48FF1B3, 0x94D92E2FD250842C, 0x8D541CDBCBC68B5D,
+        0xA8D1044D3708D1C2, 0x19EE4FDC4469CCAE, 0xDCB00698234D582B, 0x96093D5EE562C084,
+        0xE8844D8A169ABBC4, 0x06169ABBC406169A, 0xBBC406169ABBC406, 0x169ABBC406169ABB,
+        0xB694D07B219DBCC4, 0x8676F31219DBCC48, 0x676F31219DBCC486, 0x76F31219DBCC4867,
+        0xA2288CECF23376AE, 0xA6024D5C49761634, 0xDA88C0793F07A1F8, 0xF3066B7EA521C5CD,
+        0xA1BBCDE4EA012735, 0x0B88127350B88127, 0x350B88127350B881, 0x27350B88127350B8,
+        0xB4005BDE03D4642A, 0x243581714AF642A2, 0x43581714AF642A24, 0x3581714AF642A243,
+        0xDE466B7C78FBAAE3, 0xC3A9E6DAEAE46D98, 0xEEECAC9E8573ED1E, 0xAAC0952D3B2DCF5D,
+        0x977D762877729BCB, 0x40509F4FD884644B, 0x72037C5E151661B4, 0xCBD569367A8E3A5C,
+        0xE2E1337F5AF0BED9, 0x0B6B0A352D4F335C, 0x83DA6597D3226A6F, 0x46BA523A04C2CB44,
+        0xB9E094058AD89016, 0xB4F92FF986CDEEA2, 0x09D8D881AD457156, 0x1F50A7D30F4B3A8C,
+        0xA5F7EEF9E71AC7C8, 0x0326AB4CC8BF3F7C, 0x478F4715B08640E9, 0x0B3D95ED5188A0D9,
+        0xA0EF80E57954084C, 0xDA64925C6C86491A, 0x694DEEF08CB9CEBD, 0x071730F3C513F899,
+        0xA8EBFE48DA17DD99, 0x9790760B0CE0256E, 0xC758797BF4826900, 0x66BA7710D48231E8,
+        0xBF582A433556FB17, 0x24C95AB56CBEC2EF, 0x3BA1B5EF128B1478, 0x2409B737C796CBEC,
+        0xE940B3723E6C7D0E, 0x7770E67104316DCB, 0x45C0EB78E86D69D5, 0xEDFBFDAA63368772,
+        0x989A150689672663, 0xF8CC3B4F451835E1, 0x174B18C9BD60A7D4, 0xB5C73E81CD5CEE1B,
+        0xD5CEC8C0E5ACCFED, 0x58FBED95C39002CC, 0x3D8D4A245F202CC3, 0xD8D4A245F202CC3D,
+        0xA00536CAA55D946E, 0x12E5B9C2738F0D8D, 0x4CCAC2A22017F775, 0x6D4CCAC2A22017F7,
+        0xFF5CA480718D0478, 0x053990055E272CEC, 0xC135E5D9A18C2463, 0x400E7586295F18D9,
+        0xD8CACDE8FD425243, 0x51CE652DA1AC906F, 0x8970D80209ADFA65, 0x618F6933B59EB1CC
+    ]
+    let e:[i64](34) = [-259, -264, -266, -266, -266, -265, -263, -261, -258, -255, -252, -248, -244, -240, -236, -232, -227, -222, -217, -212, -207, -201, -196, -190, -184, -178, -172, -166, -160, -153, -147, -140, -134, -127]
+    let neg:[bool](34) = [false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false, true]
+    let i:i64 = k - 1
+    return (f128_w){neg[i], e[i], ((w[4 * i] as u128) << 64) | (w[4 * i + 1] as u128), ((w[4 * i + 2] as u128) << 64) | (w[4 * i + 3] as u128)}
+}
+
+// zeta(k), of k from 2 to 47; written by tools/f128_gamma_table.py
+let f128_w_zeta(k:i64):f128_w {
+    let w:[u64](184) = [
+        0xD28D3312983E9918, 0x73D8912200BACE5E, 0xB5C88DAA81162D8B, 0x33582C031A5EF369,
+        0x99DD0027803109C1, 0xB8B8AE2CF3483F8D, 0x8C05BED8BA49A02E, 0xE8A4E3D5896BFB5C,
+        0x8A8991563EC241B5, 0xF91211196E5235FB, 0xC586B130B8028592, 0xDE8FEADB673E682D,
+        0x84BA0C7653E66DBD, 0x118271E8CCFFA309, 0x85FF4442764FCBB5, 0x1A7F1C89A8016931,
+        0x82384C260492247B, 0xED9785A807822B3C, 0x72033291505A1F05, 0x6FDE6D0AD7299762,
+        0x811196D0A679C46D, 0x4DFACD442D6216FB, 0x7CE01A95B4DA6851, 0x2D0A4ABE662F56B1,
+        0x80859B57C31CB745, 0xF2CE526EDAD3266D, 0xC379CB84EA4D7EC1, 0x2A44BDD258B88BBC,
+        0x8041CF9EC0B5AB81, 0x7FD07DD8E6B4333C, 0x1317B1443AB09F61, 0xC038A90C940C5154,
+        0x80209719D2DDCBF0, 0xC08F982A180602E9, 0x4E6AE0F24BC265CB, 0xCD59B702B66876D3,
+        0x8010318DF2459954, 0x4704E31613975ECD, 0x4B3BB6D38C2577E5, 0xCA86B000FF78685C,
+        0x80081052D9669820, 0xCDC841785C2B9599, 0xA100ECB5F1F53BCE, 0x93CC946D6B91E5E6,
+        0x80040564E845DEF5, 0x83199647DA2C6EF4, 0x72FA964BC7D814FD, 0xADAAE74F9C5F5712,
+        0x800201C95E569C2A, 0xC3C308714D6917B9, 0x395F3B45A8BD02D0, 0x839F59B7A0BFEA11,
+        0x80010097BCBF11BE, 0xD0AAF45D7F519D60, 0xDF634B8A9A6CCB7E, 0x0E8CDAF7CB9B3120,
+        0x8000803266F59178, 0x79D0156AFFDBC10B, 0x5834005BD89BCE23, 0x41CDD75F45C7D7FF,
+        0x80004010C1CDA19A, 0x034DE24813DF174A, 0x33486A1CA01D9356, 0x8EAC5150F40CFECD,
+        0x80002005932A6E89, 0x972535C39995BAF2, 0x11D4489E6F9D952C, 0x915688442877319A,
+        0x80001001DB08F9BA, 0x49E441F1ECA64193, 0x8E00671DE27E41B7, 0xEB697FE597EBF80B,
+        0x800008009E2CA233, 0x74C43F0DBD903D31, 0x9197C67494FF43D7, 0x6562F1145AEFA055,
+        0x8000040034AEACA0, 0x4849D9241CD2E8F1, 0x3E16CEB518D26462, 0xCE74059CF327E0ED,
+        0x80000200118CD9D8, 0xEF97539F48F8EFD6, 0x130F7FD05848A636, 0xAFC000A0C1ED02F9,
+        0x8000010005D8F138, 0x58C5A6C3536152B0, 0xB6572A6A59E82F63, 0xF192EF7232491B46,
+        0x8000008001F2CFFE, 0xF08FB5076714609A, 0x7644B4F5AAA5B032, 0x237683C2760B130D,
+        0x8000004000A63A95, 0x58CC8BDE2DFB5825, 0x1FB3E71070FFF989, 0x148DFEF66B2C71AE,
+        0x800000200037662D, 0x99B320339D43783B, 0xBBAC72EA105274E8, 0x0070DB8FC74A391D,
+        0x80000010001276B9, 0x0844A7F52FE255DE, 0x91154D24EE317642, 0x35DDA5A57CB8B747,
+        0x8000000800062768, 0x2D715CA8E4913F8C, 0xF977A965A0A37F6E, 0x54626363B0B59AD9,
+        0x8000000400020D18, 0x06A1AAFDF5BEBB14, 0x43B3D3450D684FFA, 0xD5F53151E07EDF0C,
+        0x800000020000AF05, 0x55D7C2AB673C55B4, 0x1AE354F82EF0B7BA, 0x35CCC6E71D1C54B2,
+        0x8000000100003A56, 0x719B966DD00BFA9D, 0x73610D8B24FF19C9, 0x1710C9E266283626,
+        0x8000000080001371, 0xFB227A6A8D4C0A99, 0x112BE14BE95E7E67, 0xFFE018EF57303FF3,
+        0x800000004000067B, 0x490804B81647446F, 0xD968E2699344FC1E, 0xAA68C8CF3FB02B89,
+        0x8000000020000229, 0x15ACA521CB48851D, 0x05F8A6A897CCE82E, 0x9A59AC2A02EB2BA7,
+        0x80000000100000B8, 0x5BE41381E21D39C7, 0x5C611D5C3638032F, 0x6CA380F41DDBED0B,
+        0x800000000800003D, 0x73CBFF65ED7CFAE9, 0x258F8BB0583E5989, 0x0B74C849FBBD6A55,
+        0x8000000004000014, 0x7BE3FE61081F25AD, 0x28B6E128B2D7D991, 0xB57D66081727A934,
+        0x8000000002000006, 0xD3F3FF2CFA00DE15, 0x9EA3606CB43A9584, 0x7D800004855268E7,
+        0x8000000001000002, 0x46A5FFAB1F4F6171, 0xF20F0656B597E0E2, 0x353C26960541BC90,
+        0x8000000000800000, 0xC2372A8B77A6AC8B, 0xABCD5F504D077508, 0x4EE163C93A30DCE7,
+        0x8000000000400000, 0x40BD03833DC08180, 0x09CF9CFDEEDD7BC8, 0xD8E598181D2B4878,
+        0x8000000000200000, 0x159453D64C29710E, 0x5259D1F7C002F7A6, 0xE2AAFF44A2A3F0A1,
+        0x8000000000100000, 0x0731709CBE1A83FE, 0xDF4CA6F1AD395305, 0xFEB3C90FB269AECE,
+        0x8000000000080000, 0x0265D0099382E028, 0x127AE04931EFC820, 0xA252C51A4C71FDE2,
+        0x8000000000040000, 0x00CC9AA330EEB44C, 0x9915ED294D59519D, 0xD02E45C1C8C92EB7,
+        0x8000000000020000, 0x004433891043627E, 0xFF27CF8256D815A1, 0xB1F14AF8507AB8E8,
+        0x8000000000010000, 0x0016BBD7B0140669, 0xDE861CFC69BBCF47, 0x1E390711599802D4
+    ]
+    let e:[i64](46) = [-255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255, -255]
+    let i:i64 = k - 2
+    return (f128_w){false, e[i], ((w[4 * i] as u128) << 64) | (w[4 * i + 1] as u128), ((w[4 * i + 2] as u128) << 64) | (w[4 * i + 3] as u128)}
+}
+
+let f128_w_euler():f128_w { f128_w_bits(-256, 0x93C467E37DB0C7A4, 0xD1BE3F810152CB56, 0xA1CECC3AF65CC019, 0x0C03DF34709AFFBD) }
+let f128_w_log_pi():f128_w { f128_w_bits(-255, 0x928682473D0DE85E, 0xAFCAB635421FA4CC, 0x2F36EDF9D9F93037, 0x19C0176577D49847) }
+let f128_w_log_root_two_pi():f128_w { f128_w_bits(-256, 0xEB3F8E4325F5A534, 0x94BC900144192023, 0xCFB08F8D13458B4D, 0xDEC6A3133DAA155D) }
+
+// log(gamma(z)) of z, 64 and more, by Stirling's series: (z - 1/2)
+// log(z) - z + log(2 pi) / 2 and the coefficients over z, z³, ...,
+// till a term is below the sum's 262nd bit
+let f128_w_lgamma_far(z:f128_w):f128_w {
+    let half = f128_w_scale(f128_w_one(), -1)
+    var sum = f128_w_add(f128_w_sub(f128_w_mul(f128_w_sub(z, half), f128_w_log(z)), z), f128_w_log_root_two_pi())
+    let inv = f128_w_div(f128_w_one(), z)
+    let inv2 = f128_w_mul(inv, inv)
+    var power = inv
+    var k:i64 = 1
+    while k <= 34 {
+        let term = f128_w_mul(f128_w_stirling(k), power)
+        if term.e < sum.e - 262 { break }
+        sum = f128_w_add(sum, term)
+        power = f128_w_mul(power, inv2)
+        k += 1
+    }
+    return sum
+}
+
+// log(gamma(1 + t)), t within 2^-6 of 0: -gamma t and the sum of
+// (-1)^k zeta(k) t^k / k, so that a t by 0 keeps its bits
+let f128_w_lgamma_by_one(t:f128_w):f128_w {
+    if t.hi == 0 { return f128_w_zero() }               // lgamma(1) is +0.0
+    var sum = f128_w_neg(f128_w_mul(f128_w_euler(), t))
+    let mt = f128_w_neg(t)
+    var power = mt
+    var k:i64 = 2
+    while k <= 47 {
+        power = f128_w_mul(power, mt)                    // (-t)^k
+        let term = f128_w_over(f128_w_mul(f128_w_zeta(k), power), k as u64)
+        if term.e < sum.e - 262 { break }
+        sum = f128_w_add(sum, term)
+        k += 1
+    }
+    return sum
+}
+
+// log(gamma(z)) of z above 0: by 1 and by 2 of the series, gamma(2 + t)
+// being (1 + t) gamma(1 + t); from 64 Stirling's; else Stirling's of z
+// moved up to 64, less the log of the product z (z + 1) ... it moved by
+let f128_w_lgamma(z:f128_w):f128_w {
+    let one = f128_w_one()
+    let t1 = f128_w_sub(z, one)
+    if t1.hi == 0 || t1.e + 256 <= -6 { return f128_w_lgamma_by_one(t1) }
+    let t2 = f128_w_sub(t1, one)
+    if t2.hi == 0 || t2.e + 256 <= -6 { return f128_w_add(f128_w_lgamma_by_one(t2), f128_w_log1p(t2)) }
+    if z.e + 256 > 6 { return f128_w_lgamma_far(z) }
+    var p = z
+    var y = f128_w_add(z, one)
+    while y.e + 256 <= 6 {                              // y below 64
+        p = f128_w_mul(p, y)
+        y = f128_w_add(y, one)
+    }
+    return f128_w_sub(f128_w_lgamma_far(y), f128_w_log(p))
+}
+
+// of x below 0 and no whole number: log(pi / |sin(pi x)|), the part of
+// the reflection that is not log(gamma(1 - x)); the sine of pi r, r x
+// less its nearest whole number, exact, or the cosine of what r is
+// short of a half
+let f128_w_reflect(x:f128):f128_w {
+    let r = f128_w_size(f128_add(x, f128_w_flip(f128_whole(x, 3))))
+    let pi = f128_w_scale(f128_w_pio2(), 1)
+    var s = f128_w_zero()
+    if f128_cmp(r, f128(1 as i64) / 4) <= 0 {
+        s = f128_w_sin(f128_w_mul(pi, f128_w(r)))
+    } else {
+        s = f128_w_cos(f128_w_mul(pi, f128_w(f128_add(f128(1 as i64) / 2, f128_w_flip(r)))))
+    }
+    return f128_w_sub(f128_w_log_pi(), f128_w_log(s))
+}
+
+// whether x is a whole number
+let f128_w_whole(x:f128):bool { f128_cmp(x, f128_whole(x, 0)) == 0 }
+
+// the log of the gamma function's magnitude, as C's lgamma: of a zero,
+// a whole number below 0 and an infinity +inf; below 0 by Euler's
+// reflection, log(pi / |sin(pi x)|) less log(gamma(1 - x))
+let lgamma(x:f128):f128 {
+    if f128_is_nan(x) { return x }
+    if f128_is_inf(x) || f128_is_zero(x) { return f128_an_inf(false) }
+    if !f128_neg_of(x) { return f128_of_w(f128_w_lgamma(f128_w(x))) }
+    if f128_w_whole(x) { return f128_an_inf(false) }
+    let z = f128_w_sub(f128_w_one(), f128_w(x))
+    return f128_of_w(f128_w_sub(f128_w_reflect(x), f128_w_lgamma(z)))
+}
+
+// the gamma function: e to lgamma, with its sign below 0, which is that
+// of (-1) to the whole part below x; of +0 and -0 +inf and -inf, of a
+// whole number below 0 and of -inf a NaN
+let tgamma(x:f128):f128 {
+    if f128_is_nan(x) { return x }
+    if f128_is_zero(x) { return f128_an_inf(f128_neg_of(x)) }
+    if f128_is_inf(x) { return f128_neg_of(x) ? f128_a_nan() : x }
+    if !f128_neg_of(x) {
+        if f128_cmp(x, f128(1756 as i64)) > 0 { return f128_an_inf(false) }
+        return f128_of_w(f128_w_exp(f128_w_lgamma(f128_w(x))))
+    }
+    if f128_w_whole(x) { return f128_a_nan() }
+    let neg = f128_w_odd(f128_whole(x, 1))
+    if f128_cmp(x, f128(-1800 as i64)) < 0 { return f128_a_zero(neg) }
+    let z = f128_w_sub(f128_w_one(), f128_w(x))
+    let r = f128_w_exp(f128_w_sub(f128_w_reflect(x), f128_w_lgamma(z)))
+    return f128_of_w((f128_w){neg, r.e, r.hi, r.lo})
+}
+
+extend f128 {
+    let lgamma():Self { lgamma(self) }
+    let tgamma():Self { tgamma(self) }
+}
+
 // ---------- a complex number of two f128s (#832) ----------
 
 // cf128 is a complex number of two f128s, complexFloat128 by its long
