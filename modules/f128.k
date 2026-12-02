@@ -1806,6 +1806,124 @@ extend f128 {
     let atan2(x:Self):Self { atan2(self, x) }
 }
 
+// ---------- the rest of math.h's (#839) ----------
+
+// An f64's functions that an f128 had not, so that it has all of
+// them: exp2, fma, fmod, fmin, fmax, copysign, and floor, ceil, round,
+// trunc, fabs and abs as functions; and x.isnan, x.isinf, x.isfinite
+// and x.bool, and n.f128 of a number. Each is the nearest f128, as the
+// rest: exp2 of the working number, the others exact.
+
+// 2 to the x: of a whole x exactly, and else 2 to its whole part times
+// e to what is left times log(2), each part exact
+let exp2(x:f128):f128 {
+    if f128_is_nan(x) { return f128_a_nan() }
+    if f128_is_inf(x) { return f128_neg_of(x) ? f128_a_zero(false) : x }
+    if f128_is_zero(x) { return f128(1 as i64) }
+    if f128_w_high(x) > 15 { return f128_neg_of(x) ? f128_a_zero(false) : f128_an_inf(false) }
+    let k = f128_whole(x, 3)
+    let n:i64 = k.i64
+    let r = f128_add(x, f128_w_flip(k))                 // exact: from -1/2 to 1/2
+    if f128_is_zero(r) { return f128(1, n, 1) }
+    let e = f128_w_exp(f128_w_mul(f128_w(r), f128_w_add(f128_w_ln2a(), f128_w_ln2b())))
+    return f128_of_w(f128_w_scale(e, n))
+}
+
+// x * y + z, rounded once: the product whole and the sum whole, in
+// BigInts. Where the two are 400 bits apart and more the lesser is a
+// bit far below the greater, which rounds as it does
+let fma(x:f128, y:f128, z:f128):f128 {
+    if f128_is_nan(x) || f128_is_nan(y) || f128_is_nan(z) { return f128_a_nan() }
+    let p = f128_mul(x, y)
+    if f128_is_inf(x) || f128_is_inf(y) || f128_is_inf(z) || f128_is_zero(x) || f128_is_zero(y) { return f128_add(p, z) }
+    if f128_is_zero(z) { return p }
+    let a = f128_parts(x)
+    let b = f128_parts(y)
+    let c = f128_parts(z)
+    var mp = BigInt(a.sig) * BigInt(b.sig)
+    var ep:i64 = a.pow + b.pow
+    var mz = BigInt(c.sig)
+    var ez:i64 = c.pow
+    if ep - ez > 400 {
+        mz = BigInt(1)
+        ez = ep - 400
+    } else if ez - ep > 400 {
+        mp = BigInt(1)
+        ep = ez - 400
+    }
+    let low:i64 = ep < ez ? ep : ez
+    if f128_neg_of(x) != f128_neg_of(y) { mp = -mp }
+    if f128_neg_of(z) { mz = -mz }
+    let s = (mp << (ep - low)) + (mz << (ez - low))
+    if s.isZero { return f128_a_zero(false) }
+    let r = f128_of_big(s.abs, low)
+    return s.isNegative ? f128_w_flip(r) : r
+}
+
+// what is left of x when y is taken from it a whole number of times,
+// x % y
+let fmod(x:f128, y:f128):f128 { f128_rem(x, y) }
+
+// the lesser and the greater, a NaN beside a number being left out, as
+// C's; of two zeros -0.0 is the lesser
+let fmin(x:f128, y:f128):f128 {
+    if f128_is_nan(x) { return y }
+    if f128_is_nan(y) { return x }
+    let c:i64 = f128_cmp(x, y)
+    if c == 0 { return f128_neg_of(x) ? x : y }
+    return c < 0 ? x : y
+}
+let fmax(x:f128, y:f128):f128 {
+    if f128_is_nan(x) { return y }
+    if f128_is_nan(y) { return x }
+    let c:i64 = f128_cmp(x, y)
+    if c == 0 { return f128_neg_of(x) ? y : x }
+    return c > 0 ? x : y
+}
+
+// x's magnitude with y's sign
+let copysign(x:f128, y:f128):f128 { (f128){x.lo, (x.hi & 0x7fffffffffffffff) | (y.hi & 0x8000000000000000)} }
+
+// the whole numbers about x, and its magnitude, as functions, as an
+// f64's
+let floor(x:f128):f128 { f128_whole(x, 1) }
+let ceil(x:f128):f128 { f128_whole(x, 2) }
+let trunc(x:f128):f128 { f128_whole(x, 0) }
+let round(x:f128):f128 { f128_whole(x, 3) }
+let fabs(x:f128):f128 { f128_w_size(x) }
+let abs(x:f128):f128 { f128_w_size(x) }
+
+extend f128 {
+    let exp2():Self { exp2(self) }
+    let fma(y:Self, z:Self):Self { fma(self, y, z) }
+    let fmod(y:Self):Self { fmod(self, y) }
+    let fmin(y:Self):Self { fmin(self, y) }
+    let fmax(y:Self):Self { fmax(self, y) }
+    let copysign(y:Self):Self { copysign(self, y) }
+
+    // math's names of an f64's tests, and C's truth of a number: all but
+    // a zero are true, a NaN too
+    let isnan:bool { f128_is_nan(self) }
+    let isinf:bool { f128_is_inf(self) }
+    let isfinite:bool { f128_exp_of(self) != 0x7fff }
+    let bool:bool { !f128_is_zero(self) }
+    let f128:f128 { self }                              // x.f128 is x, as d.f64 is d
+}
+
+// n.f128 of a number, f128(n), as n.f64 is f64(n)
+extend i8 { let f128:f128 { f128(self) } }
+extend i16 { let f128:f128 { f128(self) } }
+extend i32 { let f128:f128 { f128(self) } }
+extend i64 { let f128:f128 { f128(self) } }
+extend i128 { let f128:f128 { f128(self) } }
+extend u8 { let f128:f128 { f128(self) } }
+extend u16 { let f128:f128 { f128(self) } }
+extend u32 { let f128:f128 { f128(self) } }
+extend u64 { let f128:f128 { f128(self) } }
+extend u128 { let f128:f128 { f128(self) } }
+extend f32 { let f128:f128 { f128(self) } }
+extend f64 { let f128:f128 { f128(self) } }
+
 // ---------- a complex number of two f128s (#832) ----------
 
 // cf128 is a complex number of two f128s, complexFloat128 by its long

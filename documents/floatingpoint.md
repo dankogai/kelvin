@@ -387,10 +387,10 @@ runs. It has what an `f64` has, above, and what this section adds.
 - **`f128.random()`** is from 0.0 up to 1.0, without it, by 113 of the
   system's random bits (#547), and `f128.random(lim)` and
   `f128.random(start, lim)` as an `f64`'s.
-- **The functions of the mathematics** (#815, #835, #836), each as a
-  function and as a method, with no import: `exp(x)`, `x.exp()`.
-  - `exp`, `log`; `sin`, `cos`, `tan`, `asin`, `acos`, `atan`; `sinh`,
-    `cosh`, `tanh`, `asinh`, `acosh`, `atanh`; `pow(x, y)` and
+- **The functions of the mathematics** (#815, #835, #836, #839), each
+  as a function and as a method, with no import: `exp(x)`, `x.exp()`.
+  - `exp`, `exp2`, `log`; `sin`, `cos`, `tan`, `asin`, `acos`, `atan`;
+    `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`; `pow(x, y)` and
     `atan2(y, x)`, of two f128s; `cbrt`, `log2`, `log10`, `expm1`,
     `log1p` and `hypot(x, y)`.
   - Each is reckoned in a working number of 256 bits, the module's
@@ -425,6 +425,21 @@ runs. It has what an `f64` has, above, and what this section adds.
     `sinh`, `tanh`, `asinh` and `atanh`.
   - `hypot(x, y)` does not overflow where `x * x` would, and is the
     nearest always, the sum of the squares reckoned whole.
+  - `exp2(x)` of a whole `x` is 2 to it exactly, and below the least
+    a zero: `exp2(f128(-16494))` is the least, and `-16495` 0.0.
+- **The rest of `math.h`'s** (#839), exact, each as a function and a
+  method, as an `f64`'s:
+  - `fma(x, y, z)`, `x * y + z` rounded once: `fma(a, b, -1)` of `1 +
+    2^-112` and `1 - 2^-112` is `-2^-224`, where `a * b - 1` is 0.0.
+  - `fmod(x, y)`, `x % y`; `fmin` and `fmax`, a NaN beside a number
+    left out, as C's, and `-0.0` the lesser of two zeros; `copysign(x,
+    y)`, `x`'s magnitude with `y`'s sign.
+  - `floor(x)`, `ceil(x)`, `round(x)` and `trunc(x)`, as the methods
+    are; `fabs(x)` and `abs(x)`, `x.abs`.
+  - `x.isnan`, `x.isinf` and `x.isfinite`, math's names of the tests,
+    and `x.bool`, C's truth: all but a zero, a NaN too.
+  - `n.f128` of any number, `f128(n)`, as `n.f64` is `f64(n)`; and
+    `x.f128` of an f128 is `x`.
   - `x ** y` (#823) is `pow(x, y)`, with an f128, an `i64`, a `u64` or
     an `f64` on either side, and `**=`.
     - To a whole `y` of 64 or less in magnitude it is the nearest f128
@@ -568,7 +583,7 @@ The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing 
 | | `f64(sign, exponent, significand)`, `f32(...)` | `sign * significand * 2 ** exponent`, of three integers, the nearest; a NaN where the sign is neither -1 nor 1 (#598) |
 | | `.isNaN` | whether it is NaN, a `bool` (#382) |
 | | `.isInfinite`, `.isFinite` | whether it is `inf` or `-inf`; whether it is neither infinite nor NaN, `bool`s (#384) |
-| | `.i8` ... `.u64`, `.f32`, `.f64`, `.bool` | a conversion, `i64(v)` written after the value; of an `f128`, `.i8` to `.u128`, `.f32` and `.f64` |
+| | `.i8` ... `.u64`, `.f32`, `.f64`, `.f128`, `.bool` | a conversion, `i64(v)` written after the value; of an `f128`, `.i8` to `.u128` too; `.f128` of any number (#839) |
 | `f128` | `.string` | its text, a String, which print shows |
 | | `+ - * /`, `+=` `-=` `*=` `/=` | the nearest f128, with an `f128`, an `i64`, a `u64` or an `f64` on the other side (#812) |
 | | `x % y`, `%=` | C's `fmod`, exact, of `x`'s sign, with an `f128`, an `i64`, a `u64` or an `f64` on the other side (#823) |
@@ -578,6 +593,11 @@ The core. `f32` and `f64` are kelvinc's own, written as C's types, with nothing 
 | | `exp(x)`, `log(x)`, `sin(x)`, ..., `atanh(x)`; `x.exp()`, ... | the function, the nearest f128, in a working number of 256 bits, with no import (#815, #835, #836) |
 | | `pow(x, y)`, `x.pow(y)`, `atan2(y, x)`, `y.atan2(x)` | the two-argument ones, of two f128s (#815, #835, #836) |
 | | `cbrt(x)`, `log2(x)`, `log10(x)`, `expm1(x)`, `log1p(x)`, `hypot(x, y)`; `x.cbrt()`, ... | each the nearest f128 (#823, #835) |
+| | `exp2(x)`, `x.exp2()` | 2 to the x, the nearest; of a whole `x` exact (#839) |
+| | `fma(x, y, z)`, `fmod(x, y)`, `fmin`, `fmax`, `copysign`; `x.fma(y, z)`, ... | as C's, exact: `fma` rounded once (#839) |
+| | `floor(x)`, `ceil(x)`, `round(x)`, `trunc(x)`, `fabs(x)`, `abs(x)` | the methods' and `.abs`, as functions (#839) |
+| | `.isnan`, `.isinf`, `.isfinite`, `.bool` | math's tests, and C's truth, `bool`s (#839) |
+| | `.f128` | itself; of any other number `f128(n)` (#839) |
 | | `.hi`, `.lo` | its bits, two `u64`s |
 | | `.i` | a `cf128`, `cf128(0, x)`: the value rotated a quarter turn ([complex.md](complex.md), #832) |
 | | `BigFloat(x)`, `f128(b)` | with `#import <BigNum>`: an f128 as a `BigFloat`, exactly; the nearest f128 to a `BigFloat` (#815) |

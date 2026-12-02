@@ -1,6 +1,6 @@
 # Math: `math.h`, of the prelude
 
-The functions of C's `math.h` for `f64` and `f32`, and their constants, with no import. Its complex numbers, `cf64`, `cf32` and `ci64`, are [complex.md](complex.md)'s; of a number of any size the functions are `<BigNum>`'s: [bignum.md](bignum.md).
+The functions of C's `math.h` for `f64` and `f32`, and their constants, with no import. Its complex numbers, `cf64`, `cf32` and `ci64`, are [complex.md](complex.md)'s; an `f128`'s, every one of them too, are its own ([floatingpoint.md](floatingpoint.md#f128-ieee-754s-binary128)); of a number of any size the functions are `<BigNum>`'s: [bignum.md](bignum.md).
 
 ## Synopsis
 

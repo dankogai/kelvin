@@ -1115,3 +1115,6 @@ So far the changes from C are these, by topic.
 - documents/f128.md is merged into documents/floatingpoint.md, which
   says how an `f128` differs from a `clongdouble`, and why to avoid
   `clongdouble` but for C's interfaces (#838)
+- An `f128` has `exp2`, `fma`, `fmod`, `fmin`, `fmax`, `copysign`,
+  `floor(x)` and its kin as functions, `x.isnan`, `x.bool` and
+  `n.f128`, as an `f64` has them (#839)

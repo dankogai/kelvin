@@ -15953,3 +15953,14 @@ clean. #838 is the documents' merge.
 Details are provisional P843.
 
 There are 1890 tests, and all pass with clang and with gcc 15.
+
+### 886. the rest of math.h's, of an f128
+
+**Claude** made #839: an f128's exp2, fma, fmod, fmin, fmax and
+copysign, the whole numbers and abs as functions, .isnan and its kin,
+.bool, and n.f128 of any number. 6800 results against exact Fractions
+and mpmath, none differing.
+
+Details are provisional P844.
+
+There are 1892 tests, and all pass with clang and with gcc 15.
