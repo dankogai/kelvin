@@ -5839,6 +5839,7 @@ let overloads_agree(name:const String^, k:int64):bool {
 // arguments fit, chosen once; -1 C's
 let call_target(n:int64):int64 {
     let f:int64 = nodes[n].a
+    if var_type(nodes[f].t) >= 0 { return 0 - 1 }        // a variable that holds a function is what its name calls, whatever functions have the name too, as kelvinc's (#830)
     let first = decl_named(nodes[f].t, D_FN)
     if first < 0 { return -1 }
     var name = tok_text(nodes[f].t)

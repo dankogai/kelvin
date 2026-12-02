@@ -107,7 +107,8 @@ names it has it, with no import.
 - **Divisors and roots** (#511): `a.gcd(b)`, 0 or more, and `a.lcm(b)`,
   of a `BigInt` or an `i64`; `a.isqrt()`, the floor of the square root,
   which a negative `a` ends the program of.
-- **Numbers out:** `b.i64` and `b.u64` are the nearest i64 and u64,
+- **Numbers out:** `b.i128` is the nearest i128 (#830), and `i128(b)`
+  too; `b.i64` and `b.u64` are the nearest i64 and u64,
   as a converter's are (#513): past the range its limit, `i64(1n <<
   1024)` i64's largest, `u64(-5n)` 0; `b.f64` is the nearest double,
   about.
@@ -245,6 +246,7 @@ repeated to the left, kept as short as it can be; zero is no limbs.
 | a function | `pow(b, e, m)` | Python's, one of the three at least a `BigInt`; lent (#510, #511) |
 | | `.abs` | its magnitude, a `BigInt` |
 | | `.i64`, `.u64` | the nearest i64 and u64, past the range its limit (#513); `i64(b)` and `u64(b)` too (#512) |
+| | `.i128` | the nearest i128, past the range its limit; `i128(b)` too (#830) |
 | | `.f64` | the nearest double, about; `f64(b)` too (#512) |
 | | `.copy()` | a new `BigInt` of the same value |
 | | `+ - * / %`, `== != < <= > >=`, `& \| ~ << >>`, `-b`, `~b` | with a `BigInt` or an `i64` on the other side; `<<` and `>>` by an `i64` |

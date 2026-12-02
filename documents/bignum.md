@@ -542,9 +542,10 @@ let main():int32 {
 - **The type**: `CBI`, a struct with `real` and `imag` of `BigInt`;
   `complexBigInt` is its alias. It owns its parts, as a `CBR` does.
 - **Making one**: `CBI(re, im)` and `CBI(re)`, of `BigInt`s or of
-  `i64`s; `CBI(z)` of a `ci64`.
+  `i64`s; `CBI(z)` of a `ci64` and of a `ci128` (#830).
   - `n.i` of a `BigInt` is `CBI(0, n)`: `4n.i`, `3n - 4n.i`.
-  - Of a `CBI`: `ci64(z)`, each part the nearest `i64`, its limit past
+  - Of a `CBI`: `ci128(z)`, each part the nearest `i128` (#830);
+    `ci64(z)`, each part the nearest `i64`, its limit past
     its range; `CBR(z)`, the same number; `cf64(z)`, the nearest.
 - **Operators**: `+`, `-`, `*`, `/`, `%` and unary `-`, with a `CBI`, a
   `BigInt` or an `i64` on either side; `==` and `!=`; `+=` and its
@@ -646,7 +647,7 @@ Of a `CBI` (#820):
 <!-- fragment -->
 ```swift
 CBI(real:BigInt, imag:BigInt):CBI, CBI(real:BigInt):CBI, CBI(z:ci64):CBI   // and of i64s
-ci64(z:CBI):ci64, CBR(z:CBI):CBR, cf64(z:CBI):cf64
+ci64(z:CBI):ci64, ci128(z:CBI):ci128, CBI(z:ci128):CBI, CBR(z:CBI):CBR, cf64(z:CBI):cf64
 CBI(text:cstr):CBI, CBI(text:cstr, base:int64):CBI                         // and of a String by reference
 conj(z:CBI):CBI, norm(z:CBI):BigInt, gcd(a:CBI, b:CBI):CBI, pow(z:CBI, n:int64):CBI
 ```

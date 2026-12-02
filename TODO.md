@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #829.
+What is left, checked against the code after #830.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -22,6 +22,8 @@ What is left, checked against the code after #829.
     `i64(k).i`. `4.i` of a literal is a ci64.
   - No `ci32` or smaller; no primes or factors of Gaussian integers;
     the nearest quotient, which `gcd` takes, is no method.
+  - A `ci128`'s quotient past 62 bits is a bit at a time, 256 steps:
+    right, and slow (#830).
   - A `CBI` has no `abs` and no `arg`, a `CBR`'s: `abs(CBR(z))`; and
     there is no `CBI` of a `CBR`, a `CBF` or a `cf64`.
 - kc, where it differs from kelvinc, each of any number type (#810
@@ -126,14 +128,14 @@ Looked at and decided, or the same in both compilers: no item to do.
       `cf64`. The version's number changes with the chores, when they
       are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #829 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #830 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P833 and P834, the details of #828 and #829, until reviewed; the
+- P833 to P835, the details of #828 to #830, until reviewed; the
   reviews confirmed every row to P832, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -141,9 +143,9 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 570 programs of tests/run and examples, and
+- kc builds each of the 573 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1270 programs of tests/error in kelvinc's words
+- kc says each of the 1271 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -166,9 +168,12 @@ The numbers:
   (#668), `_` among a literal's digits (#671),
   `BigInt.generatePrime(bits)` (#672), `clongdouble`, C's `long
   double` (#810), `ci64`, a Gaussian integer (#819), `CBI`, one of
-  any size, with `#import <BigNum>` (#820).
+  any size, with `#import <BigNum>` (#820), `ci128`, one of two
+  `i128`s (#830).
   - A `ci64` divided by a zero `ci64` was whatever the stack held,
     where it was to be an `i64`'s division by 0 (#821).
+  - A `ci64` whose imaginary part is `i64.min` did not read back of
+    its own text (#830).
 - `f128`, IEEE 754's binary128, the user's order after #809 and
   answers, Kelvin's own software, in the prelude by its name: the type,
   its text and its conversions (#811); its arithmetic (#812); a literal

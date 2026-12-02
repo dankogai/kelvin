@@ -292,7 +292,7 @@ modules/                  in the source tree, or $PREFIX/lib/kelvin/modules
     BigInt.kh             the prelude's BigInt (#507, bigint.md), built by make from BigInt.k
     f128.kh               the prelude's f128 (#811, f128.md), built by make from f128.k
     kRegExp.h             its C header; the engine is libkelvin's (#504)
-    math.kh               the prelude's math (#148, #591, math.md), built by make from math.k: math.h for f64 and f32, cf64 and cf32, ci64
+    math.kh               the prelude's math (#148, #591, math.md), built by make from math.k: math.h for f64 and f32, cf64 and cf32, ci64 and ci128
     Rational.k            #import <Rational> (#538-#540, rational.md): rat64 to rat8, BigRat, n.over(d)
     Rational.kh           its header, built by make from Rational.k with kelvinc --lib (#599)
     libkRational.a|.dylib|.so   its library, linked by the import

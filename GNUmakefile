@@ -125,11 +125,16 @@ src/ident.c selfhost/ident.k: tools/gen_ident.py tools/ucd/DerivedCoreProperties
 modules/Rational.k: tools/gen_rational.py
 	python3 -I tools/gen_rational.py
 
-# a module of the prelude (#504): its M.kh into modules/, its object for libkelvin
+# a module of the prelude (#504): its M.kh into modules/, its object for libkelvin.
+# The header's rule has a recipe of nothing (#830), so that make looks at the
+# header again once the object's recipe has written it: with none, make 3.81
+# kept the header's old time, and what reads it, f128.o of BigInt.kh, stayed
+# as it was until the next make
 build/prelude/UnicodeData.o: modules/UnicodeData.k modules/kUnicodeData.h modules/kelvin_prelude.h kelvinc
 	./kelvinc --prelude -O -g modules/UnicodeData.k -o build/prelude
 	cp build/prelude/UnicodeData.kh modules/UnicodeData.kh
 modules/UnicodeData.kh: build/prelude/UnicodeData.o
+	@:
 
 build/runtime/regexp%.o: runtime/regexp%.c runtime/regexp_internal.h modules/kelvin_prelude.h modules/kUnicodeData.h modules/kRegExp.h | build/runtime
 	$(CC) $(RT_CFLAGS) -Imodules -c -o $@ $<
@@ -137,6 +142,7 @@ build/prelude/RegExp.o: modules/RegExp.k modules/kRegExp.h modules/UnicodeData.k
 	./kelvinc --prelude -O -g modules/RegExp.k -o build/prelude
 	cp build/prelude/RegExp.kh modules/RegExp.kh
 modules/RegExp.kh: build/prelude/RegExp.o
+	@:
 
 # BigInt (#507), integers of any size, written in Kelvin alone, on the
 # header of UnicodeData, which every build brings in (#520): before it is
@@ -145,6 +151,7 @@ build/prelude/BigInt.o: modules/BigInt.k modules/UnicodeData.kh modules/kelvin_p
 	./kelvinc --prelude -O -g modules/BigInt.k -o build/prelude
 	cp build/prelude/BigInt.kh modules/BigInt.kh
 modules/BigInt.kh: build/prelude/BigInt.o
+	@:
 
 # f128 (#811), IEEE 754's binary128, written in Kelvin alone, in integer
 # arithmetic, its text by BigInt: the prelude's, which a program that names
@@ -153,6 +160,7 @@ build/prelude/f128.o: modules/f128.k modules/BigInt.kh modules/UnicodeData.kh mo
 	./kelvinc --prelude -O -g modules/f128.k -o build/prelude
 	cp build/prelude/f128.kh modules/f128.kh
 modules/f128.kh: build/prelude/f128.o
+	@:
 
 # math (#43), math.h's functions, their constants and cf64 and cf32, is the
 # prelude's too (#590): a program that names one of its names has it, and
@@ -161,6 +169,7 @@ build/prelude/math.o: modules/math.k modules/UnicodeData.kh modules/kelvin_prelu
 	./kelvinc --prelude -O -g modules/math.k -o build/prelude
 	cp build/prelude/math.kh modules/math.kh
 modules/math.kh: build/prelude/math.o
+	@:
 
 build/runtime/fetch.o: runtime/fetch.c modules/kelvin_prelude.h modules/kfetch.h modules/libkfetch.link | build/runtime
 	@if [ "$(HAS_SSL)" = 1 ] && [ -z "$(SSL_LIBS_FOUND)" ]; then \

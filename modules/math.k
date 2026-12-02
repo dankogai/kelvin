@@ -9,6 +9,7 @@
 // its long name: + - * are exact, a / b is cut toward zero in each part,
 // as an integer's quotient is, a % b is what that leaves, and gcd(a, b)
 // is Euclid's, by the nearest quotient. n.i of an i64 is ci64(0, n).
+// ci128 (#830) is the same of two i128s, complexInt128 by its long name.
 //
 //     #import <math>
 //     let z:cf64 = cf64(1.0, 2.0)                  // or complexFloat64(1.0, 2.0)
@@ -440,6 +441,15 @@ let cf32(text:cstr):cf32 {
 }
 let cf32(text:const String^):cf32 { cf32(text^.cstr) }
 
+// an imaginary part's digits after a -, read with no sign and then
+// taken from 0 (#830): the least i64's magnitude is no i64, and read as
+// one and negated it was one more than itself
+let complex_minus64(imag:cstr, base:i64):i64 {
+    let m:u64 = u64(imag, base)
+    if m > ((1 as u64) << 63) { return i64.min }
+    return ((0 as u64) - m) as i64
+}
+
 // a ci64 of its text (#819): ci64(z.dec), ci64(z.hex, 16) and ci64 of
 // what print writes, z.cstr, are z; each part is read as i64(text, base)
 // reads it, digits of the base, and a part left out is 0. Text that is
@@ -455,7 +465,7 @@ let ci64(text:cstr, base:i64):ci64 {
     }
     if at.imag >= 0 {
         let imag:cstr := &text[at.imag]
-        z.imag = at.negative ? -i64(imag, base) : i64(imag, base)
+        z.imag = at.negative ? complex_minus64(imag, base) : i64(imag, base)
     }
     return z
 }
@@ -1144,4 +1154,233 @@ extend ci64 {
 
 extend i64 {
     let i:ci64 { (ci64){0, self} }                    // n rotated a quarter turn: ci64(0, n)
+}
+
+// ---------- a Gaussian integer of two i128s (#830) ----------
+
+// ci128 is ci64's kin of two i128s, complexInt128 by its long name: the
+// same makers, operators, gcd, ** and text, an i128 on either side, and
+// n.i of an i128. Its quotient is reckoned in 256 bits, which are this
+// file's own, two u128s: the prelude's math leans on no BigInt.
+struct ci128 {
+    real: i128
+    imag: i128
+}
+typealias complexInt128 = ci128
+
+let ci128(real:i128, imag:i128):ci128 { (ci128){real, imag} }
+let ci128(real:i128):ci128 { (ci128){real, 0} }
+let ci128(z:ci64):ci128 { (ci128){z.real, z.imag} }
+let ci128(z:cf64):ci128 { (ci128){i128(z.real), i128(z.imag)} }
+let ci128(z:cf32):ci128 { (ci128){i128(z.real), i128(z.imag)} }
+let ci64(z:ci128):ci64 { (ci64){i64(z.real), i64(z.imag)} }   // each part the nearest i64
+let cf64(z:ci128):cf64 { (cf64){f64(z.real), f64(z.imag)} }
+let cf32(z:ci128):cf32 { (cf32){f32(z.real), f32(z.imag)} }
+
+// an imaginary part after a -, as complex_minus64: i128.min's too
+let complex_minus128(imag:cstr, base:i64):i128 {
+    let m:u128 = u128(imag, base)
+    if m > ((1 as u128) << 127) { return i128.min }
+    return ((0 as u128) - m) as i128
+}
+
+// a ci128 of its text, as a ci64's: each part read as i128(text, base)
+// reads it, and text that is no Gaussian integer 0
+let ci128(text:cstr, base:i64):ci128 {
+    var z = (ci128){0, 0}
+    if base < 2 || base > 36 { return z }
+    let at = complex_layout(text, base)
+    if at.end < 0 { return z }
+    if at.real >= 0 {
+        let real:cstr := &text[at.real]
+        z.real = i128(real, base)
+    }
+    if at.imag >= 0 {
+        let imag:cstr := &text[at.imag]
+        z.imag = at.negative ? complex_minus128(imag, base) : i128(imag, base)
+    }
+    return z
+}
+let ci128(text:cstr):ci128 { ci128(text, 10) }
+let ci128(text:const String^, base:i64):ci128 { ci128(text^.cstr, base) }
+let ci128(text:const String^):ci128 { ci128(text^.cstr, 10) }
+
+// 256 bits with no sign, hi * 2^128 + lo
+struct ci128_wide {
+    lo: u128
+    hi: u128
+}
+
+// a * b whole, of two u128s, by their halves of 64 bits
+let ci128_product(a:u128, b:u128):ci128_wide {
+    let m:u128 = ((1 as u128) << 64) - 1
+    let p00:u128 = (a & m) * (b & m)
+    let p01:u128 = (a & m) * (b >> 64)
+    let p10:u128 = (a >> 64) * (b & m)
+    let p11:u128 = (a >> 64) * (b >> 64)
+    let mid:u128 = (p00 >> 64) + (p01 & m) + (p10 & m)
+    return (ci128_wide){(p00 & m) | ((mid & m) << 64), p11 + (p01 >> 64) + (p10 >> 64) + (mid >> 64)}
+}
+let ci128_sum(x:ci128_wide, y:ci128_wide):ci128_wide {
+    let lo:u128 = x.lo + y.lo
+    var carry:u128 = 0
+    if lo < x.lo { carry = 1 }
+    return (ci128_wide){lo, x.hi + y.hi + carry}
+}
+// x less y, y no greater than x
+let ci128_less(x:ci128_wide, y:ci128_wide):ci128_wide {
+    var borrow:u128 = 0
+    if x.lo < y.lo { borrow = 1 }
+    return (ci128_wide){x.lo - y.lo, x.hi - y.hi - borrow}
+}
+let ci128_below(x:ci128_wide, y:ci128_wide):bool { x.hi < y.hi || (x.hi == y.hi && x.lo < y.lo) }
+let ci128_size(v:i128):u128 { v < 0 ? (0 as u128) - (v as u128) : v as u128 }
+
+// one part of a quotient: p1 * p2 and q1 * q2, added, or the second
+// taken from the first where minus is true, and divided by d, which is
+// not 0: cut toward zero, or the nearest where near is true, a half away
+// from zero. The two products and their sum are whole, a sign and 256
+// bits; the quotient is taken a bit at a time
+let ci128_part(p1:i128, p2:i128, q1:i128, q2:i128, minus:bool, d:ci128_wide, near:bool):i128 {
+    let p = ci128_product(ci128_size(p1), ci128_size(p2))
+    let q = ci128_product(ci128_size(q1), ci128_size(q2))
+    let pn:bool = (p1 < 0) != (p2 < 0)
+    let qn:bool = ((q1 < 0) != (q2 < 0)) != minus
+    var negative = pn
+    var size = (ci128_wide){0, 0}
+    if pn == qn {
+        size = ci128_sum(p, q)
+    } else if ci128_below(p, q) {
+        size = ci128_less(q, p)
+        negative = qn
+    } else {
+        size = ci128_less(p, q)
+    }
+    var r = (ci128_wide){0, 0}
+    var n:u128 = 0
+    var i:i64 = size.hi == 0 ? 127 : 255
+    while i >= 0 {
+        let bit:u128 = i >= 128 ? (size.hi >> (i - 128)) & 1 : (size.lo >> i) & 1
+        r = (ci128_wide){(r.lo << 1) | bit, (r.hi << 1) | (r.lo >> 127)}
+        n = n << 1
+        if !ci128_below(r, d) {
+            r = ci128_less(r, d)
+            n |= 1
+        }
+        i -= 1
+    }
+    if near && !ci128_below(r, ci128_less(d, r)) { n += 1 }
+    return (negative ? (0 as u128) - n : n) as i128
+}
+
+// whether v is within 2^62 of 0: four such parts make a quotient that a
+// ci64's reckoning gives whole
+let ci128_small(v:i128):bool { v > -4611686018427387904 && v < 4611686018427387904 }
+
+// a / b: a times b's conjugate, each part divided by b's norm; by 0 each
+// part is an i128's division by 0, the platform's, the 0 read through a
+// volatile as a ci64's is (#821)
+let ci128_quotient(a:ci128, b:ci128, near:bool):ci128 {
+    if b.real == 0 && b.imag == 0 {
+        var zero:volatile i128 = 0
+        let d:i128 = zero
+        return (ci128){a.real / d, a.imag / d}
+    }
+    if ci128_small(a.real) && ci128_small(a.imag) && ci128_small(b.real) && ci128_small(b.imag) {
+        return ci128(ci64_quotient((ci64){a.real as i64, a.imag as i64}, (ci64){b.real as i64, b.imag as i64}, near))
+    }
+    let d = ci128_sum(ci128_product(ci128_size(b.real), ci128_size(b.real)), ci128_product(ci128_size(b.imag), ci128_size(b.imag)))
+    let real:i128 = ci128_part(a.real, b.real, a.imag, b.imag, false, d, near)
+    let imag:i128 = ci128_part(a.imag, b.real, a.real, b.imag, true, d, near)
+    return (ci128){real, imag}
+}
+
+// what a / b leaves, a - q * b: reckoned in u128s, which wrap, as q * b
+// may pass an i128 where what is left does not
+let ci128_left(a:ci128, b:ci128, near:bool):ci128 {
+    let q = ci128_quotient(a, b, near)
+    let real:u128 = (a.real as u128) - ((q.real as u128) * (b.real as u128) - (q.imag as u128) * (b.imag as u128))
+    let imag:u128 = (a.imag as u128) - ((q.real as u128) * (b.imag as u128) + (q.imag as u128) * (b.real as u128))
+    return (ci128){real as i128, imag as i128}
+}
+
+extend ci128 {
+    // + - * are exact, where each part fits an i128; an i128 on either side
+    static let +(a:Self, b:Self):Self { (Self){a.real + b.real, a.imag + b.imag} }
+    static let +(a:Self, b:i128):Self { (Self){a.real + b, a.imag} }
+    static let +(a:i128, b:Self):Self { (Self){a + b.real, b.imag} }
+    static let -(a:Self, b:Self):Self { (Self){a.real - b.real, a.imag - b.imag} }
+    static let -(a:Self, b:i128):Self { (Self){a.real - b, a.imag} }
+    static let -(a:i128, b:Self):Self { (Self){a - b.real, -b.imag} }
+    static let -(a:Self):Self { (Self){-a.real, -a.imag} }
+    static let *(a:Self, b:Self):Self {
+        (Self){a.real * b.real - a.imag * b.imag, a.real * b.imag + a.imag * b.real}
+    }
+    static let *(a:Self, b:i128):Self { (Self){a.real * b, a.imag * b} }
+    static let *(a:i128, b:Self):Self { (Self){a * b.real, a * b.imag} }
+
+    // a / b is cut toward zero in each part, and a % b is a - a / b * b,
+    // as a ci64's
+    static let /(a:Self, b:Self):Self { ci128_quotient(a, b, false) }
+    static let /(a:Self, b:i128):Self { (Self){a.real / b, a.imag / b} }
+    static let /(a:i128, b:Self):Self { ci128_quotient((Self){a, 0}, b, false) }
+    static let %(a:Self, b:Self):Self { ci128_left(a, b, false) }
+    static let %(a:Self, b:i128):Self { (Self){a.real % b, a.imag % b} }
+    static let %(a:i128, b:Self):Self { ci128_left((Self){a, 0}, b, false) }
+
+    static let ==(a:Self, b:Self):bool { a.real == b.real && a.imag == b.imag }
+    static let !=(a:Self, b:Self):bool { a.real != b.real || a.imag != b.imag }
+}
+
+let conj(z:ci128):ci128 { (ci128){z.real, -z.imag} }
+let norm(z:ci128):i128 { z.real * z.real + z.imag * z.imag }
+let abs(z:ci128):f64 { hypot(f64(z.real), f64(z.imag)) }
+let arg(z:ci128):f64 { atan2(f64(z.imag), f64(z.real)) }
+
+// the greatest common divisor, Euclid's by the nearest quotient, the one
+// of real > 0 and imag >= 0, as a ci64's
+let gcd(a:ci128, b:ci128):ci128 {
+    var x = a
+    var y = b
+    while y.real != 0 || y.imag != 0 {
+        let r = ci128_left(x, y, true)
+        x = y
+        y = r
+    }
+    if x.real > 0 && x.imag >= 0 { return x }
+    if x.real <= 0 && x.imag > 0 { return (ci128){x.imag, -x.real} }
+    if x.real < 0 && x.imag <= 0 { return (ci128){-x.real, -x.imag} }
+    return (ci128){-x.imag, x.real}
+}
+
+// z to the n, by squaring; n is 0 or more
+let pow(z:ci128, n:i64):ci128 {
+    if n < 0 { kv_array_fail("'**' of a ci128 takes an exponent of 0 or more: a power of an integer less than 0 is no integer") }
+    var r = (ci128){1, 0}
+    var b = z
+    var e:i64 = n
+    while e > 0 {
+        if (e & 1) != 0 { r = r * b }
+        e >>= 1
+        if e > 0 { b = b * b }
+    }
+    return r
+}
+
+extend ci128 {
+    let conj():Self { conj(self) }
+    let norm():i128 { norm(self) }
+    let abs():f64 { abs(self) }
+    let arg():f64 { arg(self) }
+    let gcd(b:Self):Self { gcd(self, b) }
+    let pow(n:i64):Self { pow(self, n) }
+    let i:Self { (Self){-.imag, .real} }
+    let hex:String { complex_text(self.real.hex, self.imag.hex) }
+    let dec:String { complex_text(self.real.dec, self.imag.dec) }
+    let string:String { complex_text(`${self.real}`, `${self.imag}`) }
+    static let **(a:Self, b:i64):Self { pow(a, b) }
+}
+
+extend i128 {
+    let i:ci128 { (ci128){0, self} }                  // n rotated a quarter turn: ci128(0, n)
 }

@@ -15841,3 +15841,15 @@ pushed when clean. #829 is complex.md.
 Details are provisional P834.
 
 There are 1868 tests, and all pass with clang and with gcc 15.
+
+### 877. ci128, a Gaussian integer of two i128s
+
+**Claude** made #830 while #829's battery ran, in a copy: `ci128` in
+modules/math.k, its quotient in 256 bits of the file's own. It
+checked 29116 results against exact integers, none differing, and
+found a fault of #819's with it, which it mended: a `ci64` whose
+imaginary part is the least integer did not read back of its text.
+
+Details are provisional P835.
+
+There are 1872 tests, and all pass with clang and with gcc 15.

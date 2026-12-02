@@ -1,6 +1,6 @@
-# Complex numbers: `cf64`, `cf32`, `ci64`, and those of any size
+# Complex numbers: of floats, of integers, and of any size
 
-A number of two parts, real and imaginary, named by what its parts are: `cf64` and `cf32` of floats and `ci64` of integers, with no import; `CBR`, `CBF` and `CBI` of numbers of any size, with `#import <BigNum>`.
+A number of two parts, real and imaginary, named by what its parts are: `cf64` and `cf32` of floats, `ci64` and `ci128` of integers, with no import; `CBR`, `CBF` and `CBI` of numbers of any size, with `#import <BigNum>`.
 
 ## Synopsis
 
@@ -25,6 +25,7 @@ says what the parts are (#818):
 | `cf64` | two `f64`s | `complexFloat64` | none | rounded, as an `f64`'s | `(1.5-2.0.i)` |
 | `cf32` | two `f32`s | `complexFloat32` | none | rounded, as an `f32`'s | `(1.5-2.0.i)` |
 | `ci64` | two `i64`s | `complexInt64` | none | exact; `/` cut toward zero | `(3-4.i)` |
+| `ci128` | two `i128`s | `complexInt128` | none | exact; `/` cut toward zero | `(3-4.i)` |
 | `CBR` | two `BigRat`s | `complexBigRat` | `<BigNum>` | exact, `/` too | `((1n/2n)+(-1n/3n).i)` |
 | `CBF` | two `BigFloat`s | `complexBigFloat` | `<BigNum>` | rounded to a precision | `(0.1-0.2.i)` |
 | `CBI` | two `BigInt`s | `complexBigInt` | `<BigNum>` | exact; `/` cut toward zero | `(3n-4n.i)` |
@@ -41,7 +42,8 @@ says what the parts are (#818):
   - `conj(z)` and `norm(z)`, each a method too, and `z.i`, `z` times
     `i`;
   - `x.i` of a part's type, the number rotated a quarter turn: `2.0.i`
-    is a `cf64`, `2.i` a `ci64`, `2n.i` a `CBI`.
+    is a `cf64`, `2.i` a `ci64`, `2n.i` a `CBI`, and `n.i` of an
+    `i128` a `ci128`.
 - **Its text** is its parts' texts, a sign between them and `.i`, in
   parentheses: `(1.5-2.0.i)`.
   - It pastes back as the number, `1.5-2.0.i` being 1.5 less `2.0.i`.
@@ -49,12 +51,14 @@ says what the parts are (#818):
 - **They do not mix**: an operator of two kinds is an error. Convert
   one:
   - `cf64(z)` of a `cf32`, a `ci64`, a `CBR`, a `CBF` and a `CBI`;
-  - `ci64(z)` of a `cf64`, a `cf32` and a `CBI`; `CBI(z)` of a `ci64`;
+  - `ci64(z)` of a `cf64`, a `cf32`, a `ci128` and a `CBI`; `ci128(z)`
+    of a `ci64`, a `cf64`, a `cf32` and a `CBI`; `CBI(z)` of a `ci64`
+    and a `ci128`;
   - `CBR(z)` of a `CBF` and a `CBI`; `CBF(z)` of a `cf64` and a `CBR`.
 - **No order**: a complex number has no `<`.
 - **C99's `_Complex`** is left out on purpose (#404): the word is an
   error that names `cf64` and `cf32`.
-- **Not made**: `cf128`, of two `f128`s, and `ci128`, of two `i128`s.
+- **Not made**: `cf128`, of two `f128`s.
 
 ### Of floats: `cf64` and `cf32`
 
@@ -157,7 +161,7 @@ says what the parts are (#818):
   c` with two roundings, as gcc does, and the results are the same with
   both.
 
-### Of integers, a Gaussian integer: `ci64`
+### Of integers, Gaussian integers: `ci64` and `ci128`
 
 A complex number of two `i64`s (#819): `ci64(3, -4)`, or `3 - 4.i`.
 
@@ -216,8 +220,21 @@ A complex number of two `i64`s (#819): `ci64(3, -4)`, or `3 - 4.i`.
 - **Of any size** it is `<BigNum>`'s `CBI`, of two `BigInt`s
   ([bignum.md](bignum.md), #820): `CBI(z)` of a `ci64`, and `ci64(z)`
   of a `CBI`.
-- Not made: `ci32` and smaller ones, `ci128`, and the primes among
-  Gaussian integers.
+- **`ci128`** (#830) is the same of two `i128`s, `complexInt128` by
+  its long name: `ci128(re, im)`, and `n.i` of an `i128`.
+  - It has what a `ci64` has: the operators, with a `ci128` or an
+    `i128` on either side, an `i64` too; `gcd`, `**`, `conj`, `norm`,
+    an `i128`, `abs` and `arg`; its text, and `ci128(text)`.
+  - A literal's `4.i` is a `ci64` still: `ci128(0, 4)`, or `n.i` of an
+    `i128`.
+  - Its quotient is reckoned in 256 bits, and right for parts of any
+    `i128`; by 0 it is an `i128`'s division by 0, the platform's.
+  - `ci128(z)` of a `ci64`, of a `cf64` and a `cf32`, each part toward
+    zero, and of a `CBI`, each part the nearest `i128`; `ci64(z)` of a
+    `ci128` is each part the nearest `i64`.
+  - A `ci128` and a `ci64` do not mix: convert one.
+- Not made: `ci32` and smaller ones, and the primes among Gaussian
+  integers.
 
 ### Of any size: `CBR`, `CBF` and `CBI`
 
@@ -233,7 +250,7 @@ They come with `#import <BigNum>`, and are described with it, in
 
 ## Where it lives
 
-- `cf64`, `cf32` and `ci64`: `modules/math.k`, a module of the prelude
+- `cf64`, `cf32`, `ci64` and `ci128`: `modules/math.k`, a module of the prelude
   (#591), with no import; [math.md](math.md) says how a name brings it
   in.
   - They were described in math.md until #829.
@@ -250,6 +267,7 @@ ci64(real:int64, imag:int64):ci64, ci64(real:int64):ci64, ci64(z:cf64):ci64, cf6
 ci64(text:cstr):ci64, ci64(text:cstr, base:int64):ci64                          // and of a String by reference
 conj(z:ci64):ci64, norm(z:ci64):int64, abs(z:ci64):float64, arg(z:ci64):float64
 gcd(a:ci64, b:ci64):ci64, pow(z:ci64, n:int64):ci64
+ci128(real:int128, imag:int128):ci128, ci128(z:ci64):ci128, ci64(z:ci128):ci64, gcd(a:ci128, b:ci128):ci128   // and the rest, as a ci64's (#830)
 exp(z:cf64):cf64, sin(z:cf64):cf64, pow(z:cf64, w:cf64):cf64, pow(z:cf64, x:float64):cf64   // and so for each of math's, and of a cf32
 ```
 
@@ -278,4 +296,7 @@ exp(z:cf64):cf64, sin(z:cf64):cf64, pow(z:cf64, w:cf64):cf64, pow(z:cf64, x:floa
 | | `.string`, `${z}`, `println(z)`, `.cstr` | `(3-4.i)`, both parts always |
 | | `.hex`, `.dec` | `(+0x3-0x4.i)` and `(+3-4.i)`, `String`s |
 | | `ci64(text)`, `ci64(text, base)` | of its text, digits of the base; 0 of text that is none |
+| `i128` | `.i` | a `ci128`: `ci128(0, n)` (#830) |
+| `ci128` | `.real`, `.imag` | the parts, fields, `i128`s (#830) |
+| | all that a `ci64` has | the same, of `i128`s: `.norm()` an `i128`, the operators with an `i128` on either side, `ci128(text)`, `ci128(text, base)` |
 | `CBR`, `CBF`, `CBI` | all of [bignum.md](bignum.md)'s | the complex numbers of any size |

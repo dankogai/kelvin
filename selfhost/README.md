@@ -1702,6 +1702,14 @@ kc reads what it is written in, and little more.
     and written `const int64_t * const *`, put_ctype, where kc wrote
     const twice before the type;
   - tests/run's const_read_types.k has them.
+- **A call of a variable that holds a function** (#830), as kelvinc's:
+  the variable is what its name calls, whatever functions have the
+  name too.
+  - call_target chose among the functions where they were two and
+    more, `sin(3)` of a local `sin`, and refused the call; with one it
+    called the variable.
+  - math's second `gcd`, a `ci128`'s, met it in tests/run's
+    self_call.k; local_function_named.k has it.
 - **A call through a function value of the wrong count** (#740), the
   first of the six left to C, the user's order after #739: kc's
   sentence is kelvinc's since the same number.

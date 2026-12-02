@@ -1247,6 +1247,13 @@ extend BigInt {
         if self.limbs.count <= 1 { return kv_bi_limb(&self.limbs, 0) as i64 }
         return kv_bi_negative(&self.limbs) ? 0 - 9223372036854775807 - 1 : 9223372036854775807
     }
+    let i128:i128 {                                      // the nearest i128, its limit past its range (#830)
+        if self.limbs.count <= 2 {
+            return (((kv_bi_limb(&self.limbs, 1) as u128) << 64) | (kv_bi_limb(&self.limbs, 0) as u128)) as i128
+        }
+        let most:i128 = (((1 as u128) << 127) - 1) as i128
+        return kv_bi_negative(&self.limbs) ? 0 - most - 1 : most
+    }
     let u64:u64 {                                        // the nearest u64: 0 of a negative one (#513)
         if kv_bi_negative(&self.limbs) { return 0 }
         if self.limbs.count <= 1 || (self.limbs.count == 2 && self.limbs[1] == 0) { return kv_bi_limb(&self.limbs, 0) }

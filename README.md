@@ -1085,3 +1085,6 @@ So far the changes from C are these, by topic.
 - documents/complex.md is the document of the complex numbers: `cf64`,
   `cf32` and `ci64`, which math.md described, and one table of them
   and of `CBR`, `CBF` and `CBI` (#829)
+- `ci128` is a Gaussian integer of two `i128`s, the prelude's, as
+  `ci64` is of two `i64`s: its quotient in 256 bits; and a `BigInt`'s
+  `.i128` (#830)

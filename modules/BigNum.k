@@ -4018,6 +4018,7 @@ let CBI(real:lent BigInt):CBI { (CBI){real.copy(), BigInt(0)} }
 let CBI(real:i64, imag:i64):CBI { (CBI){BigInt(real), BigInt(imag)} }
 let CBI(real:i64):CBI { (CBI){BigInt(real), BigInt(0)} }
 let CBI(z:ci64):CBI { (CBI){BigInt(z.real), BigInt(z.imag)} }
+let CBI(z:ci128):CBI { (CBI){BigInt(z.real), BigInt(z.imag)} }
 
 // a CBI of its text, in a base, all of it: what print writes, (3n-4n.i),
 // with 16, 8 or 2 its .hex, .oct or .bin, (+0x3n-0x4n.i); with the
@@ -4049,6 +4050,7 @@ let CBI(text:const String^):CBI { CBI_read(text^.cstr, 10) }
 // of a CBI: a ci64, each part the nearest i64, its limit past its range;
 // a CBR, the same number; and the nearest cf64
 let ci64(z:lent CBI):ci64 { (ci64){z.real.i64, z.imag.i64} }
+let ci128(z:lent CBI):ci128 { (ci128){z.real.i128, z.imag.i128} }
 let CBR(z:lent CBI):CBR { (CBR){BigRat(z.real), BigRat(z.imag)} }
 let cf64(z:lent CBI):cf64 { (cf64){z.real.f64, z.imag.f64} }
 
