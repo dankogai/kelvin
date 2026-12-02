@@ -1094,3 +1094,7 @@ So far the changes from C are these, by topic.
   import, as `f128` is: its makers, operators, `conj`, `norm`, `abs`
   and text; a literal in `cf128(0.1, 0.2)` and beside one is an f128,
   exactly (#832)
+- `cf128`'s functions, with `#import <BigNum>`: `exp`, `log`, `sqrt`,
+  the sines and their inverses, `pow`, `**` and `arg`, each part the
+  nearest f128, by `CBF`; and a `cf128` of a `cf64` and of a `CBF`
+  (#833)

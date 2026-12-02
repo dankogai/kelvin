@@ -3987,6 +3987,115 @@ extend f128 {
     static let **(a:f64, b:Self):Self { pow(f128(a), b) }
 }
 
+// ---------- cf128's functions (#833) ----------
+
+// The functions of the mathematics of a cf128, the prelude's complex
+// number of two f128s (#832), which a program has with #import <BigNum>:
+// each is CBF's, each part reckoned to 180 significant bits and rounded
+// once, as an f128's functions are. With them, what the prelude's module
+// could not name: a cf128 of a cf64 and of a CBF, and those of a cf128.
+//
+// A zero's sign, which a BigFloat has not, is kept by the functions'
+// symmetry. Of a conjugate each gives its value's conjugate, so of an
+// imaginary part of -0.0 it is its value at +0.0, conjugated: sqrt of
+// (-4.0-0.0.i) is (0.0-2.0.i), below the cut. And an odd function of a
+// real part of -0.0 is its value at +0.0 with the real part's sign
+// turned.
+
+let CBF(z:cf128):CBF { (CBF){BigFloat(z.real), BigFloat(z.imag)} }
+let cf128(z:lent CBF):cf128 { (cf128){f128(z.real), f128(z.imag)} }
+let cf128(z:cf64):cf128 { (cf128){f128(z.real), f128(z.imag)} }
+let cf128(z:cf32):cf128 { (cf128){f128(z.real), f128(z.imag)} }
+let cf128(z:ci64):cf128 { (cf128){f128(z.real), f128(z.imag)} }
+let cf64(z:cf128):cf64 { (cf64){z.real.f64, z.imag.f64} }
+
+// the function of the number f, of a CBF, each part to 180 bits
+let cf128_of(f:i64, z:lent CBF):CBF {
+    if f == 0 { return exp(z, 180) }
+    if f == 1 { return log(z, 180) }
+    if f == 2 { return sqrt(z, 180) }
+    if f == 3 { return sin(z, 180) }
+    if f == 4 { return cos(z, 180) }
+    if f == 5 { return tan(z, 180) }
+    if f == 6 { return asin(z, 180) }
+    if f == 7 { return acos(z, 180) }
+    if f == 8 { return atan(z, 180) }
+    if f == 9 { return sinh(z, 180) }
+    if f == 10 { return cosh(z, 180) }
+    if f == 11 { return tanh(z, 180) }
+    if f == 12 { return asinh(z, 180) }
+    if f == 13 { return acosh(z, 180) }
+    return atanh(z, 180)
+}
+
+// the function f of z, a zero's sign kept: odd says that f(-z) is -f(z)
+let cf128_fn(f:i64, odd:bool, z:cf128):cf128 {
+    let down = z.imag == f128.zero && z.imag.sign < 0
+    let left = odd && z.real == f128.zero && z.real.sign < 0
+    let b = CBF(z)
+    let r = cf128_of(f, b)
+    var w = cf128(r)
+    if down { w = (cf128){w.real, -w.imag} }
+    if left { w = (cf128){-w.real, w.imag} }
+    return w
+}
+
+let exp(z:cf128):cf128 { cf128_fn(0, false, z) }
+let log(z:cf128):cf128 { cf128_fn(1, false, z) }
+let sqrt(z:cf128):cf128 { cf128_fn(2, false, z) }
+let sin(z:cf128):cf128 { cf128_fn(3, true, z) }
+let cos(z:cf128):cf128 { cf128_fn(4, false, z) }
+let tan(z:cf128):cf128 { cf128_fn(5, true, z) }
+let asin(z:cf128):cf128 { cf128_fn(6, true, z) }
+let acos(z:cf128):cf128 { cf128_fn(7, false, z) }
+let atan(z:cf128):cf128 { cf128_fn(8, true, z) }
+let sinh(z:cf128):cf128 { cf128_fn(9, true, z) }
+let cosh(z:cf128):cf128 { cf128_fn(10, false, z) }
+let tanh(z:cf128):cf128 { cf128_fn(11, true, z) }
+let asinh(z:cf128):cf128 { cf128_fn(12, true, z) }
+let acosh(z:cf128):cf128 { cf128_fn(13, false, z) }
+let atanh(z:cf128):cf128 { cf128_fn(14, true, z) }
+
+// z to the w, CBF's; and the angle of z, an f128's atan2 of its parts
+let pow(z:cf128, w:cf128):cf128 {
+    let a = CBF(z)
+    let b = CBF(w)
+    let r = pow(a, b, 180)
+    return cf128(r)
+}
+let pow(z:cf128, x:f128):cf128 { pow(z, (cf128){x, f128.zero}) }
+let pow(x:f128, w:cf128):cf128 { pow((cf128){x, f128.zero}, w) }
+let arg(z:cf128):f128 { atan2(z.imag, z.real) }
+
+extend cf128 {
+    let exp():Self { exp(self) }
+    let log():Self { log(self) }
+    let sqrt():Self { sqrt(self) }
+    let sin():Self { sin(self) }
+    let cos():Self { cos(self) }
+    let tan():Self { tan(self) }
+    let asin():Self { asin(self) }
+    let acos():Self { acos(self) }
+    let atan():Self { atan(self) }
+    let sinh():Self { sinh(self) }
+    let cosh():Self { cosh(self) }
+    let tanh():Self { tanh(self) }
+    let asinh():Self { asinh(self) }
+    let acosh():Self { acosh(self) }
+    let atanh():Self { atanh(self) }
+    let pow(w:Self):Self { pow(self, w) }
+    let arg():f128 { arg(self) }
+
+    // z ** w, pow's: a cf128, an f128, an i64 or an f64 on either side
+    static let **(a:Self, b:Self):Self { pow(a, b) }
+    static let **(a:Self, b:f128):Self { pow(a, b) }
+    static let **(a:f128, b:Self):Self { pow(a, b) }
+    static let **(a:Self, b:i64):Self { pow(a, f128(b)) }
+    static let **(a:i64, b:Self):Self { pow(f128(a), b) }
+    static let **(a:Self, b:f64):Self { pow(a, f128(b)) }
+    static let **(a:f64, b:Self):Self { pow(f128(a), b) }
+}
+
 // ========== CBI, a Gaussian integer of any size (#820) ==========
 
 // CBI is a complex number whose parts are BigInts, a Gaussian integer of

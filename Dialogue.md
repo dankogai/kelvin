@@ -15876,3 +15876,14 @@ none differing.
 Details are provisional P837.
 
 There are 1880 tests, and all pass with clang and with gcc 15.
+
+### 880. cf128's functions
+
+**Claude** made #833 in the copy, on #832: cf128's functions at the
+end of modules/BigNum.k's f128 part, by CBF, and #824's rule of a
+literal widened to a cf128 in both compilers. It checked 8550
+results against mpmath, none differing.
+
+Details are provisional P838.
+
+There are 1883 tests, and all pass with clang and with gcc 15.

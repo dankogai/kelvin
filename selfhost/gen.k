@@ -5573,6 +5573,15 @@ let f128_given(a:int64):bool {
     return is_f128(type_of(a))
 }
 
+// and whether it is a cf128, asked of the same (#833)
+let cf128_given(a:int64):bool {
+    let k:nkind = nodes[a].kind
+    if (k == N_ID || k == N_CALL) && nodes[a].ty >= 0 && is_case_word(a) { return false }
+    if is_word_value(a) || k == N_ANON || k == N_NULL || bare_init(a) { return false }
+    if k == N_ID && var_type(nodes[a].t) < 0 { return false }
+    return cf128_part(type_of(a)) >= 0
+}
+
 // the overload of name that call n's arguments fit best: exactly, or as
 // well on each argument as any other and better on one; -2 a tie, -1 none
 let choose_overload(n:int64, name:String^, wraps:bool):int64 {
@@ -5615,13 +5624,13 @@ let choose_overload(n:int64, name:String^, wraps:bool):int64 {
         lit_arg = nodes[lit_arg].next
         lit_k += 1
     }
-    var given:$[bool] = $[]                              // pow(x, 0.5) (#824): beside an f128 a literal is one, where each
+    var given:$[int64] = $[]                             // pow(x, 0.5) (#824): beside an f128 a literal is one, where each
     var some_lit = false                                 // function of the name that has as many parameters, and an f128
     var any_given = false                                // wherever the call gives one, takes an f128 there, as kelvinc's
     lit_arg = nodes[n].b
     while lit_arg >= 0 {
         if f128_lit_form(lit_arg) { some_lit = true }
-        given += false
+        given += 0                                       // 1 an f128, 2 a cf128 (#833): pow(z, 2)
         lit_arg = nodes[lit_arg].next
     }
     if some_lit {
@@ -5629,7 +5638,10 @@ let choose_overload(n:int64, name:String^, wraps:bool):int64 {
         lit_k = 0
         while lit_arg >= 0 {
             if !f128_lit_form(lit_arg) && f128_given(lit_arg) {
-                given[lit_k] = true
+                given[lit_k] = 1
+                any_given = true
+            } else if !f128_lit_form(lit_arg) && cf128_given(lit_arg) {
+                given[lit_k] = 2
                 any_given = true
             }
             lit_arg = nodes[lit_arg].next
@@ -5650,7 +5662,8 @@ let choose_overload(n:int64, name:String^, wraps:bool):int64 {
                 var fits = true
                 var here:int64 = 0 - 1
                 while p >= 0 {
-                    if j < given.count as int64 && given[j] && !is_f128(nodes[p].ty) { fits = false }
+                    if j < given.count as int64 && given[j] == 1 && !is_f128(nodes[p].ty) { fits = false }
+                    if j < given.count as int64 && given[j] == 2 && cf128_part(nodes[p].ty) < 0 { fits = false }
                     if j == lit_k { here = nodes[p].ty }
                     p = nodes[p].next
                     j += 1
@@ -5658,7 +5671,7 @@ let choose_overload(n:int64, name:String^, wraps:bool):int64 {
                 if !fits || j != given.count as int64 || here < 0 { continue }
                 if is_f128(here) {
                     fy = here
-                } else {
+                } else if cf128_part(here) < 0 {         // each takes an f128 or a cf128 there, and one an f128 (#833)
                     all = false
                 }
             }

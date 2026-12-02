@@ -8881,11 +8881,15 @@ static void resolve_call_of(Expr *call) {
     for (int k = 0; k < call->items.len; k++)
         some_literal = some_literal || f128_literal_form(call->items.data[k]);
     if (some_literal && cands.len > 1 && call->items.len <= 16) {
-        bool given[16];
+        /* and beside a cf128 (#833): pow(z, 2). A literal is an f128 where
+           each of those functions takes an f128 or a cf128 there, and one
+           of them an f128, which the f128 then fits alone */
+        int given[16]; /* 1 an f128, 2 a cf128 */
         bool any = false;
         for (int j = 0; j < call->items.len; j++) {
             Expr *x = call->items.data[j];
-            given[j] = !f128_literal_form(x) && is_f128(value_type(x));
+            Type *xt = f128_literal_form(x) ? NULL : value_type(x);
+            given[j] = is_f128(xt) ? 1 : cf128_part(xt) ? 2 : 0;
             any = any || given[j];
         }
         for (int k = 0; any && k < call->items.len; k++) {
@@ -8896,12 +8900,17 @@ static void resolve_call_of(Expr *call) {
             for (int c = 0; c < cands.len && all; c++) {
                 Decl *cd = cands.data[c];
                 bool fits = cd->params.len == call->items.len;
-                for (int j = 0; fits && j < call->items.len; j++)
-                    fits = !given[j] || is_f128(((Var *)cd->params.data[j])->type);
+                for (int j = 0; fits && j < call->items.len; j++) {
+                    Type *pt = ((Var *)cd->params.data[j])->type;
+                    fits = !given[j] || (given[j] == 1 ? is_f128(pt) : cf128_part(pt) != NULL);
+                }
                 if (!fits)
                     continue;
-                ft = ((Var *)cd->params.data[k])->type;
-                all = is_f128(ft);
+                Type *kt = ((Var *)cd->params.data[k])->type;
+                if (is_f128(kt))
+                    ft = kt;
+                else
+                    all = cf128_part(kt) != NULL;
             }
             if (all && ft)
                 literal_to_f128(call->items.data[k], ft);

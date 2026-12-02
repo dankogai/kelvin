@@ -2385,6 +2385,10 @@ kc reads what it is written in, and little more.
       prelude's alone, `Kelvin.cf128` too; resolve_op a literal beside
       a cf128, `z * 0.1`. cf128_part tells the type.
     - tests/run's complex_f128.k has them.
+    - choose_overload's second pass (#824) takes a cf128 among the
+      arguments too (#833), cf128_given: a literal is an f128 where
+      each function takes an f128 or a cf128 there and one an f128,
+      `pow(z, 2)`.
   - choose_overload asks it a second time (#824), beside an f128:
     `pow(x, 0.5)`.
     - The functions of the name that have as many parameters as the
