@@ -335,7 +335,8 @@ the functions of `math.h` for `f64` and `f32`, each a method too,
 `x.sin()`, the constants as attributes of the type, `f64.pi`, and `cf64`
 and `cf32`, complex numbers, `complexFloat64` and `complexFloat32` by their
 aliases (#150), with `x.i` a quarter turn, and `ci64`, a Gaussian
-integer (#819): see [math.md](math.md).
+integer (#819): see [math.md](math.md) and
+[complex.md](complex.md).
 
 - Its functions of a `BigRat`, a `CBR`, a `BigFloat` and a `CBF` are
   `<BigNum>`'s (#590), below.

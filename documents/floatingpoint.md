@@ -189,7 +189,7 @@ text, print and show as text. Integers are in
   - Two literals are worked out by kelvinc, with C's `pow`, so a
     global's value may be one, `let root2:f64 = 2.0 ** 0.5`.
   - `x **= y` is `x = x ** y`.
-  - Of `cf64` and `cf32` it is `<math>`'s `**` ([math.md](math.md)).
+  - Of `cf64` and `cf32` it is `<math>`'s `**` ([complex.md](complex.md)).
 - **The constants of the type** (#546) are Swift's `FloatingPoint`'s,
   attributes of `f64` and of `f32`, with no import:
   - `f64.nan` and `f64.signalingNaN`, a quiet NaN and a signaling one;

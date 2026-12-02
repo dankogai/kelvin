@@ -1082,3 +1082,6 @@ So far the changes from C are these, by topic.
 - `i128` and `u128` are always there: Kelvin needs a C compiler that
   has `__int128`, a 64-bit gcc or clang, and the prelude's header
   says so where there is none (#828)
+- documents/complex.md is the document of the complex numbers: `cf64`,
+  `cf32` and `ci64`, which math.md described, and one table of them
+  and of `CBR`, `CBF` and `CBI` (#829)

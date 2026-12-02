@@ -525,7 +525,7 @@ let main():int32 {
 
 `CBI` (#820) is a complex number of two `BigInt`s
 ([bigint.md](bigint.md)), as math's `ci64` is of two `i64`s
-([math.md](math.md)): every result is exact.
+([complex.md](complex.md)): every result is exact.
 
 ```swift
 #import <BigNum>

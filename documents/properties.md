@@ -172,7 +172,7 @@ println(3.141592653589793.hex)              // +0x1.921fb54442d18p+1
     point: `0.1.cstr` is `0.10000000000000001`, `1.0.cstr` is `1.0`.
   - **`bool`** is `true` or `false`.
   - **`cf64` and `cf32`** of modules/math.k are structs with a text of
-    their own, `(1.0+2.0.i)` (#570, [math.md](math.md)); a value of C's
+    their own, `(1.0+2.0.i)` (#570, [complex.md](complex.md)); a value of C's
     `_Complex`, which only C sees, as a header's typedef of one, is
     `1.0+2.0i` (#404).
   - **A string** (`cstr`, `u8^`, `i8^`, a literal) is its own text:

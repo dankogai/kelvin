@@ -15820,3 +15820,24 @@ ordered.
 Details are provisional P833.
 
 There are 1868 tests, and all pass with clang and with gcc 15.
+
+### 876. documents/complex.md
+
+**User:** make `documents/complex.md`; add `.isGaussianPrime` to
+`ci64`, `ci128` and `CBI` via `<GaussianPrime>`, which may use
+`<Prime>` internally; add cf128 now that we have `f128`; with the
+advent of f128, raise the default precision of BigFloat to 256; is
+there a better way to implement f128 without resorting to BigFloat?
+
+**Claude** answered the last: f128's type and arithmetic use no
+BigFloat, its functions do, and a fixed 256-bit number of its own,
+with no heap, would serve them, the same bits everywhere and with no
+import. It asked six things, and the user took the first of each:
+complex.md the home of the fixed-size ones; `ci128` made as `ci64`
+is; `cf128` the prelude's as f128 is; BigFloat's precision alone to
+256; the 256-bit number ordered, after the other four; each number
+pushed when clean. #829 is complex.md.
+
+Details are provisional P834.
+
+There are 1868 tests, and all pass with clang and with gcc 15.

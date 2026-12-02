@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #828.
+What is left, checked against the code after #829.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -126,16 +126,16 @@ Looked at and decided, or the same in both compilers: no item to do.
       `cf64`. The version's number changes with the chores, when they
       are ordered.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #828 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #829 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P833, the detail of #828, until reviewed; the reviews confirmed
-  every row to P832, and a review's own detail row is confirmed by that
-  review (#675).
+- P833 and P834, the details of #828 and #829, until reviewed; the
+  reviews confirmed every row to P832, and a review's own detail row is
+  confirmed by that review (#675).
 
 ## Resolved
 

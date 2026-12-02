@@ -478,7 +478,7 @@ The core. Integers are kelvinc's own, written as C's types, with nothing linked.
 | any number | `.i8` ... `.u64`, `.f32`, `.f64`, `.bool` | a conversion, `i64(v)` written after the value |
 | text | `.i64` and the others | read a number from text, `i64("42")`; `i64(text, 16)` in a base |
 | | `i64(s)`, `i64(&s)` | of a String or a Bytes, by value or by reference, read from its text (#88, #495) |
-| an `i64` | `.i` | a `ci64`, `ci64(0, n)`: a Gaussian integer of the prelude's math, as `3 - 4.i` ([math.md](math.md), #819) |
+| an `i64` | `.i` | a `ci64`, `ci64(0, n)`: a Gaussian integer of the prelude's math, as `3 - 4.i` ([complex.md](complex.md), #819) |
 
 The details are in [properties.md](properties.md); conversions are
 above, under [Conversions](#conversions-no-c-casts). A float's

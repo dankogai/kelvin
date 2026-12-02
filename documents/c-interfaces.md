@@ -199,7 +199,7 @@ let main():int32 {
   ([functions.md](functions.md)).
 - C99's `_Complex` is left out on purpose (#404): the word is an error
   that names `<math>`'s `cf64` and `cf32`, Kelvin's own complex numbers,
-  structs ([math.md](math.md)).
+  structs ([complex.md](complex.md)).
   - A value whose type only C sees, a header's typedef of one, still
     prints, `1.0+2.0i`, as C hands it over.
 
