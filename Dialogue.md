@@ -16237,3 +16237,16 @@ Task's .cstr.
 Details are provisional P863.
 
 There are 1936 tests, and all pass with clang and with gcc 15.
+
+### 906. a type's name called
+
+**User:** fix the faults the review found
+
+**Claude** made #859, the second: a struct's, a union's or an enum's
+name called, P(1.0) and color(1), is an error in Kelvin's words in
+both compilers, as the user answered, where each gave C's; and
+listed what was found beside it.
+
+Details are provisional P864.
+
+There are 1940 tests, and all pass with clang and with gcc 15.

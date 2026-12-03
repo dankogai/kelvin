@@ -193,6 +193,11 @@ A struct is initialized with `{...}`, as in C, with C's designators:
 - Fewer values than members leave the rest zero, as in C.
   - A value past the last member is an error (#647), where C only
     warned and dropped it: `p has 1 member, and this gives 2`.
+- The struct's name called, `point(3, 4)`, is an error in Kelvin's
+  words (#859), where it was C's: `'point' is a struct, not a
+  function: write a value of it in braces, '{...}'`.
+  - A function of that name, `let point(x:i64):point`, is called as
+    any function is.
 
 ### Text
 

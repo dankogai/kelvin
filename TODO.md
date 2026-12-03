@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #858.
+What is left, checked against the code after #859.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -118,6 +118,16 @@ What is left, checked against the code after #858.
   - A case of an enum with values called, `s.circle()`: C's error of
     kelvinc's C, `no member named 'circle' in 'struct shape'`, and kc's
     `this method is not known` (#855 found).
+  - `(P)(1.0)`, a program's struct, union or enum in parentheses
+    called: kelvinc's `C casts are not Kelvin: ...`, kc's `'P' is a
+    struct, not a function: ...`, where it was C's error (#859 found).
+  - `let y = v(1)` of a variable of no function type: kelvinc's `'v' is
+    a variable of f64, not a function: ...`, kc's `'y' needs a type`;
+    `let y:f64 = v(1)` is the same of both (#859 found).
+  - `let t = Task(1)`: kelvinc's `expected an expression, found
+    'Task'`, kc's `'t' needs a type` (#859 found).
+  - `struct Pair<T> { a: T }`: kelvinc's `expected ';' or a new line
+    before '<'`, kc's `expected '{', found '<'` (#859 found).
   - `(a, b) = (b, a)` is kelvinc's `what ',' gives is a value, and no
     place to set`, and built by kc.
   - `enum e { v(i64), w }`, a case written as a call: kelvinc's
@@ -144,8 +154,11 @@ What is left, checked against the code after #858.
   - `x % 1`, `x & 1` and `x << 1` of a float.
   - `color.green`, a C enum's value written with its type's name:
     `use of undeclared identifier 'color'` (#855 found).
-  - `color(1)`, a C enum's name called: `call to undeclared function
-    'color'` (#857 found).
+  - A struct or an enum defined in a function, its name called,
+    `q(1)`: `call to undeclared function 'q'` (#859 found).
+  - A nested struct's name called, `shape.inner(1)`: kelvinc's C, `use
+    of undeclared identifier 'shape'`, and kc's, `call to undeclared
+    function 'shape__inner'` (#859 found).
 - Both: a C enum's property called, `c.oct()` and `c.cstr()`, is `enum
   color has no member 'oct'`, where it has one, `c.oct`; as of a
   number's, #853, the attribute's sentence would fit (#855 found).
@@ -219,16 +232,16 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #858 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #859 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P863, the details of #858, until reviewed; the reviews confirmed
-  every row to P862, and a review's own detail row is confirmed by that
-  review (#675).
+- P863 and P864, the details of #858 and #859, until reviewed; the
+  reviews confirmed every row to P862, and a review's own detail row is
+  confirmed by that review (#675).
 
 ## Resolved
 
@@ -236,7 +249,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1302 programs of tests/error in kelvinc's words
+- kc says each of the 1306 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -320,7 +333,9 @@ The numbers:
   kelvinc's, and of `x.oct` of an f128 (#854); the fault review #855
   found, a C enum's value's text, `c.cstr`, its number in kc too (#856);
   the faults review #857 found, `.cstr` of an Array, a Dictionary or a
-  Set, `i.bits.cstr` among them, kc's sentence in kelvinc (#858).
+  Set, `i.bits.cstr` among them, kc's sentence in kelvinc (#858); a
+  struct's, a union's or an enum's name called, `color(1)` and `P(1)`,
+  an error in Kelvin's words in both (#859).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

@@ -42,6 +42,9 @@ union in C, with one byte for the tag.
   - Its `.typename` is its enum's, as a var of the enum's is (#622):
     `red.typename` is `color`, and the prelude's `nfc.typename`
     `NormalForm`; `.size` is C's int's, 4.
+- **The enum's name called**, `color(1)`, is an error in Kelvin's
+  words (#859), where it was C's: a value of it is an enumerator,
+  `red`, or a number made one, `1 as color`.
 - **An anonymous `enum { a, b }`** at the top level is a group of int
   constants, as in C.
 - **Defined in a function** (#391), its enumerators are the block's,
@@ -70,6 +73,8 @@ union in C, with one byte for the tag.
   `return` (#77) or a compound literal, `(json){.n = 1.5}`.
   - `json.n(1.5)` and `json.none` as an expression, with the value
     given by value, so an owner moves in (O5).
+  - The enum's name called, `json(1.5)`, is an error that names its
+    first case as one to make, `json.null` (#859).
   - The value is of the case's type, any number where a number goes;
     another is an error in Kelvin's words, not C's (#411): `case
     'circle' of shape holds an f64, and this is String`.

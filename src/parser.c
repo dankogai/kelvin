@@ -2283,6 +2283,27 @@ static void reject_value_call(Expr *callee) {
              callee->text, kelvin_type(t));
 }
 
+/* T(...) of a struct, a union or an enum of the program, no function of
+   its name (#859): C's error said only that no function is declared */
+static void reject_type_call(Expr *callee) {
+    if (callee->kind != E_IDENT || callee->paren || binding_index(callee->text) >= 0 || function_named(callee->text))
+        return;
+    Decl *r = record_named(callee->text);
+    if (!r || !r->has_body || ((r->kind == D_ENUM || r->tagged) && !r->members.len))
+        return; /* an empty enum is C's error, as kc leaves it */
+    const char *n = record_spelling(r);
+    if (r->kind == D_ENUM)
+        error_at(callee->pos, "'%s' is an enum, not a function: a value of it is an enumerator, '%s', or 'v as %s'", n,
+                 ((Var *)r->members.data[0])->name, n);
+    if (r->tagged) {
+        Var *c = r->members.data[0];
+        error_at(callee->pos, "'%s' is an enum with values, not a function: a value of it is a case, '%s.%s%s'", n, n,
+                 c->name, c->type ? "(v)" : "");
+    }
+    error_at(callee->pos, "'%s' is a %s, not a function: write a value of it in braces, '{...}'", n,
+             r->kind == D_UNION ? "union" : "struct");
+}
+
 static Expr *parse_postfix_steps(Expr *e) {
     for (;;) {
         reject_valueless_args(e);
@@ -2547,6 +2568,7 @@ static Expr *parse_postfix_steps(Expr *e) {
                 continue;
             }
             reject_value_call(x->a);
+            reject_type_call(x->a);
             /* f(x) { ... }: a trailing anonymous function is the last
                argument (#32), except where `{` starts a body, as it does
                on the next line at the top level of a statement (#35) */

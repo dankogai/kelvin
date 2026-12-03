@@ -2623,6 +2623,42 @@ let word_misused(n:int64, written:bool):bool {
     return true
 }
 
+// a struct's, a union's or an enum's name called, P(1.0), as kelvinc says
+// it (#859): a value of it is written in braces, or is an enumerator or a case
+let type_called(n:int64):bool {
+    if failed { return true }
+    if nodes[n].kind != N_CALL || nodes[nodes[n].a].kind != N_ID { return false }
+    let w:int64 = nodes[nodes[n].a].t
+    if w < 0 || w >= eof_pos || var_type(w) >= 0 || decl_named(w, D_FN) >= 0 { return false }
+    let s:int64 = decl_named(w, D_STRUCT)
+    let e:int64 = decl_named(w, D_ENUM)
+    var m = $"'"
+    m += tok_text(w)
+    if e >= 0 && nodes[e].flag != 1 && nodes[e].a >= 0 {
+        m += "' is an enum, not a function: a value of it is an enumerator, '"
+        m += tok_text(nodes[nodes[e].a].t)
+        m += "', or 'v as "
+        m += tok_text(w)
+        m += "'"
+    } else if e >= 0 && nodes[e].a >= 0 {
+        let c:int64 = nodes[e].a
+        m += "' is an enum with values, not a function: a value of it is a case, '"
+        m += tok_text(w)
+        m += "."
+        m += tok_text(nodes[c].t)
+        if nodes[c].ty >= 0 { m += "(v)" }
+        m += "'"
+    } else if s >= 0 && (nodes[s].flag == 1 || nodes[s].flag == 3) {
+        m += "' is a union, not a function: write a value of it in braces, '{...}'"
+    } else if s >= 0 {
+        m += "' is a struct, not a function: write a value of it in braces, '{...}'"
+    } else {
+        return false
+    }
+    tok_error(w, m.cstr)
+    return true
+}
+
 // ---------- x.map(f), x.flatMap(f), r.mapErr(g) of a variant (#80, #81, #712) ----------
 
 var variant_fns:Dictionary<int64, int64>   // each one's function by its node: a declaration, or -2 of a function value
@@ -3491,7 +3527,7 @@ let resolve_f128_literal(n:int64) {
 let type_of(n:int64):int64 {
     resolve_anon_word(n)                                 // red, rgb(v) (#694)
     resolve_f128_literal(n)                              // f128(0.1), c ? x : 0.5 (#813)
-    if nodes[n].kind == N_CALL && word_misused(n, false) { return 0 - 1 }   // int(x), cstr(p) (#612); a bare i32 where it is written
+    if nodes[n].kind == N_CALL && (word_misused(n, false) || type_called(n)) { return 0 - 1 }   // int(x), cstr(p) (#612); P(1.0) (#859); a bare i32 where it is written
     resolve_op(n)                                        // a + b, a struct's operator, is the call of it (#471)
     resolve_bigbits(n)                                   // b.bits[k] of a BigInt, BigInt([b, ...]) (#531)
     resolve_string_attr(n)                               // String(x) of an f128, "1.5".f128 (#844)
@@ -10553,6 +10589,7 @@ let gen_converter(n:int64) {
 let gen_call(n:int64) {
     let f:int64 = nodes[n].a
     let args:int64 = nodes[n].b
+    if type_called(n) { return }                 // P(1.0), as kelvinc says it (#859)
     if refuse_valueless_args(n) { return }
     if nodes[f].kind == N_TYPE {
         if tok_is(nodes[f].t, "IO") {
