@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #854.
+What is left, checked against the code after #855.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -112,6 +112,15 @@ What is left, checked against the code after #854.
     `println(s.map { ... })` is the same of both (#854 found).
   - `1.pretty(2)`: kelvinc's `this is a value kelvinc cannot see`, kc's
     `this is i64` (#854 found).
+  - `c.cstr` of a C enum's value, its number, which enums.md has and
+    kelvinc prints, `1`: kc's `enum color has no member 'cstr'`, and
+    `color has no member 'cstr'` before #854 (#855 found).
+  - A pointer to an enum with values, its member read or called,
+    `r.nosuch`: kelvinc's `'.nosuch' of struct shape^, a pointer: ...`,
+    kc's `of shape^`, with no `struct` (#855 found).
+  - A case of an enum with values called, `s.circle()`: C's error of
+    kelvinc's C, `no member named 'circle' in 'struct shape'`, and kc's
+    `this method is not known` (#855 found).
   - `(a, b) = (b, a)` is kelvinc's `what ',' gives is a value, and no
     place to set`, and built by kc.
   - `enum e { v(i64), w }`, a case written as a call: kelvinc's
@@ -136,6 +145,11 @@ What is left, checked against the code after #854.
 - Both, C's error where Kelvin's words could come (#810 found):
   - `String(x)` of an `i128` or a `u128`.
   - `x % 1`, `x & 1` and `x << 1` of a float.
+  - `color.green`, a C enum's value written with its type's name:
+    `use of undeclared identifier 'color'` (#855 found).
+- Both: a C enum's property called, `c.oct()` and `c.cstr()`, is `enum
+  color has no member 'oct'`, where it has one, `c.oct`; as of a
+  number's, #853, the attribute's sentence would fit (#855 found).
 - kelvinc: a program whose file has the name of a module of the
   prelude, math.k or f128.k, is read as that module, built without it:
   `d.sqrt()` in a math.k is `f64 has no member 'sqrt'`, and kc builds
@@ -201,16 +215,15 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #854 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #855 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P858 and P859, the details of #853 and #854, until reviewed; the
-  reviews confirmed every row to P857, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P860, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
@@ -218,7 +231,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 604 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1296 programs of tests/error in kelvinc's words
+- kc says each of the 1298 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -358,7 +371,7 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P857: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P860: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
-  #805, #809, #817, #822, #827, #845 and #852.
+  #805, #809, #817, #822, #827, #845, #852 and #855.

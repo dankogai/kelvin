@@ -16166,3 +16166,24 @@ and what differs beside it is listed.
 Details are provisional P859.
 
 There are 1928 tests, and all pass with clang and with gcc 15.
+
+### 902. The review, batch 44
+
+**Claude** pushed #853 and #854, each when clean and green.
+
+**User:** review P858 to P859
+
+**Claude** built both compilers at each number and at its parent
+and gave them the rows' statements: two sentences of P859 named
+kc of #850 where #853, the parent, is what was run; each amended,
+with floatingpoint.md's list of properties called and two tests
+that wrote a C enum's value as color.green. It ran what the rows
+left out, a union, an Optional, a Result and pointers to Arrays,
+Dictionaries and Sets, kept two as tests, and listed five faults,
+kc's refusal of a C enum's c.cstr among them. It made the review
+#855: P858 and P859 confirmed, as later numbers amend them, and
+P860, #855's own row, confirmed by #855.
+
+Details are P860, confirmed by #855 itself.
+
+There are 1930 tests, and all pass with clang and with gcc 15.
