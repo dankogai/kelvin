@@ -17226,6 +17226,7 @@ let fixed_list_fits(v:int64, y:int64):bool {
             x = nodes[x].next
             continue
         }
+        if type_called(x) { return false }               // [P(1.0)] of a [P]: a type's name called, as kelvinc says it (#861)
         if fn_name_refused(x, e) { return false }
         if nodes[x].kind == N_LIST && types[e].kind == Y_FIXED && (nodes[x].flag == 1 || nodes[x].ty >= 0) {   // a row that is zeros, [i64](2), or a compound literal, as kelvinc takes them since #773: of the row's shape
             var rl = $"an element of "

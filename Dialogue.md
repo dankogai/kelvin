@@ -16269,3 +16269,23 @@ P863 and P864 confirmed, as later numbers amend them, and P865,
 Details are P865, confirmed by #860 itself.
 
 There are 1942 tests, and all pass with clang and with gcc 15.
+
+### 908. a type's name called as a fixed array's element in kc
+
+**Claude** pushed #860, clean; a macOS job of its CI was given no
+runner, and was run again.
+
+**User:** fix the faults the review found
+
+**Claude** asked how a Task's and an Iterator's member should be said,
+and in how many numbers.
+
+**User:** kelvinc's sentence, of both; two numbers.
+
+**Claude** made #861, the first: kc says #859's sentence of a type's
+name called as an element of a fixed array of the type, as kelvinc
+does.
+
+Details are provisional P866.
+
+There are 1944 tests, and all pass with clang and with gcc 15.

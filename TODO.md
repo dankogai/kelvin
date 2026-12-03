@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #860.
+What is left, checked against the code after #861.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -121,10 +121,6 @@ What is left, checked against the code after #860.
   - `(P)(1.0)`, a program's struct, union or enum in parentheses
     called: kelvinc's `C casts are not Kelvin: ...`, kc's `'P' is a
     struct, not a function: ...`, where it was C's error (#859 found).
-  - A type's name called as an element of a fixed array of the type,
-    `let a:[P] = [P(1.0)]` or `[Color(1)]` of a `[Color]`: kelvinc's
-    `'P' is a struct, not a function: ...`, kc's `an element of [P] is
-    a P, and this is not one` (#860 found).
   - `let y = v(1)` of a variable of no function type: kelvinc's `'v' is
     a variable of f64, not a function: ...`, kc's `'y' needs a type`;
     `let y:f64 = v(1)` is the same of both (#859 found).
@@ -237,15 +233,16 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #860 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #861 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P865, and a review's own
-  detail row is confirmed by that review (#675).
+- P866, the details of #861, until reviewed; the reviews confirmed
+  every row to P865, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 
@@ -253,7 +250,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1308 programs of tests/error in kelvinc's words
+- kc says each of the 1310 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -339,7 +336,9 @@ The numbers:
   the faults review #857 found, `.cstr` of an Array, a Dictionary or a
   Set, `i.bits.cstr` among them, kc's sentence in kelvinc (#858); a
   struct's, a union's or an enum's name called, `color(1)` and `P(1)`,
-  an error in Kelvin's words in both (#859).
+  an error in Kelvin's words in both (#859); the fault review #860
+  found, a type's name called as a fixed array's element, `[P(1.0)]`,
+  its sentence in kc too (#861).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).
