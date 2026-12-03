@@ -8807,10 +8807,18 @@ static bool number_attribute(Type *t, const char *member) {
     t = t ? unqualified(t) : NULL;
     if (!t || t->kind != T_BASE || !t->name || !strncmp(t->name, "enum ", 5))
         return false;
+    if (is_f128(t)) /* x.cstr() of an f128, whose other attributes its module declares (#853) */
+        return !strcmp(member, "cstr") || !strcmp(member, "typename");
     bool b = !strcmp(t->name, "bool"), cld = !strcmp(t->name, "clongdouble");
     char c = b ? 'b' : type_class(t, &r);
     if (c != 'i' && c != 'f' && c != 'b')
         return false;
+    if (!strcmp(member, "cstr") || !strcmp(member, "typename")) /* the text and the type's name of any (#853) */
+        return true;
+    if (!strcmp(member, "hex") || !strcmp(member, "dec")) /* an integer's and a float's but C's long double's */
+        return c == 'i' || (c == 'f' && !cld);
+    if (!strcmp(member, "oct") || !strcmp(member, "bin")) /* an integer's */
+        return c == 'i';
     static const char *conv[] = {"f64", "f32", "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "i128", "u128",
                                  "bool", "size", "align", NULL};
     for (int i = 0; conv[i]; i++)

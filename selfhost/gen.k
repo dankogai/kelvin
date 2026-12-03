@@ -2420,15 +2420,21 @@ let f64_method_like(n:int64):bool {
 // .u128 and .bool, .size and .align of any; .f128 of any but a bool and
 // a clongdouble; .bits of an integer; .abs and .sign of a signed integer,
 // an f64 and an f32; .isNaN, .isInfinite, .isFinite, .exponent and
-// .significand of an f64 and an f32
+// .significand of an f64 and an f32; and (#853) .cstr and .typename of
+// any, an f128 too, .hex and .dec of an integer, an f64 and an f32, and
+// .oct and .bin of an integer
 let number_attr(y:int64, t:int64):bool {
     if y < 0 { return false }
+    if is_f128(y) { return tok_is(t, "cstr") || tok_is(t, "typename") }   // x.cstr() of an f128, whose other attributes its module declares (#853)
     let k:ykind = types[y].kind
     let b = k == Y_BOOL
     if !is_int_kind(k) && !is_float_kind(k) && !b { return false }
     if number_word(t) >= 0 || tok_is(t, "bool") || tok_is(t, "size") || tok_is(t, "align") { return !tok_is(t, "f128") || (!b && k != Y_CLD) }
     if tok_is(t, "bits") { return is_int_kind(k) }
     let f = k == Y_F64 || k == Y_F32
+    if tok_is(t, "cstr") || tok_is(t, "typename") { return true }   // the text and the type's name of any (#853)
+    if tok_is(t, "hex") || tok_is(t, "dec") { return is_int_kind(k) || f }   // an integer's and a float's but C's long double's
+    if tok_is(t, "oct") || tok_is(t, "bin") { return is_int_kind(k) }
     if tok_is(t, "abs") || tok_is(t, "sign") { return f || is_signed_kind(k) }
     return f && (tok_is(t, "isNaN") || tok_is(t, "isInfinite") || tok_is(t, "isFinite") || tok_is(t, "exponent") || tok_is(t, "significand"))
 }
@@ -3877,7 +3883,7 @@ let type_of(n:int64):int64 {
         if types[y].kind == Y_STRING && (tok_is(t, "has") || tok_is(t, "starts") || tok_is(t, "ends")) { return base_type(Y_BOOL) }
         if types[y].kind == Y_STRING && tok_is(t, "trim") { return y }                 // a new String
         if types[y].kind == Y_IO { return io_method_type(n) }                          // f.glob(p), f.chmod(m)... (#464)
-        if (is_int_kind(types[y].kind) || is_float_kind(types[y].kind) || types[y].kind == Y_BOOL) && number_member_said(n, y) { return 0 - 1 }   // d.sign(), d.nosuch() (#850), as kelvinc says it, before the declaration's type is asked
+        if (is_int_kind(types[y].kind) || is_float_kind(types[y].kind) || types[y].kind == Y_BOOL || (is_f128(y) && number_attr(y, t))) && number_member_said(n, y) { return 0 - 1 }   // d.sign(), d.nosuch() (#850), x.cstr() of an f128 (#853), as kelvinc says it, before the declaration's type is asked
         if (is_number_kind(types[y].kind) || types[y].kind == Y_STRUCT) && method_elsewhere(n) { return -1 }   // another type's method, as kelvinc says it (#539, #542)
         return base_type(Y_VOID)
     }

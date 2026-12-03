@@ -16135,3 +16135,21 @@ P857, #852's own row, confirmed by #852.
 Details are P857, confirmed by #852 itself.
 
 There are 1915 tests, and all pass with clang and with gcc 15.
+
+### 900. a number's property called
+
+**User:** fix the x.hex() fault the review found
+
+**Claude** found that kc also says this method is not known of a
+struct's member it has not, called, where kelvinc names its fields,
+and asked: numbers only, or structs too?
+
+**User:** Numbers only.
+
+**Claude** made #853: a number's property called, x.hex(), says to
+read it with no parentheses in both compilers, and listed kc's
+struct sentence.
+
+Details are provisional P858.
+
+There are 1918 tests, and all pass with clang and with gcc 15.

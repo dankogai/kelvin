@@ -278,6 +278,9 @@ println(3.141592653589793.hex)              // +0x1.921fb54442d18p+1
   - Where kelvinc cannot see the type, as in `getenv("HOME").oct` or
     `div(7, 2).hex`, the C compiler reports it, naming
     `kv_no_such_property`.
+  - A number's or a bool's called, `x.hex()` or `n.cstr()`, an f128's
+    `.cstr()` and `.typename()` too, is an error that says to read it
+    as `.hex`, with no parentheses (#853).
 - **A member a type does not have** is an error in Kelvin's words
   (#497), where it was C's.
   - A struct's names its fields: `Pt has no member 'z': its fields are x

@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #852.
+What is left, checked against the code after #853.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -97,6 +97,12 @@ What is left, checked against the code after #852.
   - `let q = b.flip(2)` of a bool: kelvinc's `'.flip()' of a bool
     takes nothing: it is b = !b`, and kc's `'q' needs a type` (#850
     found); `b.flip(2)` alone is the same of both.
+  - A struct's member it has not, called, `p.nosuch()`, `p.cstr()`,
+    `z.cstr()` of a cf64, `b.cstr()` of a BigInt, `x.oct()` of an
+    f128: kelvinc's `P has no member 'nosuch': its field is x`, kc's
+    `this method is not known`; and `x.oct` of an f128, kelvinc's
+    `'.oct' is a property of integers`, kc's `f128 has no member 'oct':
+    its fields are lo and hi` (#853 found).
   - `(a, b) = (b, a)` is kelvinc's `what ',' gives is a value, and no
     place to set`, and built by kc.
   - `enum e { v(i64), w }`, a case written as a call: kelvinc's
@@ -121,10 +127,6 @@ What is left, checked against the code after #852.
 - Both, C's error where Kelvin's words could come (#810 found):
   - `String(x)` of an `i128` or a `u128`.
   - `x % 1`, `x & 1` and `x << 1` of a float.
-- Both: a number's property called, `x.hex()`, `i.oct()`, `i.bin()`,
-  `x.dec()` and `x.cstr()`, is `f64 has no member 'hex'`, where it has
-  one, `x.hex`; the attribute's sentence, as of `x.sign()`, would fit
-  (#852 found).
 - kelvinc: a program whose file has the name of a module of the
   prelude, math.k or f128.k, is read as that module, built without it:
   `d.sqrt()` in a math.k is `f64 has no member 'sqrt'`, and kc builds
@@ -184,15 +186,16 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #852 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #853 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P857, and a review's own
-  detail row is confirmed by that review (#675).
+- P858, the details of #853, until reviewed; the reviews confirmed
+  every row to P857, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 
@@ -200,7 +203,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 604 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1283 programs of tests/error in kelvinc's words
+- kc says each of the 1286 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -277,7 +280,9 @@ The numbers:
   converter of text called kelvinc's sentence in kc, `"1.5".f64()`, a
   `.f64` of it no longer `.i64` (#850); `a.type(2)` of a number with
   it; an f128 in a program that imports BigInt, which kelvinc
-  refused, f128's declarations read before BigInt's (#851).
+  refused, f128's declarations read before BigInt's (#851); the
+  fault review #852 found, a number's property called, `x.hex()`, the
+  attribute's sentence in both (#853).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).
