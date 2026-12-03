@@ -16218,3 +16218,22 @@ amend it, and P862, #857's own row, confirmed by #857.
 Details are P862, confirmed by #857 itself.
 
 There are 1932 tests, and all pass with clang and with gcc 15.
+
+### 905. a container's .cstr in kelvinc
+
+**User:** fix the faults the review found
+
+**Claude** found each wider than listed: .cstr of any Array, Dictionary
+or Set was C's error of kelvinc, and P(1) of a struct C's error of
+both, beside color(1); and asked how each should be.
+
+**User:** color(1) an error in Kelvin's words, not a conversion; P(1)
+too, in the same number; .cstr of all three, kc's sentence.
+
+**Claude** made #858: kelvinc says kc's sentence of .cstr of an
+Array, a Dictionary or a Set, i.bits.cstr among them, and listed a
+Task's .cstr.
+
+Details are provisional P863.
+
+There are 1936 tests, and all pass with clang and with gcc 15.

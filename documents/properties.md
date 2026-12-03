@@ -288,6 +288,8 @@ println(3.141592653589793.hex)              // +0x1.921fb54442d18p+1
   - A pointer's names `p^.x`: `q.x` of a `Pt^`.
   - A String's, a Bytes's, an Array's, a Dictionary's, a Set's or an
     IO's names its document.
+    - `.cstr` of an Array, a Dictionary or a Set is one, `i.bits.cstr`
+      too: `print` shows them, and `.pretty` indents them (#858).
   - A number, a bool, an enum's value, a cstr and a fixed array have
     none.
     - Arithmetic, whose type C gives, is named by C's type of it

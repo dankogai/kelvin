@@ -10941,6 +10941,8 @@ static Expr *property(Expr *e, Token *name, char *member) {
             error_at(name->pos, "'.cstr' of an array: C arrays are not values; index it, or put it in a struct");
         if (t && t->kind == T_FUNC)
             error_at(name->pos, "'.cstr' of a function: a function has no text");
+        if (t && (is_array_owner(t) || is_dict_owner(t) || is_set_owner(t)))
+            reject_unknown_member(e, name, member); /* none, as kc says (#858): print shows it, and .pretty indents it */
         Expr *x = new_expr(E_PROPERTY, name->pos);
         x->a = e;
         x->text = member;

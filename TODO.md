@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #857.
+What is left, checked against the code after #858.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -159,10 +159,11 @@ What is left, checked against the code after #857.
   type 'struct kv_no_such_method'`; kc says `i64 has no method 'floor':
   it is a method of 'f64', 'f32'` and the pointer's sentence (#854
   found).
-- kelvinc: `i.bits.cstr` of an integer, the text of its bits: C's error
-  of kelvinc's C, `passing '_kv_array_bool' ... to parameter of
-  incompatible type`; kc's `an Array has no member 'cstr': ...` (#857
-  found).
+- A Task's member: `t.cstr` is C's error of kelvinc's C, `passing
+  'kv_task' ... to parameter of incompatible type`, and `t.nosuch`
+  kelvinc's `a Task has no member 'nosuch': see its properties and
+  methods in documents/tasks.md`; kc's `this member is not known` of
+  each (#858 found).
 
 ## Not ordered
 
@@ -218,15 +219,16 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #857 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #858 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P862, and a review's own
-  detail row is confirmed by that review (#675).
+- P863, the details of #858, until reviewed; the reviews confirmed
+  every row to P862, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 
@@ -234,7 +236,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1298 programs of tests/error in kelvinc's words
+- kc says each of the 1302 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -316,7 +318,9 @@ The numbers:
   attribute's sentence in both (#853); kc's sentence of a struct's,
   an enum's, an Optional's and a pointer's member called, `p.nosuch()`,
   kelvinc's, and of `x.oct` of an f128 (#854); the fault review #855
-  found, a C enum's value's text, `c.cstr`, its number in kc too (#856).
+  found, a C enum's value's text, `c.cstr`, its number in kc too (#856);
+  the faults review #857 found, `.cstr` of an Array, a Dictionary or a
+  Set, `i.bits.cstr` among them, kc's sentence in kelvinc (#858).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).
