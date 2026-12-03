@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #856.
+What is left, checked against the code after #857.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -144,6 +144,8 @@ What is left, checked against the code after #856.
   - `x % 1`, `x & 1` and `x << 1` of a float.
   - `color.green`, a C enum's value written with its type's name:
     `use of undeclared identifier 'color'` (#855 found).
+  - `color(1)`, a C enum's name called: `call to undeclared function
+    'color'` (#857 found).
 - Both: a C enum's property called, `c.oct()` and `c.cstr()`, is `enum
   color has no member 'oct'`, where it has one, `c.oct`; as of a
   number's, #853, the attribute's sentence would fit (#855 found).
@@ -156,6 +158,10 @@ What is left, checked against the code after #856.
   C's error of kelvinc's C, `passing ... to parameter of incompatible
   type 'struct kv_no_such_method'`; kc says `i64 has no method 'floor':
   it is a method of 'f64', 'f32'` and the pointer's sentence (#854
+  found).
+- kelvinc: `i.bits.cstr` of an integer, the text of its bits: C's error
+  of kelvinc's C, `passing '_kv_array_bool' ... to parameter of
+  incompatible type`; kc's `an Array has no member 'cstr': ...` (#857
   found).
 
 ## Not ordered
@@ -212,22 +218,21 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #856 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #857 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P861, the details of #856, until reviewed; the reviews confirmed
-  every row to P860, and a review's own detail row is confirmed by that
-  review (#675).
+- None: the reviews confirmed every row to P862, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 605 programs of tests/run and examples, and
+- kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1298 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -370,7 +375,7 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P860: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P862: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
-  #805, #809, #817, #822, #827, #845, #852 and #855.
+  #805, #809, #817, #822, #827, #845, #852, #855 and #857.

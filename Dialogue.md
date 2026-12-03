@@ -16199,3 +16199,22 @@ enum has no member 'cstr'.
 Details are provisional P861.
 
 There are 1931 tests, and all pass with clang and with gcc 15.
+
+### 904. The review, batch 45
+
+**Claude** pushed #856, clean and green.
+
+**User:** review P861
+
+**Claude** built both compilers at #856 and at its parent and gave
+them the row's statements: two sentences were wrong, the C kc
+writes, a copy where kelvinc writes the value itself, and a
+statement it called a string's that was no template; each amended.
+It ran c.cstr where the runs left it out, kept as a test, and listed
+two faults, i.bits.cstr C's error of kelvinc and color(1) C's error
+of both. It made the review #857: P861 confirmed, as later numbers
+amend it, and P862, #857's own row, confirmed by #857.
+
+Details are P862, confirmed by #857 itself.
+
+There are 1932 tests, and all pass with clang and with gcc 15.
