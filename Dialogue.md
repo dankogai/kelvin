@@ -16303,3 +16303,23 @@ runtime's fields, as kelvinc does.
 Details are provisional P867.
 
 There are 1948 tests, and all pass with clang and with gcc 15.
+
+### 910. The review, batch 47
+
+**Claude** pushed #861 and #862, clean and green.
+
+**User:** review P866 to P867
+
+**Claude** built both compilers at #862, at #861 and at #860 and gave
+them the rows' statements, each as they say. Where the runs left
+off it found that #862 made kc say a Task's and an Iterator's
+fmt(), toString(), bool() and number words called as members they
+have not, where kc had said kelvinc's own sentences; P867 was
+amended by a sentence and the fault listed, with four more found.
+It kept two tests and made the review #863: P866 and P867
+confirmed, as later numbers amend them, and P868, #863's own row,
+confirmed by #863.
+
+Details are P868, confirmed by #863 itself.
+
+There are 1950 tests, and all pass with clang and with gcc 15.

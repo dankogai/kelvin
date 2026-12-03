@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #862.
+What is left, checked against the code after #863.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -128,6 +128,23 @@ What is left, checked against the code after #862.
     'Task'`, kc's `'t' needs a type` (#859 found).
   - `struct Pair<T> { a: T }`: kelvinc's `expected ';' or a new line
     before '<'`, kc's `expected '{', found '<'` (#859 found).
+  - A Task's or an Iterator's `fmt()`, `toString()`, `bool()` or a
+    number word called, `t.fmt()`, `it.toString()`, `t.bool()`,
+    `t.f64()`: kelvinc's own sentence, `fmt() is not a method: ...` or
+    `'.bool' takes no arguments: ...`, and kc's `a Task has no member
+    'fmt': ...` since #862, where it said kelvinc's (#863 found).
+  - `t.copy()` of a Task and `it.copy()` of an Iterator: kelvinc's `a
+    Task has no member 'copy': ...`, kc's `a Task has no text: print
+    its value, 'await t'` (#863 found).
+  - A fixed array that infers its type, its first element a type's
+    name called, `let a = [P(1.0)]`, `[Color(1)]`, `[Shape(1.0)]` or
+    `[[P(1.0)]]`: kelvinc's `'P' is a struct, not a function: ...`,
+    kc's `'a' needs a type` (#863 found).
+  - A fixed array of a struct given where a fixed array parameter
+    goes, `sum1([{1.0}])` of `a:[P](1)`: kelvinc's `an array is not a
+    value here: write a compound literal, ...`, kc's `'a' of 'sum1' is
+    a P^, and this is not one`; of an `[i64](2)` the same of both (#863
+    found).
   - `(a, b) = (b, a)` is kelvinc's `what ',' gives is a value, and no
     place to set`, and built by kc.
   - `enum e { v(i64), w }`, a case written as a call: kelvinc's
@@ -172,6 +189,10 @@ What is left, checked against the code after #862.
   type 'struct kv_no_such_method'`; kc says `i64 has no method 'floor':
   it is a method of 'f64', 'f32'` and the pointer's sentence (#854
   found).
+- kelvinc: `t.bool` of a Task and `it.bool` of an Iterator, read, are
+  C's error of kelvinc's C, `operand of type 'kv_task' ... where
+  arithmetic or pointer type is required`; kc's `a Task has no member
+  'bool': ...` (#863 found).
 
 ## Not ordered
 
@@ -227,16 +248,15 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #862 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #863 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P866 and P867, the details of #861 and #862, until reviewed; the
-  reviews confirmed every row to P865, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P868, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
@@ -244,7 +264,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1314 programs of tests/error in kelvinc's words
+- kc says each of the 1316 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -393,7 +413,7 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P865: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P868: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
-  #805, #809, #817, #822, #827, #845, #852, #855, #857 and #860.
+  #805, #809, #817, #822, #827, #845, #852, #855, #857, #860 and #863.
