@@ -79,6 +79,9 @@ ordinary function, which may as well be called as always.
   - One given and dropped, as a line of its own, is an error: it would
     be awaited at once.
   - `let t:Task<R> = ...` says what it gives, which the call's must be.
+- **It has no text**: `print(t)` is an error, and `t.cstr`, `t.pretty`
+  and any member it has not are `a Task has no member 'cstr': see its
+  properties and methods in documents/tasks.md` (#862).
 - **kc** reads `async f(x)` and `await t` too (#313), of a Kelvin
   function, kc having no function values ([selfhost/README.md](../selfhost/README.md)).
 - **A thread each**: a call is a thread of the system's.

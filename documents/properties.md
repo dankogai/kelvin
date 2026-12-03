@@ -286,10 +286,12 @@ println(3.141592653589793.hex)              // +0x1.921fb54442d18p+1
   - A struct's names its fields: `Pt has no member 'z': its fields are x
     and y`.
   - A pointer's names `p^.x`: `q.x` of a `Pt^`.
-  - A String's, a Bytes's, an Array's, a Dictionary's, a Set's or an
-    IO's names its document.
+  - A String's, a Bytes's, an Array's, a Dictionary's, a Set's, an
+    IO's, a Task's or an Iterator's names its document.
     - `.cstr` of an Array, a Dictionary or a Set is one, `i.bits.cstr`
       too: `print` shows them, and `.pretty` indents them (#858).
+    - `.cstr` and `.pretty` of a Task or an Iterator are ones, which
+      have no text, and so is one called, `t.cstr()` (#862).
   - A number, a bool, an enum's value, a cstr and a fixed array have
     none.
     - Arithmetic, whose type C gives, is named by C's type of it
@@ -302,6 +304,8 @@ println(3.141592653589793.hex)              // +0x1.921fb54442d18p+1
       error of a suffix.
   - The runtime's own C fields, as `b.cap` and `s.b`, are no members:
     the error names `.capacity` or `.bytes`.
+    - `.job`, `.state` and `.drop` are among them, of any built-in
+      type, in kc too (#862).
     `.at` of a Bytes or an Array stays, a borrow.
   - A C struct's, or a value whose type kelvinc cannot see, the C
     compiler judges.

@@ -16289,3 +16289,17 @@ does.
 Details are provisional P866.
 
 There are 1944 tests, and all pass with clang and with gcc 15.
+
+### 909. a Task's and an Iterator's member
+
+**User:** fix the faults the review found
+
+**Claude** made #862, the second: a Task's and an Iterator's .cstr,
+and any member they have not, read or called, is kelvinc's sentence
+in both, as the user answered; .pretty too, whose sentence named
+'.cstr' as their text; and kc says .job, .state and .drop are the
+runtime's fields, as kelvinc does.
+
+Details are provisional P867.
+
+There are 1948 tests, and all pass with clang and with gcc 15.

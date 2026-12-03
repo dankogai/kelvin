@@ -101,6 +101,9 @@ let main():int32 {
   - `it.lazy.map(f)` and `it.lazy.filter(f)` make another Iterator,
     lazily (#327): see [Lazy](#lazy-slazymap-and-slazyfilter).
   - It has no text: `print` of one is an error.
+    - `it.cstr`, `it.pretty` and any member it has not are `an
+      Iterator has no member 'cstr': see its properties and methods in
+      documents/iterators.md` (#862).
 
 ### An iterator of the program's: `var T.next():E?`
 

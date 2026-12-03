@@ -2493,6 +2493,10 @@ let call_member_said(n:int64, y:int64):bool {
         }
         return false
     }
+    if k == Y_TASK || k == Y_ITER {                      // t.cstr(), it.nosuch(): a member it has not, as kelvinc says it (#862)
+        member_unknown(n, y)
+        return true
+    }
     if k != Y_STRUCT { return false }
     if tok_is(t, "fmt") || tok_is(t, "toString") || tok_is(t, "pretty") || tok_is(t, "bool") || number_word(t) >= 0 { return false }   // their own sentences, said where kc writes the call
     if (tok_is(t, "map") || tok_is(t, "filter") || tok_is(t, "reduce")) && has_method_named(y, "makeIterator") { return false }   // a Sequence's
@@ -4002,7 +4006,7 @@ let type_of(n:int64):int64 {
         if types[y].kind == Y_IO { return io_method_type(n) }                          // f.glob(p), f.chmod(m)... (#464)
         if (is_int_kind(types[y].kind) || is_float_kind(types[y].kind) || types[y].kind == Y_BOOL || (is_f128(y) && number_attr(y, t))) && number_member_said(n, y) { return 0 - 1 }   // d.sign(), d.nosuch() (#850), x.cstr() of an f128 (#853), as kelvinc says it, before the declaration's type is asked
         if (is_number_kind(types[y].kind) || types[y].kind == Y_STRUCT) && method_elsewhere(n) { return -1 }   // another type's method, as kelvinc says it (#539, #542)
-        if (types[y].kind == Y_STRUCT || types[y].kind == Y_PTR) && !failed && call_member_said(n, y) { return 0 - 1 }   // p.nosuch() (#854), as kelvinc says it, before the declaration's type is asked
+        if (types[y].kind == Y_STRUCT || types[y].kind == Y_PTR || types[y].kind == Y_TASK || types[y].kind == Y_ITER) && !failed && call_member_said(n, y) { return 0 - 1 }   // p.nosuch() (#854), t.cstr() (#862), as kelvinc says it, before the declaration's type is asked
         return base_type(Y_VOID)
     }
     if k == N_INDEX && int_bit_index(n) { return base_type(Y_BOOL) }   // x.bits[k], a bit of an integer (#530)
@@ -4894,9 +4898,16 @@ let member_unknown(n:int64, y:int64) {
             return
         }
     }
-    let kind = k == Y_STRING ? $"a String" : k == Y_BYTES ? $"a Bytes" : k == Y_ARRAY ? $"an Array" : k == Y_DICT ? $"a Dictionary" : k == Y_SET ? $"a Set" : k == Y_IO ? $"an IO" : $""
+    let kind = k == Y_STRING ? $"a String" : k == Y_BYTES ? $"a Bytes" : k == Y_ARRAY ? $"an Array" : k == Y_DICT ? $"a Dictionary" : k == Y_SET ? $"a Set" : k == Y_IO ? $"an IO" : k == Y_TASK ? $"a Task" : k == Y_ITER ? $"an Iterator" : $""   // a Task's and an Iterator's, as kelvinc's (#862)
+    if (k == Y_TASK || k == Y_ITER) && tok_is(t, "count") && nodes[n].kind == N_FIELD {   // read, as kelvinc says it (#862); t.count() the member's sentence
+        var e = $"'.count' is a property of arrays, and this is "
+        let w:String = kelvin_type_text(y)
+        e += &w
+        gen_error(n, e.cstr)
+        return
+    }
     if kind.count > 0 {
-        let runtime:bool = tok_is(t, "cap") || tok_is(t, "cp") || tok_is(t, "b") || tok_is(t, "len") || tok_is(t, "head") || tok_is(t, "hcap") || tok_is(t, "fp") || tok_is(t, "kind") || tok_is(t, "named")
+        let runtime:bool = tok_is(t, "cap") || tok_is(t, "cp") || tok_is(t, "b") || tok_is(t, "len") || tok_is(t, "head") || tok_is(t, "hcap") || tok_is(t, "job") || tok_is(t, "state") || tok_is(t, "drop") || tok_is(t, "fp") || tok_is(t, "kind") || tok_is(t, "named")   // job, state and drop too, as kelvinc's (#862)
         if runtime {
             m += tok_text(t)
             m += "' is the runtime's C field of "
@@ -4911,7 +4922,7 @@ let member_unknown(n:int64, y:int64) {
         e += " has no member '"
         e += tok_text(t)
         e += "': see its properties and methods in documents/"
-        e += k == Y_STRING ? "strings.md" : k == Y_BYTES ? "bytes.md" : k == Y_ARRAY ? "arrays.md" : k == Y_IO ? "io.md" : k == Y_SET ? "sets.md" : "dictionaries.md"
+        e += k == Y_STRING ? "strings.md" : k == Y_BYTES ? "bytes.md" : k == Y_ARRAY ? "arrays.md" : k == Y_IO ? "io.md" : k == Y_SET ? "sets.md" : k == Y_TASK ? "tasks.md" : k == Y_ITER ? "iterators.md" : "dictionaries.md"
         gen_error(n, e.cstr)
         return
     }
