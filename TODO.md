@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #859.
+What is left, checked against the code after #860.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -121,6 +121,10 @@ What is left, checked against the code after #859.
   - `(P)(1.0)`, a program's struct, union or enum in parentheses
     called: kelvinc's `C casts are not Kelvin: ...`, kc's `'P' is a
     struct, not a function: ...`, where it was C's error (#859 found).
+  - A type's name called as an element of a fixed array of the type,
+    `let a:[P] = [P(1.0)]` or `[Color(1)]` of a `[Color]`: kelvinc's
+    `'P' is a struct, not a function: ...`, kc's `an element of [P] is
+    a P, and this is not one` (#860 found).
   - `let y = v(1)` of a variable of no function type: kelvinc's `'v' is
     a variable of f64, not a function: ...`, kc's `'y' needs a type`;
     `let y:f64 = v(1)` is the same of both (#859 found).
@@ -172,11 +176,12 @@ What is left, checked against the code after #859.
   type 'struct kv_no_such_method'`; kc says `i64 has no method 'floor':
   it is a method of 'f64', 'f32'` and the pointer's sentence (#854
   found).
-- A Task's member: `t.cstr` is C's error of kelvinc's C, `passing
-  'kv_task' ... to parameter of incompatible type`, and `t.nosuch`
-  kelvinc's `a Task has no member 'nosuch': see its properties and
-  methods in documents/tasks.md`; kc's `this member is not known` of
-  each (#858 found).
+- A Task's or an Iterator's member: `t.cstr` and `it.cstr` are C's
+  error of kelvinc's C, `passing 'kv_task'` or `'kv_iter' ... to
+  parameter of incompatible type`, and `t.nosuch` kelvinc's `a Task has
+  no member 'nosuch': see its properties and methods in
+  documents/tasks.md`, an Iterator's its own; kc's `this member is not
+  known` of each (#858 and #860 found).
 
 ## Not ordered
 
@@ -232,16 +237,15 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #859 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #860 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P863 and P864, the details of #858 and #859, until reviewed; the
-  reviews confirmed every row to P862, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P865, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
@@ -249,7 +253,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1306 programs of tests/error in kelvinc's words
+- kc says each of the 1308 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -394,7 +398,7 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P862: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P865: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
-  #805, #809, #817, #822, #827, #845, #852, #855 and #857.
+  #805, #809, #817, #822, #827, #845, #852, #855, #857 and #860.

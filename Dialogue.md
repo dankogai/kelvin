@@ -16250,3 +16250,22 @@ listed what was found beside it.
 Details are provisional P864.
 
 There are 1940 tests, and all pass with clang and with gcc 15.
+
+### 907. The review, batch 46
+
+**Claude** pushed #858 and #859, clean and green.
+
+**User:** review P863 to P864
+
+**Claude** built both compilers at #859, at #858 and at #858's parent
+and gave them the rows' statements, each as they say; one sentence
+of P863, an Iterator's .cstr it had not tried, was amended, the
+Task's fault again. It ran each where the runs left it out, kept two
+as tests, and listed one fault, a type's name called as an element
+of a fixed array, kc's another sentence. It made the review #860:
+P863 and P864 confirmed, as later numbers amend them, and P865,
+#860's own row, confirmed by #860.
+
+Details are P865, confirmed by #860 itself.
+
+There are 1942 tests, and all pass with clang and with gcc 15.
