@@ -16187,3 +16187,15 @@ P860, #855's own row, confirmed by #855.
 Details are P860, confirmed by #855 itself.
 
 There are 1930 tests, and all pass with clang and with gcc 15.
+
+### 903. a C enum's value's text in kc
+
+**User:** fix the c.cstr fault the review found
+
+**Claude** made #856: kc writes c.cstr of a C enum's value, its
+number, as enums.md has it and kelvinc writes it, where it said the
+enum has no member 'cstr'.
+
+Details are provisional P861.
+
+There are 1931 tests, and all pass with clang and with gcc 15.

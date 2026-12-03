@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #855.
+What is left, checked against the code after #856.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -112,9 +112,6 @@ What is left, checked against the code after #855.
     `println(s.map { ... })` is the same of both (#854 found).
   - `1.pretty(2)`: kelvinc's `this is a value kelvinc cannot see`, kc's
     `this is i64` (#854 found).
-  - `c.cstr` of a C enum's value, its number, which enums.md has and
-    kelvinc prints, `1`: kc's `enum color has no member 'cstr'`, and
-    `color has no member 'cstr'` before #854 (#855 found).
   - A pointer to an enum with values, its member read or called,
     `r.nosuch`: kelvinc's `'.nosuch' of struct shape^, a pointer: ...`,
     kc's `of shape^`, with no `struct` (#855 found).
@@ -215,21 +212,22 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #855 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #856 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P860, and a review's own
-  detail row is confirmed by that review (#675).
+- P861, the details of #856, until reviewed; the reviews confirmed
+  every row to P860, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 604 programs of tests/run and examples, and
+- kc builds each of the 605 programs of tests/run and examples, and
   each prints what kelvinc's prints.
 - kc says each of the 1298 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
@@ -312,7 +310,8 @@ The numbers:
   fault review #852 found, a number's property called, `x.hex()`, the
   attribute's sentence in both (#853); kc's sentence of a struct's,
   an enum's, an Optional's and a pointer's member called, `p.nosuch()`,
-  kelvinc's, and of `x.oct` of an f128 (#854).
+  kelvinc's, and of `x.oct` of an f128 (#854); the fault review #855
+  found, a C enum's value's text, `c.cstr`, its number in kc too (#856).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

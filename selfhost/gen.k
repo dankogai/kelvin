@@ -9230,13 +9230,14 @@ let gen_shown_cstr(n:int64, a:int64, y:int64) {
 
 // whether n is x.cstr of a number, a bool, a cstr or another
 // pointer, as kelvinc's (#22, #462): its text in its block's storage, a
-// cstr's itself, another pointer's address, nowhere of a null one
+// cstr's itself, another pointer's address, nowhere of a null one; of a
+// C enum's value its number, as kelvinc's (#29, #856)
 let scalar_cstr(n:int64):bool {
     if nodes[n].kind != N_FIELD || !tok_is(nodes[n].t, "cstr") { return false }
     let y:int64 = type_of(nodes[n].a)
     if y < 0 { return false }
     let k = types[y].kind
-    return is_number_kind(k) || k == Y_BOOL || k == Y_CSTR || k == Y_PTR
+    return is_number_kind(k) || k == Y_BOOL || k == Y_CSTR || k == Y_PTR || enum_int(y)
 }
 
 // (a, b).cstr: kelvinc sees no type of a comma's value, so it writes C's
