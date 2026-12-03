@@ -16153,3 +16153,16 @@ struct sentence.
 Details are provisional P858.
 
 There are 1918 tests, and all pass with clang and with gcc 15.
+
+### 901. kc's sentence of a struct's member called
+
+**User:** fix the struct sentence kc differs on
+
+**Claude** made #854: kc says kelvinc's sentence of a struct's, an
+enum's, an Optional's and a pointer's member called, p.nosuch(), and
+of a case an enum with values has not, read; kelvinc is not changed,
+and what differs beside it is listed.
+
+Details are provisional P859.
+
+There are 1928 tests, and all pass with clang and with gcc 15.

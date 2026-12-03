@@ -1214,6 +1214,7 @@ let is_lazy_type(y:int64):bool
 let empty_kind(n:int64):int64    // prototypes: x.isEmpty (#435)
 let gen_is_empty(n:int64)
 let member_unknown(n:int64, y:int64)    // a prototype: kelvinc's error of a member not known (#497)
+let call_member_said(n:int64, y:int64):bool   // a prototype: kelvinc's error of a member called not known (#854)
 let bytes_field_type(n:int64):int64    // prototypes: a Bytes's (#439)
 let bytes_method_type(n:int64, y:int64):int64
 let gen_bytes_make(n:int64)
@@ -2464,11 +2465,77 @@ let number_member_said(n:int64, y:int64):bool {
     }
     if method_elsewhere(n) { return true }
     if failed { return true }
+    if nodes[n].a >= 0 && nodes[nodes[n].a].kind == N_NUM && !tok_is(nodes[nodes[n].a].t + 1, ")") {   // 1.nosuch() (#854): the literal's sentence, as of 1.nosuch and as kelvinc says it
+        member_unknown(n, y)
+        return true
+    }
     var m:String = kelvin_type_text(y)
     m += " has no member '"
     m += tok_text(t)
     m += "'"
     gen_error(n, m.cstr)
+    return true
+}
+
+// x.m(...) of a struct, an enum or a pointer to one whose type has no
+// member m (#854), as kelvinc says it: a struct's fields, an enum's
+// cases as its fields, a plain enum's name, a pointer's member; whether
+// it was said. A field of the name is no error here, f() of a field that
+// holds a function being the call's
+let call_member_said(n:int64, y:int64):bool {
+    let t:int64 = nodes[n].t
+    let k = types[y].kind
+    if k == Y_PTR && types[y].elem >= 0 {
+        let ek = types[types[y].elem].kind
+        if ek == Y_STRUCT || ek == Y_C || ek == Y_STRING || ek == Y_BYTES || ek == Y_ARRAY || ek == Y_DICT || ek == Y_SET || ek == Y_IO {
+            member_unknown(n, y)
+            return true
+        }
+        return false
+    }
+    if k != Y_STRUCT { return false }
+    if tok_is(t, "fmt") || tok_is(t, "toString") || tok_is(t, "pretty") || tok_is(t, "bool") || number_word(t) >= 0 { return false }   // their own sentences, said where kc writes the call
+    if (tok_is(t, "map") || tok_is(t, "filter") || tok_is(t, "reduce")) && has_method_named(y, "makeIterator") { return false }   // a Sequence's
+    if tok_is(t, "copy") && is_owner(y) { return false }
+    if enum_int(y) {
+        var e = $"enum "
+        e += tok_text(types[y].name)
+        e += " has no member '"
+        e += tok_text(t)
+        e += "'"
+        gen_error(n, e.cstr)
+        return true
+    }
+    let d:int64 = tagged_of(y)
+    let sd:int64 = d >= 0 ? d : decl_named(types[y].name, D_STRUCT)
+    if sd < 0 { return false }
+    var f:int64 = nodes[sd].a
+    while f >= 0 {
+        if same_text(nodes[f].t, t) { return false }
+        f = nodes[f].next
+    }
+    var e = $""
+    if d >= 0 {
+        let w:String = kelvin_type_text(y)
+        e += &w
+    } else {
+        e += tok_text(types[y].name)
+    }
+    e += " has no member '"
+    e += tok_text(t)
+    f = nodes[sd].a
+    if f < 0 {
+        e += "': it has no fields"
+    } else {
+        e += nodes[f].next >= 0 ? "': its fields are " : "': its field is "
+    }
+    while f >= 0 {
+        e += tok_text(nodes[f].t)
+        let g:int64 = nodes[f].next
+        if g >= 0 { e += nodes[g].next >= 0 ? ", " : " and " }
+        f = g
+    }
+    gen_error(n, e.cstr)
     return true
 }
 
@@ -3718,7 +3785,21 @@ let type_of(n:int64):int64 {
                 gen_error(n, w.cstr)
                 return -1
             }
-            gen_error(n, "this is no case of a value of this enum")
+            if tok_is(t, "hex") || tok_is(t, "oct") || tok_is(t, "bin") || tok_is(t, "dec") {   // s.oct of an enum with values or an Optional (#854), as kelvinc says it
+                gen_error(n, tok_is(t, "hex") ? "'.hex' is a property of integers, of f32/f64, and of pointers and functions" : tok_is(t, "dec") ? "'.dec' is a property of integers and of f32/f64" : tok_is(t, "oct") ? "'.oct' is a property of integers" : "'.bin' is a property of integers")
+                return -1
+            }
+            var w:String = kelvin_type_text(y)          // as kelvinc says it (#854), where kc said this is no case of a value of this enum
+            w += " has no case '"
+            w += tok_text(t)
+            w += "': the cases are "
+            var m = nodes[d].a
+            while m >= 0 {
+                w += tok_text(nodes[m].t)
+                if nodes[m].next >= 0 { w += ", " }
+                m = nodes[m].next
+            }
+            gen_error(n, w.cstr)
             return -1
         }
         let yk:ykind = types[y].kind
@@ -3885,6 +3966,7 @@ let type_of(n:int64):int64 {
         if types[y].kind == Y_IO { return io_method_type(n) }                          // f.glob(p), f.chmod(m)... (#464)
         if (is_int_kind(types[y].kind) || is_float_kind(types[y].kind) || types[y].kind == Y_BOOL || (is_f128(y) && number_attr(y, t))) && number_member_said(n, y) { return 0 - 1 }   // d.sign(), d.nosuch() (#850), x.cstr() of an f128 (#853), as kelvinc says it, before the declaration's type is asked
         if (is_number_kind(types[y].kind) || types[y].kind == Y_STRUCT) && method_elsewhere(n) { return -1 }   // another type's method, as kelvinc says it (#539, #542)
+        if (types[y].kind == Y_STRUCT || types[y].kind == Y_PTR) && !failed && call_member_said(n, y) { return 0 - 1 }   // p.nosuch() (#854), as kelvinc says it, before the declaration's type is asked
         return base_type(Y_VOID)
     }
     if k == N_INDEX && int_bit_index(n) { return base_type(Y_BOOL) }   // x.bits[k], a bit of an integer (#530)
@@ -4804,6 +4886,22 @@ let member_unknown(n:int64, y:int64) {
     }
     if sd >= 0 && tok_is(t, "hex") {                     // as kelvinc says it, of a struct with no such field
         gen_error(n, "'.hex' is a property of integers, of f32/f64, and of pointers and functions")
+        return
+    }
+    if sd >= 0 && (tok_is(t, "oct") || tok_is(t, "bin") || tok_is(t, "dec")) {   // x.oct of an f128 (#854), as kelvinc says it
+        var e = $"'."
+        e += tok_text(t)
+        e += tok_is(t, "dec") ? "' is a property of integers and of f32/f64" : "' is a property of integers"
+        gen_error(n, e.cstr)
+        return
+    }
+    if enum_int(y) {                                     // c.nosuch of a plain enum's value (#854), as kelvinc says it
+        var e = $"enum "
+        e += tok_text(types[y].name)
+        e += " has no member '"
+        e += tok_text(t)
+        e += "'"
+        gen_error(n, e.cstr)
         return
     }
     if sd >= 0 {
@@ -12326,6 +12424,7 @@ let gen_method_of(n:int64) {
         gen_error(n, m.cstr)
     } else if !method_elsewhere(n) {
         if y >= 0 && (is_int_kind(yk) || is_float_kind(yk) || yk == Y_BOOL) && number_member_said(n, y) { return }   // i.nosuch() (#850): kelvinc's words, where kc said this method is not known
+        if y >= 0 && call_member_said(n, y) { return }   // p.nosuch() of a struct, an enum or a pointer (#854), as kelvinc says it
         gen_error(n, "this method is not known")
     }
 }

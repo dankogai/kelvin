@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #853.
+What is left, checked against the code after #854.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -97,12 +97,21 @@ What is left, checked against the code after #853.
   - `let q = b.flip(2)` of a bool: kelvinc's `'.flip()' of a bool
     takes nothing: it is b = !b`, and kc's `'q' needs a type` (#850
     found); `b.flip(2)` alone is the same of both.
-  - A struct's member it has not, called, `p.nosuch()`, `p.cstr()`,
-    `z.cstr()` of a cf64, `b.cstr()` of a BigInt, `x.oct()` of an
-    f128: kelvinc's `P has no member 'nosuch': its field is x`, kc's
-    `this method is not known`; and `x.oct` of an f128, kelvinc's
-    `'.oct' is a property of integers`, kc's `f128 has no member 'oct':
-    its fields are lo and hi` (#853 found).
+  - A C struct's member it has not, called, `d.nosuch()` of a
+    `div_t`: C's error of kelvinc's C, `no member named 'nosuch' in
+    'div_t'`, and kc's `this method is not known`; read, `d.nosuch`,
+    C's error of each, at another column (#854 found).
+  - A pointer to a fixed array, its member called, `r.nosuch()`:
+    kelvinc's `[f64](1)^ has no member 'nosuch'`, kc's `this method is
+    not known` (#854 found).
+  - A field called, `p.x(1)` of an f64: C's error of kelvinc's C,
+    `called object type 'double' is not a function ...`, and kc's `this
+    method is not known` (#854 found).
+  - `let m = s.map { $0 * 2 }` of a struct with no makeIterator():
+    kelvinc's sentence of a Sequence, kc's `'m' needs a type`;
+    `println(s.map { ... })` is the same of both (#854 found).
+  - `1.pretty(2)`: kelvinc's `this is a value kelvinc cannot see`, kc's
+    `this is i64` (#854 found).
   - `(a, b) = (b, a)` is kelvinc's `what ',' gives is a value, and no
     place to set`, and built by kc.
   - `enum e { v(i64), w }`, a case written as a call: kelvinc's
@@ -131,6 +140,12 @@ What is left, checked against the code after #853.
   prelude, math.k or f128.k, is read as that module, built without it:
   `d.sqrt()` in a math.k is `f64 has no member 'sqrt'`, and kc builds
   it (#811 found).
+- kelvinc: a literal's method of another type, `1.floor()`, and a
+  pointer to a struct called by another type's method, `r.norm()`, are
+  C's error of kelvinc's C, `passing ... to parameter of incompatible
+  type 'struct kv_no_such_method'`; kc says `i64 has no method 'floor':
+  it is a method of 'f64', 'f32'` and the pointer's sentence (#854
+  found).
 
 ## Not ordered
 
@@ -186,16 +201,16 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #853 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #854 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P858, the details of #853, until reviewed; the reviews confirmed
-  every row to P857, and a review's own detail row is confirmed by that
-  review (#675).
+- P858 and P859, the details of #853 and #854, until reviewed; the
+  reviews confirmed every row to P857, and a review's own detail row is
+  confirmed by that review (#675).
 
 ## Resolved
 
@@ -203,7 +218,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 604 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1286 programs of tests/error in kelvinc's words
+- kc says each of the 1296 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -282,7 +297,9 @@ The numbers:
   it; an f128 in a program that imports BigInt, which kelvinc
   refused, f128's declarations read before BigInt's (#851); the
   fault review #852 found, a number's property called, `x.hex()`, the
-  attribute's sentence in both (#853).
+  attribute's sentence in both (#853); kc's sentence of a struct's,
+  an enum's, an Optional's and a pointer's member called, `p.nosuch()`,
+  kelvinc's, and of `x.oct` of an f128 (#854).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).
