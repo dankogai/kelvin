@@ -6540,6 +6540,39 @@ let resolve_op(n:int64) {
         return
     }
     targets[n] = d
+    var p:int64 = nodes[d].a                             // 1.over(3) + d of an f64 where the overload takes an i64: refused, the user's answer, as kelvinc says it (#878)
+    var x:int64 = a
+    while p >= 0 && x >= 0 && !failed {
+        let py:int64 = nodes[p].ty
+        let xy:int64 = f128_lit_form(x) ? 0 - 1 : type_of(x)
+        if py >= 0 && xy >= 0 && is_int_kind(types[py].kind) && is_float_kind(types[xy].kind) {
+            let other:int64 = x == a ? yb : ya
+            var m = $"'"
+            m += tok_text(t)
+            m += "' of "
+            let ow:String = kelvin_type_text(!unary && other >= 0 ? other : py)
+            m += &ow
+            let pw:String = kelvin_type_text(py)
+            let xw:String = kelvin_type_text(xy)
+            m += " takes "
+            m += article_of(&pw)
+            m += " "
+            m += &pw
+            m += " here, and this is "
+            m += article_of(&xw)
+            m += " "
+            m += &xw
+            m += ": write "
+            m += &pw
+            m += "("
+            if nodes[x].kind == N_ID { m += tok_text(nodes[x].t) } else { m += "x" }
+            m += ") to cut it"
+            gen_error(x, m.cstr)
+            return
+        }
+        p = nodes[p].next
+        x = nodes[x].next
+    }
 }
 
 // whether n is +x of a Kelvin struct, a union or an enum with values

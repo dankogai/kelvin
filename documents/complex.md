@@ -263,6 +263,9 @@ A complex number of two `i64`s (#819): `ci64(3, -4)`, or `3 - 4.i`.
   - `cf64(z)` and `cf32(z)` of a `ci64` are its parts as floats.
 - **Operators**: `+`, `-`, `*`, `/`, `%` and unary `-`, with a `ci64`
   or an `i64` on either side; `==` and `!=`; `+=` and its kin.
+  - A float there is refused, as a rational's is (#878): `z * d` of an
+    f64 is `'*' of ci64 takes an i64 here, and this is an f64: write
+    i64(d) to cut it`.
   - `+`, `-` and `*` are exact; a part past an `i64` is C's, as an
     `i64`'s own is.
   - `a / b` is cut toward zero in each part, as C's quotient of

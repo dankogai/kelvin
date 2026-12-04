@@ -16540,3 +16540,14 @@ refused by kc, which had written nothing of it.
 Details are provisional P882.
 
 There are 1990 tests, and all pass with clang and with gcc 15.
+
+### 925. an f64 beside an i64's overload refused
+
+**Claude** made #878, as the user answered: an f64 beside an
+operator's overload that takes an i64 is refused in both, a literal
+with a fraction in kc's words and a variable in the operator's,
+write i64(d) to cut it.
+
+Details are provisional P883.
+
+There are 1993 tests, and all pass with clang and with gcc 15.

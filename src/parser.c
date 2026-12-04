@@ -9472,6 +9472,10 @@ static void f128_beside(Expr *e, const char *op, Expr *a, Expr *b, Type **ta, Ty
         *ta = arg_type(a);
 }
 
+static void reject_unfit_literal(Expr *x, Type *target);
+static bool f128_literal_form(Expr *v);
+static int number_rank(const char *n);
+static Type *seen_number_type(Expr *e);
 static Expr *resolve_operator(Expr *e, const char *op, Expr *a, Expr *b) {
     Decl *r;
     Type *ta = arg_type(a), *tb = b ? arg_type(b) : NULL;
@@ -9519,6 +9523,30 @@ static Expr *resolve_operator(Expr *e, const char *op, Expr *a, Expr *b) {
         call->cands = maybe;
         call->unseen = unseen_args(&maybe, args, b ? 2 : 1);
         typed_literals(call);
+    }
+    /* 1.over(3) + 1.5 where the overload takes an i64: a literal with a
+       fraction is refused, as kc refuses it, where C cut it (#878) */
+    for (int k = 0; d && k < call->items.len && k < d->params.len; k++)
+        reject_unfit_literal(call->items.data[k], param_type(((Var *)d->params.data[k])->type));
+    /* 1.over(3) + d of an f64 where the overload takes an i64: refused,
+       the user's answer, where C cut it (#878) */
+    for (int k = 0; d && k < call->items.len && k < d->params.len; k++) {
+        Expr *x = call->items.data[k];
+        Type *pt = unqualified(param_type(((Var *)d->params.data[k])->type));
+        Type *xt = f128_literal_form(x) ? NULL : seen_number_type(x); /* d and d * 2 */
+        xt = xt ? unqualified(xt) : NULL;
+        if (!pt || pt->kind != T_BASE || !xt || xt->kind != T_BASE ||
+            (!number_rank(pt->name) && strcmp(pt->name, "i8") && strcmp(pt->name, "i16") && strcmp(pt->name, "u8") &&
+             strcmp(pt->name, "u16")))
+            continue;
+        if (strcmp(xt->name, "f64") && strcmp(xt->name, "f32") && strcmp(xt->name, "clongdouble"))
+            continue;
+        Type *ot = call->items.len == 2 ? unqualified(value_type(call->items.data[1 - k])) : NULL;
+        bare_tags = true;
+        char *on = kelvin_type(ot ? ot : pt), *pn = kelvin_type(pt), *xn = kelvin_type(xt);
+        bare_tags = false;
+        error_at(x->pos, "'%s' of %s takes %s %s here, and this is %s %s: write %s(%s) to cut it", op, on, article(pn), pn,
+                 article(xn), xn, pn, x->kind == E_IDENT ? x->text : "x");
     }
     /* an operator is lent an owner operand, which its caller keeps: one an
        expression gives is held, and freed after; a var parameter is given

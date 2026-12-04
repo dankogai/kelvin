@@ -75,6 +75,10 @@ floating-point number rounds: `1.over(3) + 1.over(6)` is `(1/2)`. It is
 - **Arithmetic:** `+`, `-`, `*`, `/` and the prefix `-`, of two
   rationals of one width, and of a rational and an integer on either
   side: `a + 1`, `2 * a`, `1 / a`.
+  - A float there is refused (#878): `a + 1.5` is `1.5 has a
+    fraction, and i64 has none`, and `a + d` of an f64 `'+' of rat64
+    takes an i64 here, and this is an f64: write i64(d) to cut it`; a
+    float literal with no fraction, `2.0`, is an integer.
   - `+=` and its kin follow: `acc += 1.over(i)`.
   - `+a`, the prefix, is `a`'s value, as of any type with a unary `-`
     (#563); of a `BigRat` variable it is a new one.

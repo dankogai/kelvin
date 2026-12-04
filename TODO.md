@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #877.
+What is left, checked against the code after #878.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -159,13 +159,10 @@ What is left, checked against the code after #877.
     (#877 found).
   - A bool where a struct goes, `var b:pt = true`: kelvinc's `'b' is a
     pt, and this is a number`, C's error of kc's C (#813 found).
-  - A literal with a fraction where an operator's overload takes an
-    i64, `1.over(3) + 1.5` of a rat64: kelvinc takes its integer part,
-    `(4/3)`, and kc says `1.5 has a fraction, and i64 has none` (#812
-    found); `ci64(1, 2) + 1.5` the same (#819 found).
-- Both: an f64 where an operator's overload takes an i64 is cut to its
-  integer part, as C converts it: `1.over(3) + d` of 1.5 is `(4/3)`
-  (#812 found).
+- Both: a literal with a fraction beside a `ci128`'s operator, `ci128(1,
+  2) + 1.5`, is cut to 1, as C converts it, where a variable is refused
+  and a `ci64`'s literal too: the check of a literal knows no `i128`
+  (#878 found).
 - Both, C's error where Kelvin's words could come (#810 found):
   - `String(x)` of an `i128` or a `u128`.
   - `x % 1`, `x & 1` and `x << 1` of a float.
@@ -244,24 +241,24 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #877 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #878 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882, the details of #877, until reviewed; the reviews confirmed
-  every row to P881, and a review's own detail row is confirmed by that
-  review (#675).
+- P882 and P883, the details of #877 and #878, until reviewed; the
+  reviews confirmed every row to P881, and a review's own detail row is
+  confirmed by that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 611 programs of tests/run and examples, and
+- kc builds each of the 612 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1351 programs of tests/error in kelvinc's words
+- kc says each of the 1353 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -376,7 +373,9 @@ The numbers:
   `-d` inferred in kelvinc too, `c ? 3 : 4` where an f128 goes and `c ?
   i64.max : i64.min` built by both, `{.p.x = 1.0}` built by kc, and
   `(a, b) = (b, a)` kelvinc's error in kc, where it wrote nothing
-  (#877).
+  (#877); an f64 beside an operator's overload that takes an i64,
+  `1.over(3) + 1.5` and `+ d`, refused in both, the user's answer
+  (#878).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).
