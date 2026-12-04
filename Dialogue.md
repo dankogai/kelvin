@@ -16390,3 +16390,20 @@ found 'int', as kelvinc does, where it said the type has no member.
 Details are provisional P872.
 
 There are 1962 tests, and all pass with clang and with gcc 15.
+
+### 915. The review, batch 49
+
+**User:** review P872
+
+**Claude** built both compilers at #867 and at #866 and gave them
+the row's 36 statements, each as it says, and 34 more where its
+runs left off, a keyword after a call's '.', an element's, a
+member's and where a value is set among them. It found a method's
+own .int, a designated {.int = ...} and a stray \ or @ differing,
+none of #867, and listed them. It kept two tests and made the
+review #868: P872 confirmed, as later numbers amend it, and P873,
+#868's own row, confirmed by #868.
+
+Details are P873, confirmed by #868 itself.
+
+There are 1964 tests, and all pass with clang and with gcc 15.
