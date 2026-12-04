@@ -16572,3 +16572,14 @@ case written as a call, Task(1), [P] of braces and a Task by ':='.
 Details are provisional P885.
 
 There are 2009 tests, and all pass with clang and with gcc 15.
+
+### 928. kelvinc's sentences of values in kc
+
+**Claude** made #881, as the user answered: kc says kelvinc's
+sentence of a call no overload fits, a fixed array's element, an
+f128's choice, b.flip(2), v(1), s.map(f) and a method's own .cstr,
+and both spell RegExp with no struct.
+
+Details are provisional P886.
+
+There are 2018 tests, and all pass with clang and with gcc 15.

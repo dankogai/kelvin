@@ -300,6 +300,8 @@ let ys = Array(fixed)            // a copy of a fixed array; Array(&xs) a copy o
     `ws.append("lit")`, and a `T` or `none` an Optional,
     `os.append(4)`; another type is an error, `an element of
     Array<String> is a String, and this is a number`.
+  - So of a fixed array's element, `a[0] = "x"` of an `[f64]`: `an
+    element is an f64, and this is text`, in kc as in kelvinc (#881).
   - **Properties** `count`, `capacity`, `at` (the elements as a `T^`),
     `size`, `typename`.
 - **Slices** (#68): `xs[lo..<hi]`, `xs[lo...hi]`, `xs[lo...]` to the

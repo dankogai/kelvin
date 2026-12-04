@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #880.
+What is left, checked against the code after #881.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -59,27 +59,12 @@ What is left, checked against the code after #880.
   found):
   - `(2 ** 10).typename`, a power of two literals: kelvinc's `i32`,
     kc's `i64` (#819 found).
-  - `Kelvin.pow(x, x)` of what none of the prelude's fits, and
-    `Kelvin.abs("a")`: kelvinc's sentence ends at `fits none of its 16
-    overloads`, and kc's goes on with C's function of the name (#824
-    found).
   - `(Nope){1.0, 2.0}`, a compound literal of a name that is no type:
     C's `unknown type name` of kelvinc's C, and kc's `expected ';' or a
     new line before '{'` (#822 found).
-  - `a[i] = v` of a fixed array, `[f64]`, `[f128]`, `[cf64]`, where v
-    is not an element: kelvinc's `an element is an f64, and this is
-    text`, and C's error of kc, `assigning to 'double' from
-    incompatible type ...`, of a clongdouble in an `[f128]` too (#847
-    found).
-  - A choice of a clongdouble and a literal where an f128 goes, `let
-    x:f128 = c ? q : 1.0`: kelvinc's `this is a number`, kc's `this is
-    a clongdouble: the two do not mix ...` (#847 found).
   - `"1".f128()`, an f128 of text called: C's error of kelvinc's C,
     `member reference base type 'char[2]' ...`, and kc's `this method
     is not known` (#850 found).
-  - `let q = b.flip(2)` of a bool: kelvinc's `'.flip()' of a bool
-    takes nothing: it is b = !b`, and kc's `'q' needs a type` (#850
-    found); `b.flip(2)` alone is the same of both.
   - A C struct's member it has not, called, `d.nosuch()` of a
     `div_t`: C's error of kelvinc's C, `no member named 'nosuch' in
     'div_t'`, and kc's `this method is not known`; read, `d.nosuch`,
@@ -93,25 +78,11 @@ What is left, checked against the code after #880.
   - A field called, `p.x(1)` of an f64: C's error of kelvinc's C,
     `called object type 'double' is not a function ...`, and kc's `this
     method is not known` (#854 found).
-  - `let m = s.map { $0 * 2 }` of a struct with no makeIterator():
-    kelvinc's sentence of a Sequence, kc's `'m' needs a type`;
-    `println(s.map { ... })` is the same of both (#854 found).
   - `1.pretty(2)`: kelvinc's `this is a value kelvinc cannot see`, kc's
     `this is i64` (#854 found).
   - A case of an enum with values called, `s.circle()`: C's error of
     kelvinc's C, `no member named 'circle' in 'struct shape'`, and kc's
     `this method is not known` (#855 found).
-  - `let y = v(1)` of a variable of no function type: kelvinc's `'v' is
-    a variable of f64, not a function: ...`, kc's `'y' needs a type`;
-    `let y:f64 = v(1)` is the same of both (#859 found).
-  - A method's own `.cstr` where its result is another type, `return
-    .cstr` of an f64: kelvinc's sentence at the word, `'M.bad' returns
-    an f64, and this is cstr`, kc's at the '.', a column before (#869
-    found).
-  - A method's call no overload of fits, `r.test("ab")` of a RegExp:
-    kelvinc's `'.test' of struct RegExp takes no such arguments: it has
-    2 overloads, and these fit none`, kc's `no method 'test' of RegExp
-    takes these arguments` (#870 found).
   - `let y = i32.bits`, an attribute an integer type has not:
     kelvinc's `'i32' is a type; convert a value with i32(v)`, kc's `'y'
     needs a type` (#877 found).
@@ -138,6 +109,19 @@ What is left, checked against the code after #880.
   - `(Task)(1)`: kelvinc's `C casts are not Kelvin: ...`, kc's
     `expected an expression, found 'Task'`, a column after (#880
     found).
+  - A global's value is not checked in Kelvin's words by kc: `let
+    gx:f128 = gc ? gq : 1.0` of a clongdouble `gq`, kelvinc's `'gx' is
+    an f128, and this is a number`, C's error of kc's C; `let gx:f64 =
+    "a"` and `let gx:P = 1.0` so (#881 found).
+  - `h(c ? q : 1.0)` of an `h(x:f128)` and a clongdouble `q`:
+    kelvinc's `h takes f128 here, and this is clongdouble: C's function
+    of the name is not called ...`, kc's `'x' of 'h' is an f128, and
+    this is a number` (#881 found).
+  - `return p.size` of a struct's own `size` where a cstr is returned:
+    kelvinc's `this is a number`, kc's `this is u64` (#881 found).
+  - `bp^.add("x")` of `let bp := &b`, a let's borrow, no overload
+    fitting: kelvinc's `'.add' of const box takes no such arguments`,
+    kc's `of box` (#881 found).
 - Both: a literal with a fraction beside a `ci128`'s operator, `ci128(1,
   2) + 1.5`, is cut to 1, as C converts it, where a variable is refused
   and a `ci64`'s literal too: the check of a literal knows no `i128`
@@ -220,14 +204,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #880 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #881 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 to P885, the details of #877 to #880, until reviewed; the
+- P882 to P886, the details of #877 to #881, until reviewed; the
   reviews confirmed every row to P881, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -237,7 +221,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 612 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1369 programs of tests/error in kelvinc's words
+- kc says each of the 1378 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -360,7 +344,12 @@ The numbers:
   (#879); kelvinc's sentences in kc of `struct P { let x:f128 }`, `let
   p = P{1.0}`, `(unsigned long)d`, `(P)(1.0)`, `struct Pair<T>`, `enum
   e { v(i64), w }`, `Task(1)`, `[P]({.x = 1.0})` and a Task given by
-  `:=` (#880).
+  `:=` (#880); kelvinc's sentences of values in kc, `Kelvin.abs("a")`'s
+  ending at its overloads, a fixed array's element, a choice of a
+  clongdouble and a literal where an f128 goes, `let q = b.flip(2)`,
+  `let y = v(1)`, a method's own `.cstr` at the word, `r.test("ab")` as
+  `'.test' of RegExp takes no such arguments` in both, and `let m =
+  s.map(f)` of a struct whose makeIterator gives no iterator (#881).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

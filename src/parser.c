@@ -2274,13 +2274,16 @@ static void reject_value_call(Expr *callee) {
         Decl *d = functions.data[j];
         hides = !d->recv && !d->op && !strcmp(d->name, callee->text);
     }
+    bare_tags = true; /* 'p' is a variable of P, no struct before it, Kelvin's spelling, as kc names it (#881) */
+    char *shown = kelvin_type(t);
+    bare_tags = false;
     if (hides)
         error_at(callee->pos, "'%s' is a variable here, of %s, which hides the function of its name: rename one "
                               "of them",
-                 callee->text, kelvin_type(t));
+                 callee->text, shown);
     error_at(callee->pos, "'%s' is a variable of %s, not a function: what is called is a function or a variable "
                           "of a function type",
-             callee->text, kelvin_type(t));
+             callee->text, shown);
 }
 
 /* T(...) of a struct, a union or an enum of the program, no function of
@@ -4056,7 +4059,9 @@ static Expr *parse_postfix_steps(Expr *e) {
                 }
                 if (mcands.len > 1) { /* the overload the arguments fit (#158), as a function's (#41) */
                     List maybe;
+                    bare_tags = true; /* '.test' of RegExp, no struct before it, Kelvin's spelling (#881) */
                     const char *what = strfmt("'.%s' of %s", member, kelvin_type(value_type(e)));
+                    bare_tags = false;
                     chosen = choose(&mcands, (Expr **)x->items.data, x->items.len, &maybe, name->pos, what);
                     if (!chosen && maybe.len == 1)
                         chosen = maybe.data[0];

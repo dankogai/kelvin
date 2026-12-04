@@ -414,6 +414,14 @@ let gen_error(n:int64, what:cstr) {
 // an error of a value v at its place as kelvinc has it (#757): a member
 // read's at its ., o.n, where kc said it at the member's name
 let value_error(v:int64, what:cstr) {
+    let t:int64 = nodes[v].t
+    if nodes[v].kind == N_FIELD && nodes[v].a >= 0 && (tok_is(t, "cstr") || tok_is(t, "hex") || tok_is(t, "dec") || tok_is(t, "oct") || tok_is(t, "bin") || tok_is(t, "size") || tok_is(t, "align") || tok_is(t, "addr") || tok_is(t, "isNull")) {
+        let ry:int64 = type_of(nodes[v].a)               // x.cstr, .cstr, x.hex: a property, kelvinc's at its name (#881); a struct's field of the name at its .
+        if !(ry >= 0 && types[ry].kind == Y_STRUCT && struct_of(ry) >= 0 && field_type(ry, t) >= 0) {
+            gen_error(v, what)
+            return
+        }
+    }
     if nodes[v].kind == N_FIELD && tok_is(nodes[v].t - 1, ".") {
         tok_error(nodes[v].t - 1, what)
         return
@@ -1802,8 +1810,7 @@ let method_chosen(n:int64, f:int64):int64 {
         let ay:int64 = names_type(a) || nodes[a].kind == N_TYPE ? 0 - 1 : type_of(a)
         var m = $"'."
         m += tok_text(w)
-        m += "' of "
-        if ay >= 0 && struct_of(ay) >= 0 { m += nodes[struct_of(ay)].flag == 1 ? "union " : "struct " }   // as kelvinc names a struct here
+        m += "' of "                                     // RegExp, no struct before it, Kelvin's spelling, as kelvinc names it now (#881)
         let what:String = ay >= 0 ? kelvin_type_text(ay) : kelvin_name(nodes[f].c)
         m += &what
         m += " fits more than one of its overloads equally: convert an argument, as in 'x as f64'"
@@ -1833,6 +1840,20 @@ let method_chosen(n:int64, f:int64):int64 {
                 return best
             }
             b = nodes[b].next
+        }
+        if some.count > 1 {                              // '.test' of RegExp takes no such arguments: it has 2 overloads, and these fit none, as kelvinc says it (#881)
+            let a:int64 = nodes[n].a
+            let ay:int64 = names_type(a) || nodes[a].kind == N_TYPE ? 0 - 1 : type_of(a)
+            var m = $"'."
+            m += tok_text(w)
+            m += "' of "
+            let what:String = ay >= 0 ? kelvin_type_text(ay) : kelvin_name(nodes[f].c)
+            m += &what
+            m += " takes no such arguments: it has "
+            m += String(some.count)
+            m += " overloads, and these fit none"
+            gen_error(n, m.cstr)
+            return best
         }
         var m = $"no method '"
         m += tok_text(w)
@@ -3000,9 +3021,72 @@ let unary_promoted(v:int64):bool {
     return tok_is(nodes[v].t, "~") && is_float_kind(k)
 }
 
+// v(1) of a variable v of no function type, kelvinc's sentence at the
+// name (#620, #683); and of a name that is a function's too
+let var_called_error(f:int64) {
+    let w:String = kelvin_type_text(var_type(nodes[f].t))
+    var m = $"'"
+    m += tok_text(nodes[f].t)
+    if fn_named(nodes[f].t) >= 0 {
+        m += "' is a variable here, of "
+        m += &w
+        m += ", which hides the function of its name: rename one of them"
+    } else {
+        m += "' is a variable of "
+        m += &w
+        m += ", not a function: what is called is a function or a variable of a function type"
+    }
+    tok_error(nodes[f].t, m.cstr)                        // at the name, as kelvinc's (#683)
+}
+
+// s.map(f), s.filter(f), s.reduce(x, f) of a struct y whose makeIterator
+// is no Sequence's, kelvinc's sentence
+let sequence_maker_error(n:int64, y:int64) {
+    var m = $"a Sequence gives a fresh iterator by its makeIterator(), a let method that takes nothing and gives a value whose 'var next():T?' gives each value: write 'let "
+    let w:String = kelvin_type_text(y)
+    m += &w
+    m += ".makeIterator():I'"
+    gen_error(n, m.cstr)
+}
+
+// what kelvinc says of v before it asks a declaration's type (#881): v(1)
+// of a variable of no function type, b.flip(2) of a bool, and s.map(f) of
+// a struct whose makeIterator is no Sequence's, in an operand and a
+// choice's arm too; whether it was said
+let said_before_type(v:int64):bool {
+    if v < 0 || failed { return failed }
+    let k:nkind = nodes[v].kind
+    if k == N_BIN { return said_before_type(nodes[v].a) || said_before_type(nodes[v].b) }
+    if k == N_UNARY { return said_before_type(nodes[v].a) }
+    if k == N_COND { return said_before_type(nodes[v].a) || said_before_type(nodes[v].b) || said_before_type(nodes[v].c) }
+    if k == N_CALL && nodes[nodes[v].a].kind == N_ID && var_type(nodes[nodes[v].a].t) >= 0 {
+        let f:int64 = nodes[v].a
+        let vk:ykind = types[var_type(nodes[f].t)].kind
+        if vk == Y_C || vk == Y_TYPEOF || callee_type(f) >= 0 { return failed }
+        var_called_error(f)
+        return true
+    }
+    if k != N_METHOD { return false }
+    let y:int64 = type_of(nodes[v].a)
+    if failed { return true }
+    if y < 0 { return false }
+    let t:int64 = nodes[v].t
+    if types[y].kind == Y_BOOL && tok_is(t, "flip") && nodes[v].b >= 0 {
+        gen_error(v, "'.flip()' of a bool takes nothing: it is b = !b")
+        return true
+    }
+    let own:String = tok_text(t)
+    if types[y].kind == Y_STRUCT && struct_of(y) >= 0 && (tok_is(t, "map") || tok_is(t, "filter") || tok_is(t, "reduce")) && has_method_named(y, "makeIterator") && !has_method_named(y, own.cstr) && walked_elem(y) < 0 {
+        sequence_maker_error(v, y)
+        return true
+    }
+    return failed
+}
+
 // kelvinc's words of a variable whose type is not seen: 'x' needs a type
 let needs_type(n:int64) {
     if nodes[n].a >= 0 && list_type_called(nodes[n].a) { return }   // let a = [P(1.0)]: the type's name called, as kelvinc says it first (#865)
+    if nodes[n].a >= 0 && said_before_type(nodes[n].a) { return }   // let y = v(1), let q = b.flip(2), let m = s.map(f): kelvinc's sentence first (#881)
     if nodes[n].kind == S_VAR && nodes[n].a >= 0 && owner_method_missing(nodes[n].a) { return }
     if nodes[n].kind == S_VAR && nodes[n].a >= 0 && cstr_math_said(nodes[n].a) { return }   // var n = s - s of a cstr: a cstr is no cursor, as kelvinc says it first (#796)
     var m = $"'"
@@ -6282,9 +6366,12 @@ let call_target(n:int64):int64 {
         var why = name.copy()
         why += "(...) fits none of its "
         why += String(fn_overloads.get(name, 0))
-        why += " overloads: C's function of the name is not called where a Kelvin function has it (#223); declare C's beside them, as in 'let "
-        why += &name
-        why += "(x:f64):f64'"
+        why += " overloads"
+        if !name.has(".") {                               // Kelvin.f(...) and T.f(...): C has no function of the name, and the sentence ends there, as kelvinc's (#881)
+            why += ": C's function of the name is not called where a Kelvin function has it (#223); declare C's beside them, as in 'let "
+            why += &name
+            why += "(x:f64):f64'"
+        }
         gen_error(n, why.cstr)
         d = first
     }
@@ -6391,6 +6478,7 @@ let f128_side_type(v:int64, y:int64):int64 {
     if failed { return 0 - 1 }
     if is_f128(y) && bool_shape(v) { return base_type(Y_BOOL) }   // a < b, !b (#846): a bool by its shape, f128(b), as kelvinc's
     if untyped_arith(v) {
+        if nodes[v].kind == N_COND { return 0 - 1 }      // c ? q : 1.0, a choice kelvinc types not: no type, a number, as kelvinc's arithmetic_type has it (#881), where kc took q's
         if !is_f128(y) || literal_arith(v) != 0 { return 0 - 1 }
         return arith_one_type(v)
     }
@@ -10788,19 +10876,7 @@ let gen_call(n:int64) {
     if failed { return }
     let vk:ykind = nodes[f].kind == N_ID && var_type(nodes[f].t) >= 0 ? types[var_type(nodes[f].t)].kind : Y_VOID
     if nodes[f].kind == N_ID && var_type(nodes[f].t) >= 0 && vk != Y_C && vk != Y_TYPEOF {   // a variable of no function type, as kelvinc's (#620); of what only C sees, C's to call (#696)
-        let w:String = kelvin_type_text(var_type(nodes[f].t))
-        var m = $"'"
-        m += tok_text(nodes[f].t)
-        if fn_named(nodes[f].t) >= 0 {
-            m += "' is a variable here, of "
-            m += &w
-            m += ", which hides the function of its name: rename one of them"
-        } else {
-            m += "' is a variable of "
-            m += &w
-            m += ", not a function: what is called is a function or a variable of a function type"
-        }
-        tok_error(nodes[f].t, m.cstr)                    // at the name, as kelvinc's (#683)
+        var_called_error(f)                              // its sentence, needs_type's too (#881)
         return
     }
     let d = call_target(n)                          // the overload its arguments fit (#234)
@@ -12530,11 +12606,7 @@ let gen_method_of(n:int64) {
         m += "(text, base)"
         gen_error(n, m.cstr)
     } else if yk == Y_STRUCT && struct_of(y) >= 0 && (tok_is(t, "map") || tok_is(t, "filter") || tok_is(t, "reduce")) && has_method_named(y, "makeIterator") {   // as kelvinc says it
-        var m = $"a Sequence gives a fresh iterator by its makeIterator(), a let method that takes nothing and gives a value whose 'var next():T?' gives each value: write 'let "
-        let w:String = kelvin_type_text(y)
-        m += &w
-        m += ".makeIterator():I'"
-        gen_error(n, m.cstr)
+        sequence_maker_error(n, y)                       // its sentence, needs_type's too (#881)
     } else if tok_is(t, "fmt") || tok_is(t, "toString") {   // shelved (#22), as kelvinc says it
         var m:String = tok_text(t)
         m += "() is not a method: a value's text is 'x.cstr', and String(x.cstr) a String (#22, #55)"
@@ -18806,6 +18878,9 @@ let gen_assign(n:int64) {
             lead += &w
             lead += " is"
             if !typed_value_ok(nodes[n].b, types[hy].elem, &lead) { return }
+        } else if hy >= 0 && (types[hy].kind == Y_FIXED || types[hy].kind == Y_PTR) && types[hy].elem >= 0 {   // a fixed array's and a pointer's, an element is an f64, and this is text, as kelvinc says it (#881), where it was C's error
+            let el = $"an element is"
+            if !typed_value_ok(nodes[n].b, types[hy].elem, &el) { return }
         }
     }
     if !named && tok_is(t, ":=") && nodes[lhs].kind == N_DEREF && (is_number_kind(yk) || yk == Y_BOOL || struct_of(y) >= 0) {
