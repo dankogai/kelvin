@@ -145,6 +145,8 @@ kv_string kv_string_u64(unsigned long long v);
 kv_string kv_string_f32(float v);
 kv_string kv_string_f64(double v);
 kv_string kv_string_f80(long double v);
+kv_string kv_string_i128(__int128 v); /* String(x) of an i128 and a u128 (#886) */
+kv_string kv_string_u128(unsigned __int128 v);
 /* Base64 (#155): b.toBase64(url, nopad) and Bytes.fromBase64(text), which takes
    either alphabet, with or without padding, and skips blanks; a letter that is
    neither ends the program */
@@ -225,6 +227,7 @@ kv_string kv_string_lit(const void *p, size_t n);
     signed char: kv_string_i64, short: kv_string_i64, int: kv_string_i64, long: kv_string_i64, long long: kv_string_i64, \
     unsigned char: kv_string_u64, unsigned short: kv_string_u64, unsigned: kv_string_u64, \
     unsigned long: kv_string_u64, unsigned long long: kv_string_u64, \
+    __int128: kv_string_i128, unsigned __int128: kv_string_u128, /* (#886) */ \
     float: kv_string_f32, double: kv_string_f64, long double: kv_string_f80, \
     default: kv_string_text)(x)
 /* s.append(x): a codepoint, text, a String borrow, or a String an expression gives, which is freed */

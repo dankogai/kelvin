@@ -2336,24 +2336,37 @@ static void reject_field_call(Expr *callee, Token *open) {
              article(shown), shown, read);
 }
 
+/* the struct, union or enum a callee names, a block's and a nested one's
+   too (#886), or NULL */
+static Decl *called_record(Expr *callee) {
+    if (callee->paren)
+        return NULL;
+    if (callee->kind == E_IDENT) /* one defined in a function too, q(1) (#886) */
+        return binding_index(callee->text) < 0 && !function_named(callee->text) ? record_spelled(callee->text) : NULL;
+    if (callee->kind == E_FIELD && callee->a && (callee->a->kind == E_IDENT || callee->a->kind == E_FIELD))
+        return nested_record(called_record(callee->a), callee->text); /* a nested one, shape.inner(1) (#886) */
+    return NULL;
+}
+
 /* T(...) of a struct, a union or an enum of the program, no function of
    its name (#859): C's error said only that no function is declared */
 static void reject_type_call(Expr *callee) {
-    if (callee->kind != E_IDENT || callee->paren || binding_index(callee->text) >= 0 || function_named(callee->text))
-        return;
-    Decl *r = record_named(callee->text);
+    Decl *r = called_record(callee);
     if (!r || !r->has_body || ((r->kind == D_ENUM || r->tagged) && !r->members.len))
         return; /* an empty enum is C's error, as kc leaves it */
     const char *n = record_spelling(r);
+    Pos at = callee->pos;
+    for (Expr *w = callee; w->kind == E_FIELD; w = w->a) /* shape.inner(1) at its first name (#886) */
+        at = w->a->pos;
     if (r->kind == D_ENUM)
-        error_at(callee->pos, "'%s' is an enum, not a function: a value of it is an enumerator, '%s', or 'v as %s'", n,
+        error_at(at, "'%s' is an enum, not a function: a value of it is an enumerator, '%s', or 'v as %s'", n,
                  ((Var *)r->members.data[0])->name, n);
     if (r->tagged) {
         Var *c = r->members.data[0];
-        error_at(callee->pos, "'%s' is an enum with values, not a function: a value of it is a case, '%s.%s%s'", n, n,
+        error_at(at, "'%s' is an enum with values, not a function: a value of it is a case, '%s.%s%s'", n, n,
                  c->name, c->type ? "(v)" : "");
     }
-    error_at(callee->pos, "'%s' is a %s, not a function: write a value of it in braces, '{...}'", n,
+    error_at(at, "'%s' is a %s, not a function: write a value of it in braces, '{...}'", n,
              r->kind == D_UNION ? "union" : "struct");
 }
 
@@ -2951,9 +2964,17 @@ static Expr *parse_postfix_steps(Expr *e) {
             Type *cvt = value_type(e) ? unqualified(value_type(e)) : NULL; /* the value's own type's attribute */
             bool own_attr = conv_attr && conv_attr->attribute && conv_attr->recv && cvt && cvt->kind == T_BASE &&
                             !strcmp(cvt->name, conv_attr->recv->name);
-            if (call && is_converter(name) && !converter_is_field(e, member) && !own_attr)
+            if (call && is_converter(name) && !converter_is_field(e, member) && !own_attr) {
+                if (is_float_name(member)) /* a float is read with no base: its attribute (#886) */
+                    error_at(name->pos, "'.%s' takes no arguments: read it as '.%s', with no parentheses", member,
+                             member);
                 error_at(name->pos, "'.%s' takes no arguments: read text in a base with %s(text, base)", member,
                          member); /* x.f64() of an f128 is its attribute's sentence, below (#850) */
+            }
+            /* "1".f128() of text, as "1".f64() says it (#886), where C's error came */
+            if (call && !strcmp(member, "f128") && !converter_is_field(e, member) &&
+                (e->kind == E_STRING || is_text_expr(e) || is_cstr(value_type(e)) || is_string(value_type(e))))
+                error_at(name->pos, "'.f128' takes no arguments: read it as '.f128', with no parentheses");
             if (call && !is_method_name(member)) { /* a function of the type is called by the type's name (#111) */
                 Decl *record;
                 if (expr_class(e, &record) == 's' && record && record->name &&
@@ -4008,6 +4029,15 @@ static Expr *parse_postfix_steps(Expr *e) {
                 }
                 Decl *mrec;
                 Type *mrt = value_type(e) ? unqualified(value_type(e)) : NULL;
+                if (!mrt && !m) { /* 1.floor(), (1 + 2).norm() of literals, an i64's, and true.floor(), as kc says
+                                     it (#886), where C's _Generic refused it */
+                    Type *bt = literal_arithmetic(e) ? base_type(literal_arithmetic(e), e->pos) : arg_type(e);
+                    if (bt && bt->kind == T_BASE && bt->name && (literal_arithmetic(e) || !strcmp(bt->name, "bool")))
+                        mrt = bt;
+                }
+                if (!m && mrt && mrt->kind == T_PTR && !method_candidates(e, member).len)
+                    reject_unknown_member(e, name, member); /* r.len() of a P^, another type's method: the pointer's
+                                                               sentence, as of r.nosuch() and as kc says it (#886) */
                 char mcls = mrt && mrt->kind == T_BASE && strncmp(mrt->name, "enum ", 5) ? type_class(mrt, &mrec) : 'u';
                 bool mbool = mrt && mrt->kind == T_BASE && mrt->name && !strcmp(mrt->name, "bool"); /* b.abs() (#850), as kc lists it */
                 if (!m && (mcls == 'i' || mcls == 'f' || mbool || (mcls == 's' && !record_has_field(mrec, member))) &&
@@ -4516,6 +4546,14 @@ static Expr *parse_primary(void) {
         /* C.f(...) (#416): `as C` names no namespace; a header's names are bare */
         error_at(t->pos, "'C.%s' names nothing: '#import <x.h> as C' brings a header's names in bare, so write '%s'",
                  peek_at(2)->text, peek_at(2)->text);
+    if (t->kind == TK_IDENT && is_p(peek2(), ".") && peek_at(2)->kind == TK_IDENT && binding_index(t->text) < 0 &&
+        !function_named(t->text)) { /* color.green of C's enum (#886): its enumerators are bare */
+        Decl *r = record_spelled(t->text);
+        for (int i = 0; r && r->kind == D_ENUM && !r->tagged && i < r->members.len; i++)
+            if (!strcmp(((Var *)r->members.data[i])->name, peek_at(2)->text))
+                error_at(t->pos, "'%s.%s' names nothing: a C enum's values are bare, so write '%s'", t->text,
+                         peek_at(2)->text, peek_at(2)->text);
+    }
     if (is_kw(t, "_Generic")) /* left out on purpose (#397) */
         error_at(t->pos, "'_Generic' is C11's, left out on purpose: a function of one name takes several types by "
                          "overloads, 'let f(x:i64)' and 'let f(x:f64)', and kelvinc chooses, or has C choose (#41)");
@@ -8903,7 +8941,14 @@ static void resolve_call_of(Expr *call);
 static bool number_attribute(Type *t, const char *member) {
     Decl *r;
     t = t ? unqualified(t) : NULL;
-    if (!t || t->kind != T_BASE || !t->name || !strncmp(t->name, "enum ", 5))
+    if (t && t->kind == T_BASE && t->name && !strncmp(t->name, "enum ", 5)) { /* c.oct() of a plain enum (#886): an i32's
+                                                                                 but its conversions and .f128 */
+        if (!plain_enum_of(t) || is_converter(&(Token){.kind = TK_KEYWORD, .text = (char *)member}) ||
+            !strcmp(member, "f128"))
+            return false;
+        return number_attribute(base_type("i32", t->pos), member);
+    }
+    if (!t || t->kind != T_BASE || !t->name)
         return false;
     if (is_f128(t)) /* x.cstr() of an f128, whose other attributes its module declares (#853) */
         return !strcmp(member, "cstr") || !strcmp(member, "typename");

@@ -572,6 +572,14 @@ kv_string kv_string_f80(long double v) { /* String(x) of a clongdouble (#810) */
     uint8_t buf[KV_CSTR_SCALAR];
     return kv_string_text(kv_cstr_f80(v, buf));
 }
+kv_string kv_string_i128(__int128 v) { /* String(x) of an i128 (#886) */
+    uint8_t buf[KV_CSTR_SCALAR];
+    return kv_string_text(kv_cstr_i128(v, buf));
+}
+kv_string kv_string_u128(unsigned __int128 v) { /* and of a u128 (#886) */
+    uint8_t buf[KV_CSTR_SCALAR];
+    return kv_string_text(kv_cstr_u128(v, buf));
+}
 
 /* s.escape() and s.unescape() (#164) are written in Kelvin, in
    runtime/string.k (#290) */

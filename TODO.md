@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #885.
+What is left, checked against the code after #886.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -51,13 +51,10 @@ What is left, checked against the code after #885.
   - `(Nope){1.0, 2.0}`, a compound literal of a name that is no type:
     C's `unknown type name` of kelvinc's C, and kc's `expected ';' or a
     new line before '{'` (#822 found).
-  - `"1".f128()`, an f128 of text called: C's error of kelvinc's C,
-    `member reference base type 'char[2]' ...`, and kc's `this method
-    is not known` (#850 found).
-  - A C struct's member it has not, called, `d.nosuch()` of a
-    `div_t`: C's error of kelvinc's C, `no member named 'nosuch' in
-    'div_t'`, and kc's `this method is not known`; read, `d.nosuch`,
-    C's error of each, at another column (#854 found); a designator of
+  - A C struct's member it has not, `d.nosuch()` of a `div_t` and
+    `d.nosuch` read: C's error of each, `no member named 'nosuch' in
+    'div_t'`, at another column, kc's C writing a body deeper (#854
+    found, #886); a designator of
     one, `{.nosuch = 1}`, the same (#873 found); and a value C refuses
     in a designator of its member, `{.d.quot = "a"}`, kelvinc's C
     writing `const struct H` where kc's writes `struct H` (#877 found).
@@ -80,28 +77,18 @@ What is left, checked against the code after #885.
   + 1e40`, is taken: the check of a literal knows an `i128`'s fraction,
   not its range; kelvinc's `x` is `i128.max` and kc's another (#885
   found).
-- Both, C's error where Kelvin's words could come (#810 found):
-  - `String(x)` of an `i128` or a `u128`.
-  - `color.green`, a C enum's value written with its type's name:
-    `use of undeclared identifier 'color'` (#855 found).
-  - A struct or an enum defined in a function, its name called,
-    `q(1)`: `call to undeclared function 'q'` (#859 found).
-  - A nested struct's name called, `shape.inner(1)`: kelvinc's C, `use
-    of undeclared identifier 'shape'`, and kc's, `call to undeclared
-    function 'shape__inner'` (#859 found).
-- Both: a C enum's property called, `c.oct()` and `c.cstr()`, is `enum
-  color has no member 'oct'`, where it has one, `c.oct`; as of a
-  number's, #853, the attribute's sentence would fit (#855 found).
-- kelvinc: a program whose file has the name of a module of the
-  prelude, math.k or f128.k, is read as that module, built without it:
-  `d.sqrt()` in a math.k is `f64 has no member 'sqrt'`, and kc builds
-  it (#811 found).
-- kelvinc: a literal's method of another type, `1.floor()`, and a
-  pointer to a struct called by another type's method, `r.norm()`, are
-  C's error of kelvinc's C, `passing ... to parameter of incompatible
-  type 'struct kv_no_such_method'`; kc says `i64 has no method 'floor':
-  it is a method of 'f64', 'f32'` and the pointer's sentence (#854
-  found).
+- kc, where it differs from kelvinc, found by #886:
+  - `r.nosuch()` and `r.len()` of an `i64^`: kelvinc's `i64^ has no
+    member 'nosuch'`, kc's `this method is not known`; of a `color^`,
+    a pointer to a C enum, kc's `'.nosuch' of color^, a pointer: its
+    member is 'r^.nosuch'`, the sentence of a `P^`'s.
+  - `bool("1", 2)`: kelvinc's `bool(...) reads no text`, kc's `a base
+    is for reading an integer from text; bool(...) takes one value`.
+- Both: `"1".bool()` says `read text in a base with bool(text, base)`,
+  which `bool` has not (#886 found).
+- Both: `color.nosuch`, `color.typename` and `color.size` of a C enum,
+  and `q.size` of a struct defined in a block, are C's error of each,
+  at another column; `color.green` names its sentence (#886 found).
 
 ## Not ordered
 
@@ -161,14 +148,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #885 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #886 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 to P890, the details of #877 to #885, until reviewed; the
+- P882 to P891, the details of #877 to #886, until reviewed; the
   reviews confirmed every row to P881, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -176,9 +163,9 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 616 programs of tests/run and examples, and
+- kc builds each of the 618 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1405 programs of tests/error in kelvinc's words
+- kc says each of the 1412 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -325,7 +312,14 @@ The numbers:
   and `atan2` at a 0, an infinity and a NaN C's, `BigFloat`'s `atan2`
   of a `y` below 0 beside `-inf` -pi, an f128's `x.sign = 2` an error
   before it is built, its `x += b` of a bool 1 or 0, and `ci128(1, 2) +
-  1.5` refused, as a `ci64`'s is (#885).
+  1.5` refused, as a `ci64`'s is (#885); the C's-error group and
+  kelvinc's own two, each in Kelvin's words: `"1".f128()` and
+  `"1.5".f64()` `read it as '.f64', with no parentheses`, the user's
+  answer, `String(x)` of an `i128` its text, `color.green` `names
+  nothing`, `q(1)` and `shape.inner(1)` #859's sentences at the first
+  name, the user's answer, `c.oct()` the attribute's sentence,
+  `1.floor()` and `r.norm()` kc's sentences in kelvinc, a program
+  named math.k built, and `d.nosuch()` C's error of both (#886).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

@@ -2451,6 +2451,10 @@ let f64_method_like(n:int64):bool {
 // .oct and .bin of an integer
 let number_attr(y:int64, t:int64):bool {
     if y < 0 { return false }
+    if enum_int(y) {                                     // c.oct() of a plain enum (#886): an i32's but its conversions and .f128, as kelvinc's
+        if number_word(t) >= 0 || tok_is(t, "bool") || tok_is(t, "f128") { return false }
+        return number_attr(base_type(Y_I32), t)
+    }
     if is_f128(y) { return tok_is(t, "cstr") || tok_is(t, "typename") }   // x.cstr() of an f128, whose other attributes its module declares (#853)
     let k:ykind = types[y].kind
     let b = k == Y_BOOL
@@ -2729,22 +2733,26 @@ let word_misused(n:int64, written:bool):bool {
 let type_called(n:int64):bool {
     if failed { return true }
     if nodes[n].kind != N_CALL || nodes[nodes[n].a].kind != N_ID { return false }
-    let w:int64 = nodes[nodes[n].a].t
-    if w < 0 || w >= eof_pos || var_type(w) >= 0 || decl_named(w, D_FN) >= 0 { return false }
+    let a:int64 = nodes[n].a
+    let at:int64 = type_written.get(a, nodes[a].t)       // shape.inner(1) at shape (#886)
+    let w:int64 = type_uses.get(a, nodes[a].t)          // q(1) of a block's q, its own token (#886)
+    if at < 0 || at >= eof_pos || var_type(at) >= 0 || decl_named(at, D_FN) >= 0 { return false }
     let s:int64 = decl_named(w, D_STRUCT)
     let e:int64 = decl_named(w, D_ENUM)
+    let name:String = kelvin_name(w)                     // q and shape.inner, as kelvinc spells them (#886)
     var m = $"'"
-    m += tok_text(w)
+    m += &name
     if e >= 0 && nodes[e].flag != 1 && nodes[e].a >= 0 {
         m += "' is an enum, not a function: a value of it is an enumerator, '"
-        m += tok_text(nodes[nodes[e].a].t)
+        let first:int64 = nodes[nodes[e].a].t
+        m += tok_text(local_own_of.get(tok_text(first), first))   // a block's enumerator by its own name (#886)
         m += "', or 'v as "
-        m += tok_text(w)
+        m += &name
         m += "'"
     } else if e >= 0 && nodes[e].a >= 0 {
         let c:int64 = nodes[e].a
         m += "' is an enum with values, not a function: a value of it is a case, '"
-        m += tok_text(w)
+        m += &name
         m += "."
         m += tok_text(nodes[c].t)
         if nodes[c].ty >= 0 { m += "(v)" }
@@ -2756,7 +2764,7 @@ let type_called(n:int64):bool {
     } else {
         return false
     }
-    tok_error(w, m.cstr)
+    tok_error(at, m.cstr)
     return true
 }
 
@@ -4213,7 +4221,7 @@ let type_of(n:int64):int64 {
         if types[y].kind == Y_STRING && (tok_is(t, "has") || tok_is(t, "starts") || tok_is(t, "ends")) { return base_type(Y_BOOL) }
         if types[y].kind == Y_STRING && tok_is(t, "trim") { return y }                 // a new String
         if types[y].kind == Y_IO { return io_method_type(n) }                          // f.glob(p), f.chmod(m)... (#464)
-        if (is_int_kind(types[y].kind) || is_float_kind(types[y].kind) || types[y].kind == Y_BOOL || (is_f128(y) && number_attr(y, t))) && number_member_said(n, y) { return 0 - 1 }   // d.sign(), d.nosuch() (#850), x.cstr() of an f128 (#853), as kelvinc says it, before the declaration's type is asked
+        if (is_int_kind(types[y].kind) || is_float_kind(types[y].kind) || types[y].kind == Y_BOOL || ((is_f128(y) || enum_int(y)) && number_attr(y, t))) && number_member_said(n, y) { return 0 - 1 }   // d.sign(), d.nosuch() (#850), x.cstr() of an f128 (#853) and c.oct() of a plain enum (#886), as kelvinc says it, before the declaration's type is asked
         if (is_number_kind(types[y].kind) || types[y].kind == Y_STRUCT) && method_elsewhere(n) { return -1 }   // another type's method, as kelvinc says it (#539, #542)
         if (types[y].kind == Y_STRUCT || types[y].kind == Y_PTR || types[y].kind == Y_TASK || types[y].kind == Y_ITER) && !failed && call_member_said(n, y) { return 0 - 1 }   // p.nosuch() (#854), t.cstr() (#862), as kelvinc says it, before the declaration's type is asked
         return base_type(Y_VOID)
@@ -12737,13 +12745,19 @@ let gen_method_of(n:int64) {
             }
             gen_error(w, m.cstr)
         }
-    } else if (number_word(t) >= 0 || tok_is(t, "bool")) && (nodes[n].b >= 0 || !(is_int_kind(yk) || is_float_kind(yk) || yk == Y_BOOL)) {   // s.i64(16), and "1.5".f64() of text or a String (#850), as kelvinc says it
+    } else if ((number_word(t) >= 0 || tok_is(t, "bool")) && (nodes[n].b >= 0 || !(is_int_kind(yk) || is_float_kind(yk) || yk == Y_BOOL))) || (tok_is(t, "f128") && (yk == Y_CSTR || yk == Y_STRING)) {   // s.i64(16), and "1.5".f64() of text or a String (#850), as kelvinc says it; "1".f128() so (#886)
         let w:String = short_number(t)
         var m = $"'."
         m += &w
-        m += "' takes no arguments: read text in a base with "
-        m += &w
-        m += "(text, base)"
+        if w == "f32" || w == "f64" || w == "clongdouble" || w == "f128" {   // a float is read with no base: its attribute (#886)
+            m += "' takes no arguments: read it as '."
+            m += &w
+            m += "', with no parentheses"
+        } else {
+            m += "' takes no arguments: read text in a base with "
+            m += &w
+            m += "(text, base)"
+        }
         gen_error(n, m.cstr)
     } else if yk == Y_STRUCT && struct_of(y) >= 0 && (tok_is(t, "map") || tok_is(t, "filter") || tok_is(t, "reduce")) && has_method_named(y, "makeIterator") {   // as kelvinc says it
         sequence_maker_error(n, y)                       // its sentence, needs_type's too (#881)
@@ -12769,8 +12783,20 @@ let gen_method_of(n:int64) {
         gen_error(n, m.cstr)
     } else if !method_elsewhere(n) {
         if y >= 0 && (is_int_kind(yk) || is_float_kind(yk) || yk == Y_BOOL) && number_member_said(n, y) { return }   // i.nosuch() (#850): kelvinc's words, where kc said this method is not known
+        if y >= 0 && enum_int(y) && number_attr(y, t) && number_member_said(n, y) { return }   // c.oct() of a plain enum (#886), the attribute's sentence, as kelvinc says it
         if y >= 0 && field_called_said(n, y) { return }  // p.x(1), s.circle() (#882), as kelvinc says it
         if y >= 0 && call_member_said(n, y) { return }   // p.nosuch() of a struct, an enum or a pointer (#854), as kelvinc says it
+        if yk == Y_C || (yk == Y_STRUCT && struct_of(y) < 0 && tagged_of(y) < 0 && !enum_int(y)) {   // d.nosuch() of a C struct (#886): C's to judge, as kelvinc leaves it
+            if nodes[a].kind != N_ID { put("(") }
+            gen_expr(a)
+            if nodes[a].kind != N_ID { put(")") }
+            put(".")
+            put_tok(t)
+            put("(")
+            gen_args(nodes[n].b)
+            put(")")
+            return
+        }
         gen_error(n, "this method is not known")
     }
 }

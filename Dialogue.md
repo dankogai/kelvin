@@ -16627,3 +16627,16 @@ or 0, and a ci128's literal with a fraction is refused.
 Details are provisional P890.
 
 There are 2049 tests, and all pass with clang and with gcc 15.
+
+### 933. the C's-error group and kelvinc's own two
+
+**User** answered, of #886's two questions: a float converter
+called with parentheses says its attribute's sentence, and a nested
+type's name called is at its first name.
+
+**Claude** made #886: each of the C's-error group and kelvinc's own
+two listed in TODO.md in Kelvin's words, the same of both.
+
+Details are provisional P891.
+
+There are 2058 tests, and all pass with clang and with gcc 15.

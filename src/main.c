@@ -636,6 +636,22 @@ static Token *prelude_first(Token *toks, int n, int *out_n, const char *path, co
 static const char *prelude_names[] = {"UnicodeData", "RegExp", "f128", "BigInt", NULL}; /* f128 (#811), which float128 names too: before BigInt, which it imports, so that BigInt is read first where a program names both */
 static const char *source_name; /* the source's name without its directory and .k, which no prelude imports into itself */
 
+/* whether path is the file of a module of Kelvin's own, in ./modules or the installed modules, as
+   modules/math.k built by --lib is (#886): a program of the name elsewhere is no module */
+static bool module_source(const char *path, const char *argv0) {
+    const char *slash = strrchr(path, '/');
+    const char *dirs[] = {"./modules", kelvin_modules(argv0)};
+    char *self = realpath(path, NULL);
+    bool is = false;
+    for (int d = 0; d < 2 && self && !is; d++) {
+        char *there = dirs[d] ? realpath(strfmt("%s/%s", dirs[d], slash ? slash + 1 : path), NULL) : NULL;
+        is = there && !strcmp(self, there);
+        free(there);
+    }
+    free(self);
+    return is;
+}
+
 static Token *with_prelude(Token *toks, int n, int *out_n, const char *argv0) {
     const char **names = prelude_names;
     *out_n = n;
@@ -1295,6 +1311,9 @@ int main(int argc, char **argv) {
     if (!runtime_mode) {
         const char *base = strrchr(src_path, '/');
         source_name = default_output(base ? base + 1 : src_path);
+        if (!prelude_mode && !module_source(src_path, argv[0]))
+            source_name = NULL; /* a program's own math.k or f128.k is a program, with the prelude's modules as
+                                   any has them, as kc builds it, where only the modules' own file is one (#886) */
         if (!prelude_mode)
             toks = with_math(toks, ntoks, &ntoks, argv[0]); /* math, if one of its names is named (#590) */
         toks = with_prelude(toks, ntoks, &ntoks, argv[0]); /* RegExp, if named (#504); UnicodeData (#520) */

@@ -204,6 +204,8 @@ var local_fn_depths:$[int64]   // and the depth of the block each is in
 var local_enum_depths:$[int64]
 var local_own_of:Dictionary<String, int64>   // each one's own name's token, by its C name
 var local_uses:Dictionary<int64, int64>      // the token a function defined inside a function is named by where it is used, by the node (#764)
+var type_uses:Dictionary<int64, int64>       // the type a name of a block's or a nested type written as a value names, its token, by the node: q(1), shape.inner(1) (#886)
+var type_written:Dictionary<int64, int64>    // and the first name written of a nested one's path, shape of shape.inner, by the node (#886)
 var ended_types:$[int64]       // the types of the function whose blocks have ended
 var hidden_seen:Dictionary<String, int64>    // the C names given so, each once
 var block_depth:int64 = 0
@@ -815,6 +817,24 @@ let record_word(t:int64):bool {
         if (d.kind == D_STRUCT || d.kind == D_ENUM) && same_text(d.t, u) { return true }
     }
     return far_record(t, true)
+}
+
+// whether token t names C's enum of the program, a block's too, and the
+// name after its dot one of its enumerators, color.green, as kelvinc
+// reads it (#886): its enumerators are bare
+let enum_value_path(t:int64):bool {
+    if !tok_is(t + 1, ".") || toks[t + 2].kind != T_ID || local_named(t) { return false }
+    let u:int64 = scoped_type(t)
+    for d in nodes {
+        if d.kind == D_ENUM && d.flag != 1 && same_text(d.t, u) {
+            var m:int64 = d.a
+            while m >= 0 {
+                if same_text(local_own_of.get(tok_text(nodes[m].t), nodes[m].t), t + 2) { return true }
+                m = nodes[m].next
+            }
+        }
+    }
+    return false
 }
 
 // whether ([T](N))[ or ([T])[ starts here, an array's compound literal
@@ -3040,6 +3060,17 @@ let parse_primary():int64 {
         parse_error(m.cstr)
         return make_node(N_NULL, advance())
     }
+    if k == T_ID && enum_value_path(t) {                 // color.green of C's enum (#886), as kelvinc says it
+        var m = $"'"
+        m += tok_text(t)
+        m += "."
+        m += tok_text(t + 2)
+        m += "' names nothing: a C enum's values are bare, so write '"
+        m += tok_text(t + 2)
+        m += "'"
+        parse_error(m.cstr)
+        return make_node(N_NULL, advance())
+    }
     if k == T_ID && tok_is(t, "_Generic") {              // left out on purpose (#397), as kelvinc says it
         parse_error("'_Generic' is C11's, left out on purpose: a function of one name takes several types by overloads, 'let f(x:i64)' and 'let f(x:f64)', and kelvinc chooses, or has C choose (#41)")
         return make_node(N_NULL, advance())
@@ -3401,9 +3432,14 @@ let parse_primary():int64 {
         if at_word(".") && toks[pos + 1].kind == T_ID && !local_named(t) {
             let nt:int64 = type_path(t)                  // point.kind.none, kind.none in point's method (#389)
             while pos < path_end { advance() }
-            return make_node(N_ID, nt)
+            let pn:int64 = make_node(N_ID, nt)
+            if nt != t { type_written[pn] = t }          // shape.inner(1), at shape (#886)
+            return pn
         }
-        return make_node(N_ID, t)
+        let bn:int64 = make_node(N_ID, t)
+        let bu:int64 = local_named(t) ? t : scoped_type(t)
+        if bu != t { type_uses[bn] = bu }                // q(1) of a block's q (#886)
+        return bn
     }
     if at_word(".") && member_keyword(pos + 1) {          // .int, .if(): a keyword is no member's name, as kelvinc says it (#869)
         member_keyword_error(pos + 1)
