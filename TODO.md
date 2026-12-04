@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #875.
+What is left, checked against the code after #876.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -252,24 +252,23 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #875 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #876 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P879 and P880, the details of #874 and #875, until reviewed; the
-  reviews confirmed every row to P878, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P881, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 607 programs of tests/run and examples, and
+- kc builds each of the 608 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1346 programs of tests/error in kelvinc's words
+- kc says each of the 1347 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -438,8 +437,8 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P878: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P881: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
   #805, #809, #817, #822, #827, #845, #852, #855, #857, #860, #863,
-  #866, #868, #871 and #873.
+  #866, #868, #871, #873 and #876.

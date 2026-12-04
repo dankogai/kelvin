@@ -16504,3 +16504,20 @@ array [P](0).
 Details are provisional P880.
 
 There are 1981 tests, and all pass with clang and with gcc 15.
+
+### 923. The review, batch 52
+
+**User:** review P879 to P880
+
+**Claude** built both compilers at #873, #874 and #875 and gave
+them the rows' statements, each as they say. Where the runs left
+off it tried a converter's word through a reference to a reference,
+a const parameter and an element's address, and arrays of braces
+holding braces, nested, indexed by a var and printed whole, each as
+the rows say. It found nothing not listed or by design, kept two
+tests and made the review #876: P879 and P880 confirmed, as later
+numbers amend them, and P881, #876's own row, confirmed by #876.
+
+Details are P881, confirmed by #876 itself.
+
+There are 1983 tests, and all pass with clang and with gcc 15.

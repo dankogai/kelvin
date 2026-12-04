@@ -31,7 +31,7 @@ this one have the details, one topic each.
 The decisions made during implementation, the P-numbers in
 [Design.md](../Design.md), were reviewed and confirmed by #633 to #639, #651,
 #657, #664, #666, #670, #673 to #675, #679, #691, #709, #723, #731,
-#735, #739, #745, #751, #759, #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802, #805, #809, #817, #822, #827, #845, #852, #855, #857, #860, #863, #866, #868, #871 and #873;
+#735, #739, #745, #751, #759, #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802, #805, #809, #817, #822, #827, #845, #852, #855, #857, #860, #863, #866, #868, #871, #873 and #876;
 those of later changes are provisional until reviewed, and a document
 marks one *(provisional)*.
 
