@@ -16353,3 +16353,23 @@ each kelvinc's sentence in kc.
 Details are provisional P870.
 
 There are 1957 tests, and all pass with clang and with gcc 15.
+
+### 913. The review, batch 48
+
+**Claude** pushed #864 and #865, clean and green.
+
+**User:** review P869 to P870
+
+**Claude** built both compilers at #865, at #864 and at #863 and gave
+them the rows' statements. P869 counted t.f128() and t.cf64 among
+those #864 changed, which were the same before, and P870 wrote 23
+statements of 25 and said kc built the copies, two of which it
+refused; four sentences were amended. Where the runs left off it
+found it.float and t.String() of the x.int fault, listed. It kept
+two tests and made the review #866: P869 and P870 confirmed, as
+later numbers amend them, and P871, #866's own row, confirmed by
+#866.
+
+Details are P871, confirmed by #866 itself.
+
+There are 1959 tests, and all pass with clang and with gcc 15.

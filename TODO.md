@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #865.
+What is left, checked against the code after #866.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -128,9 +128,10 @@ What is left, checked against the code after #865.
     'Task'`, kc's `'t' needs a type` (#859 found).
   - `struct Pair<T> { a: T }`: kelvinc's `expected ';' or a new line
     before '<'`, kc's `expected '{', found '<'` (#859 found).
-  - A type's word as a member, `x.int` of an f64: kelvinc's `expected
-    a member or method name, found 'int'`, kc's `f64 has no member
-    'int'` (#864 found).
+  - A type's word as a member, `x.int` of an f64, `it.float` and
+    `t.String()`: kelvinc's `expected a member or method name, found
+    'int'`, kc's `f64 has no member 'int'` or `an Iterator has no member
+    'float'` (#864 and #866 found).
   - A Task given by `:=`, `let r:Task<i64> := t`: kelvinc's `a Task is
     not copied: pass it on, or await it`, kc's `'r' is a value
     (Task<i64>): assign it with '=', not ':='`; of `&t` kelvinc's `'r'
@@ -234,16 +235,15 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #865 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #866 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P869 and P870, the details of #864 and #865, until reviewed; the
-  reviews confirmed every row to P868, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P871, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
@@ -251,7 +251,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1323 programs of tests/error in kelvinc's words
+- kc says each of the 1325 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -407,7 +407,8 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P868: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P871: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
-  #805, #809, #817, #822, #827, #845, #852, #855, #857, #860 and #863.
+  #805, #809, #817, #822, #827, #845, #852, #855, #857, #860, #863 and
+  #866.
