@@ -16340,3 +16340,16 @@ read C's error.
 Details are provisional P869.
 
 There are 1953 tests, and all pass with clang and with gcc 15.
+
+### 912. kc's three of review #863's faults
+
+**User:** fix the faults the review found
+
+**Claude** made #865, kc's three of the faults: t.copy() and
+it.copy(), a type's name called in a fixed array that infers its
+type, and a list of braces given where a fixed array parameter goes,
+each kelvinc's sentence in kc.
+
+Details are provisional P870.
+
+There are 1957 tests, and all pass with clang and with gcc 15.

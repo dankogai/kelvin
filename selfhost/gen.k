@@ -2971,8 +2971,21 @@ let owner_method_missing(v:int64):bool {
     return failed
 }
 
+// whether an element of the list v, or of its rows, is a type's name
+// called, P(1.0), said as kelvinc says it (#865)
+let list_type_called(v:int64):bool {
+    if nodes[v].kind != N_LIST { return false }
+    var x = nodes[v].b
+    while x >= 0 {
+        if type_called(x) || list_type_called(x) { return true }
+        x = nodes[x].next
+    }
+    return false
+}
+
 // kelvinc's words of a variable whose type is not seen: 'x' needs a type
 let needs_type(n:int64) {
+    if nodes[n].a >= 0 && list_type_called(nodes[n].a) { return }   // let a = [P(1.0)]: the type's name called, as kelvinc says it first (#865)
     if nodes[n].kind == S_VAR && nodes[n].a >= 0 && owner_method_missing(nodes[n].a) { return }
     if nodes[n].kind == S_VAR && nodes[n].a >= 0 && cstr_math_said(nodes[n].a) { return }   // var n = s - s of a cstr: a cstr is no cursor, as kelvinc says it first (#796)
     var m = $"'"
@@ -3988,7 +4001,7 @@ let type_of(n:int64):int64 {
             return -1
         }
         if types[y].kind == Y_BYTES { return bytes_method_type(n, y) }   // b.append(x) and the rest (#439)
-        if tok_is(t, "copy") { return y }
+        if tok_is(t, "copy") && types[y].kind != Y_TASK && types[y].kind != Y_ITER { return y }   // t.copy(), it.copy(): a member they have not, said below as kelvinc's (#865)
         if tok_is(t, "pop") || tok_is(t, "get") { return types[y].elem }
         if tok_is(t, "has") { return base_type(Y_BOOL) }
         if tok_is(t, "remove") && types[y].kind == Y_DICT { return base_type(Y_BOOL) }   // true if it was there (#270)
@@ -4702,6 +4715,10 @@ let gen_arg_to(a:int64, p:int64, d:int64):bool {
         }
         lead += &name
         lead += "' is"
+        if nodes[a].kind == N_LIST && nodes[a].flag == 0 && nodes[a].ty < 0 && py0 >= 0 && types[py0].kind == Y_FIXED {   // sum1([{1.0}]) of a [P](1), as kelvinc says it, where kc said it is a P^ (#865)
+            gen_error(a, "an array is not a value here: write a compound literal, as in '([i32])[1, 2, 3]' (#48)")
+            return false
+        }
         if !computed_count_in(py0, 0 - 1) && !typed_value_ok(a, py0, &lead) { return false }   // a count C computes, C's to check, as kelvinc leaves it (#656)
     }
     if bare_init(a) && nodes[p].ty >= 0 && (types[nodes[p].ty].kind == Y_FIXED || (types[nodes[p].ty].kind == Y_STRUCT && !enum_int(nodes[p].ty))) {
@@ -12191,7 +12208,7 @@ let gen_method_of(n:int64) {
         return
     }
     let yk:ykind = types[y].kind
-    if is_owner(y) && yk != Y_IO && tok_is(t, "copy") {         // a String's, an Array's, a struct's... (#226)
+    if is_owner(y) && yk != Y_IO && yk != Y_TASK && yk != Y_ITER && tok_is(t, "copy") {         // a String's, an Array's, a struct's... (#226); a Task's and an Iterator's none (#865)
         put_owner_prefix(y)
         put("_copy(")
         gen_place(a)
