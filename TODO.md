@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #866.
+What is left, checked against the code after #867.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -128,10 +128,6 @@ What is left, checked against the code after #866.
     'Task'`, kc's `'t' needs a type` (#859 found).
   - `struct Pair<T> { a: T }`: kelvinc's `expected ';' or a new line
     before '<'`, kc's `expected '{', found '<'` (#859 found).
-  - A type's word as a member, `x.int` of an f64, `it.float` and
-    `t.String()`: kelvinc's `expected a member or method name, found
-    'int'`, kc's `f64 has no member 'int'` or `an Iterator has no member
-    'float'` (#864 and #866 found).
   - A Task given by `:=`, `let r:Task<i64> := t`: kelvinc's `a Task is
     not copied: pass it on, or await it`, kc's `'r' is a value
     (Task<i64>): assign it with '=', not ':='`; of `&t` kelvinc's `'r'
@@ -235,15 +231,16 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #866 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #867 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P871, and a review's own
-  detail row is confirmed by that review (#675).
+- P872, the details of #867, until reviewed; the reviews confirmed
+  every row to P871, and a review's own detail row is confirmed by
+  that review (#675).
 
 ## Resolved
 
@@ -251,7 +248,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1325 programs of tests/error in kelvinc's words
+- kc says each of the 1328 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -348,7 +345,9 @@ The numbers:
   `it.copy()`, which kc built to end the program, of a type's name
   called in a fixed array that infers its type, `let a = [P(1.0)]`,
   and of a list given where a fixed array parameter goes,
-  `sum1([{1.0}])` (#865).
+  `sum1([{1.0}])` (#865); the fault review #866 found, a keyword after
+  `.`, `x.int`, `it.float` and `t.String()`, kelvinc's `expected a
+  member or method name` in kc too (#867).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

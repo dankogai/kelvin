@@ -474,6 +474,14 @@ let kept_word(t:int64):bool {
     return kept_words.get(tok_text(t), false)
 }
 
+// whether the word t after a '.' is a keyword that names no member: all
+// of kelvinc's but cstr, case, union and the words of a number and a
+// bool, which it reads as a member's name (#867)
+let member_keyword(t:int64):bool {
+    if !kept_word(t) || tok_is(t, "cstr") || tok_is(t, "case") || tok_is(t, "union") || tok_is(t, "bool") || tok_is(t, "clongdouble") { return false }
+    return number_word(t) < 0
+}
+
 // a name declared at token t that starts with _kv_ is kelvinc's own, in
 // the C it writes, and one with kv_ or KV_ its runtime's, as kelvinc's
 // reject_kv_name says them (#611); the prelude's files name the runtime's
@@ -3539,6 +3547,13 @@ let parse_steps(first:int64):int64 {
         } else if at_word(".") {
             advance()
             let t:int64 = advance()
+            if member_keyword(t) {                       // x.int, t.String(), x.if: a keyword is no member's name, as kelvinc says it (#867)
+                var m = $"expected a member or method name, found '"
+                m += tok_text(t)
+                m += "'"
+                parse_error_at(t, m.cstr)
+                return e
+            }
             if tok_is(t, "reduce") && at_word("{") {     // xs.reduce { ... }, as kelvinc says it
                 parse_error_at(t, "'.reduce' takes the value to start from: write '.reduce(init) { ... }' or '.reduce(init, f)'")
                 return e

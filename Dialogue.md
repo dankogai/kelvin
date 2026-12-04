@@ -16373,3 +16373,20 @@ later numbers amend them, and P871, #866's own row, confirmed by
 Details are P871, confirmed by #866 itself.
 
 There are 1959 tests, and all pass with clang and with gcc 15.
+
+### 914. a keyword after '.'
+
+**User:** fix the faults the review found
+
+**Claude** asked which sentence a keyword after '.', x.int,
+it.float, t.String(), should be, and whether to fix the Task given
+by := as well.
+
+**User** chose kelvinc's parse sentence, and the keyword alone.
+
+**Claude** made #867: kc says expected a member or method name,
+found 'int', as kelvinc does, where it said the type has no member.
+
+Details are provisional P872.
+
+There are 1962 tests, and all pass with clang and with gcc 15.
