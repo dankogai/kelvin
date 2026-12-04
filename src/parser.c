@@ -8902,14 +8902,31 @@ static Type *cf128_part(Type *t) {
     return is_f128(part) ? part : NULL;
 }
 
+/* whether v is a choice whose arms are each a number literal or such a
+   choice, c ? 3 : 4.5 (#877) */
+static bool f128_literal_form(Expr *v);
+static bool f128_literal_choice(Expr *v) {
+    if (v->kind != E_TERNARY || v->op || !v->b || !v->c)
+        return f128_literal_form(v);
+    return f128_literal_choice(v->b) && f128_literal_choice(v->c);
+}
+
 /* A number literal where an f128 goes is read as one (#813), exact to
    113 bits, the user's answer: 0.1 is the nearest f128 to a tenth, where
    an f64 first would be the f64's. v, a literal in digits, inf or nan,
    with a sign or none, becomes the f128's bits, (f128){lo, hi}, by
    f128lit.c's f128_literal; false of anything else, which stays */
+static bool f128_literal_form(Expr *v);
 static bool literal_to_f128(Expr *v, Type *want) {
     if (!v || !is_f128(want))
         return false;
+    if (v->kind == E_TERNARY && !v->op && v->b && v->c && f128_literal_choice(v)) {
+        /* c ? 3 : 4.5 where an f128 goes (#877): each arm read as one, as
+           kc reads it, where kelvinc said this is a number */
+        literal_to_f128(v->b, want);
+        literal_to_f128(v->c, want);
+        return true;
+    }
     bool neg = false;
     Expr *lit = v;
     while (lit->kind == E_PREFIX && lit->op && (!strcmp(lit->op, "-") || !strcmp(lit->op, "+")) && lit->a) {
@@ -11963,6 +11980,7 @@ static Expr *parse_initializer_for(Type *t) {
     while (!is_p(peek(), bracket ? "]" : "}")) {
         Expr *d = NULL;
         Type *dt = t; /* the type that the designators reach */
+        Decl *link_rec = NULL; /* the struct whose member the last designator names (#877) */
         int links = 0;
         /* an item that starts with `[` is a nested array unless `=`
            follows the group: a designator, [2] = 5 (#48) */
@@ -11992,6 +12010,14 @@ static Expr *parse_initializer_for(Type *t) {
                        kc says it, where C's error came (#872) */
                     if (!member)
                         error_at(name_pos, "'%s' is no member of %s", x->text, record_spelling(r));
+                    link_rec = r;
+                } else if (d && dt && dt->kind == T_BASE && (type_class(dt, &r) == 'i' || type_class(dt, &r) == 'f')) {
+                    /* .n.x = 1 of a number member: no member, as of a
+                       struct's, as kc says it, where C's error came (#877) */
+                    bare_tags = true;
+                    char *w = kelvin_type(unqualified(dt));
+                    bare_tags = false;
+                    error_at(name_pos, "'%s' is no member of %s", x->text, w);
                 }
                 dt = member;
             } else {
@@ -12059,6 +12085,12 @@ static Expr *parse_initializer_for(Type *t) {
             const char *mname = d ? d->text : ((Var *)record->members.data[next])->name;
             member_value(value, item, strfmt("'%s' of %s is", mname, record_spelling(record)), value->pos);
             pick_overload(value, unqualified(item)); /* a function's name where a member of a function type goes (#748) */
+        }
+        if (link_rec && links > 1 && item && (!braced || unqualified(item)->kind == T_FUNC)) {
+            /* .p.x = v: of the member's kind, as kc says it, where C's
+               error came (#877) */
+            member_value(value, item, strfmt("'%s' of %s is", d->text, record_spelling(link_rec)), value->pos);
+            pick_overload(value, unqualified(item));
         }
         if (!record && bracket && t && t->kind == T_ARRAY && item && !lost && links <= 1 && !is_optional_type(item) &&
             !variant_record(item) && (!braced || unqualified(item)->kind == T_FUNC)) {
@@ -13576,6 +13608,17 @@ static Type *inferred_type(Expr *e, Pos pos) {
         if (!strcmp(lit, "i64"))
             widen_literals(e);
         return base_type(lit, pos);
+    }
+    /* -x, +x and ~x of a number whose type kelvinc sees and C's promotion
+       keeps, -f64.infinity and -d of an f64, are that type, as kc infers
+       them (#877); of an i8, a u16 or a bool, C's int, they are not */
+    if (e->kind == E_PREFIX && (!strcmp(e->op, "-") || !strcmp(e->op, "+") || !strcmp(e->op, "~"))) {
+        static const char *kept[] = {"i32", "u32", "i64", "u64", "i128", "u128", "f32", "f64", "clongdouble", NULL};
+        Type *t = value_type(e->a);
+        t = t ? unqualified(t) : NULL;
+        for (int i = 0; t && t->kind == T_BASE && kept[i]; i++)
+            if (!strcmp(t->name, kept[i]) && (e->op[0] != '~' || i < 6))
+                return base_type(t->name, pos);
     }
     /* any other value whose type kelvinc sees (#47): a Kelvin function's
        or method's result, a variable, a field, p^, a[i], &x, a compound

@@ -16521,3 +16521,22 @@ numbers amend them, and P881, #876's own row, confirmed by #876.
 Details are P881, confirmed by #876 itself.
 
 There are 1983 tests, and all pass with clang and with gcc 15.
+
+### 924. five where one built and the other refused
+
+**User:** fix the faults listed in TODO.md
+
+**Claude** asked four questions, and the user answered: the faults
+only; build the sound ones of the five where one compiler built
+and the other refused, and refuse (a, b) = (b, a); an f64 where an
+overload takes an i64 refused in both; Kelvin's spelling of a type
+where the two differ.
+
+**Claude** made #877: -f64.infinity inferred in kelvinc too, a
+choice of literals where an f128 goes and of i64.max and i64.min
+built by both, {.p.x = 1.0} built by kc, and (a, b) = (b, a)
+refused by kc, which had written nothing of it.
+
+Details are provisional P882.
+
+There are 1990 tests, and all pass with clang and with gcc 15.

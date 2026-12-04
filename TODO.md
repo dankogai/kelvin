@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #876.
+What is left, checked against the code after #877.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -66,9 +66,6 @@ What is left, checked against the code after #876.
   - `(Nope){1.0, 2.0}`, a compound literal of a name that is no type:
     C's `unknown type name` of kelvinc's C, and kc's `expected ';' or a
     new line before '{'` (#822 found).
-  - A choice of two number literals where an f128 goes, `let x:f128 =
-    c ? 3 : 4`: kelvinc's `'x' is an f128, and this is a number`, and
-    3.0 of kc (#846 found).
   - `true` where a `cf64` or a `cf128` goes, `let z:cf64 = true`:
     kelvinc's `'z' is a cf64, and this is a number`, and kc's C error,
     `initializing 'struct cf64' with ... 'bool'` (#846 found).
@@ -77,9 +74,6 @@ What is left, checked against the code after #876.
     text`, and C's error of kc, `assigning to 'double' from
     incompatible type ...`, of a clongdouble in an `[f128]` too (#847
     found).
-  - `var a:[P] = [{1.0}]`, a fixed array of a struct written as
-    braces: kelvinc builds it, and kc says `index 0 is past the end of
-    [P](0): it has none` where it is read (#847 found).
   - A choice of a clongdouble and a literal where an f128 goes, `let
     x:f128 = c ? q : 1.0`: kelvinc's `this is a number`, kc's `this is
     a clongdouble: the two do not mix ...` (#847 found).
@@ -101,7 +95,9 @@ What is left, checked against the code after #876.
     `div_t`: C's error of kelvinc's C, `no member named 'nosuch' in
     'div_t'`, and kc's `this method is not known`; read, `d.nosuch`,
     C's error of each, at another column (#854 found); a designator of
-    one, `{.nosuch = 1}`, the same (#873 found).
+    one, `{.nosuch = 1}`, the same (#873 found); and a value C refuses
+    in a designator of its member, `{.d.quot = "a"}`, kelvinc's C
+    writing `const struct H` where kc's writes `struct H` (#877 found).
   - A pointer to a fixed array, its member called, `r.nosuch()`:
     kelvinc's `[f64](1)^ has no member 'nosuch'`, kc's `this method is
     not known` (#854 found).
@@ -141,9 +137,6 @@ What is left, checked against the code after #876.
     kelvinc's `'.test' of struct RegExp takes no such arguments: it has
     2 overloads, and these fit none`, kc's `no method 'test' of RegExp
     takes these arguments` (#870 found).
-  - A designator of a member's member, `{.p.x = 1.0}` of a struct
-    whose `p` is a struct: kelvinc builds it, and kc says `assignment
-    is a statement in Kelvin, not a value` (#872 found).
   - A nested struct's member it has not, `s.d` of a `shape.size`:
     kelvinc's `shape.size has no member 'd'`, kc's `shape__size`
     (#872 found).
@@ -153,18 +146,17 @@ What is left, checked against the code after #876.
     P^)` (#875 found).
   - `let a = [P]({.x = 1.0})`: kelvinc's `a list is not a value here`,
     kc's `'a' is a let of a count computed at run time` (#872 found).
-  - `(a, b) = (b, a)` is kelvinc's `what ',' gives is a value, and no
-    place to set`, and built by kc.
   - `enum e { v(i64), w }`, a case written as a call: kelvinc's
     `expected '}', found '('`, kc's words another sentence.
   - A struct where a condition goes, `if b {`: kelvinc's `a condition
     must be a bool, not struct box`, kc's `not box` (#811 found).
-  - `var i = -f64.infinity`, a type's attribute with a sign: kelvinc's
-    `'i' needs a type`, and built by kc (#825 found).
-  - A type's attribute as an arm of a choice: `c ? f128.nan :
-    f128.infinity` is built by kelvinc, and kc's `'f128' names 14
-    functions`; `let y = c ? i64.max : i64.min` is kc's `'y' needs a
-    type` (#813 found).
+  - `let y = i32.bits`, an attribute an integer type has not:
+    kelvinc's `'i32' is a type; convert a value with i32(v)`, kc's `'y'
+    needs a type` (#877 found).
+  - `++` of a value, `(a + 1)++` and `(-a)++`: C's error of kelvinc's
+    C, `expression is not assignable`, and kc's `'++' is for pointers,
+    and this is i64`; `(a, b)++`, C's error of each at another column
+    (#877 found).
   - A bool where a struct goes, `var b:pt = true`: kelvinc's `'b' is a
     pt, and this is a number`, C's error of kc's C (#813 found).
   - A literal with a fraction where an operator's overload takes an
@@ -252,23 +244,24 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #876 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #877 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P881, and a review's own
-  detail row is confirmed by that review (#675).
+- P882, the details of #877, until reviewed; the reviews confirmed
+  every row to P881, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 608 programs of tests/run and examples, and
+- kc builds each of the 611 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1347 programs of tests/error in kelvinc's words
+- kc says each of the 1351 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -378,7 +371,12 @@ The numbers:
   `pp^.bool` and `pp^.f64` of a reference to a let, the struct's name
   without const in both, as review #873 found (#874); `let a:[P] =
   [{1.0}]`, a fixed array of braces, counted in kc as in kelvinc,
-  where kc counted none (#875).
+  where kc counted none (#875); the five where one compiler built and
+  the other refused, the user's answer after #876: `-f64.infinity` and
+  `-d` inferred in kelvinc too, `c ? 3 : 4` where an f128 goes and `c ?
+  i64.max : i64.min` built by both, `{.p.x = 1.0}` built by kc, and
+  `(a, b) = (b, a)` kelvinc's error in kc, where it wrote nothing
+  (#877).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

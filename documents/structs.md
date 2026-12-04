@@ -196,6 +196,9 @@ A struct is initialized with `{...}`, as in C, with C's designators:
 - A designator names a member the struct has (#872): `{.y = 7}` of a
   struct with no `y` is `'y' is no member of point`, where it was C's
   error; `{.bool = 7}` and `{.f64 = 7}` too.
+  - A designator may name a member's member (#877): `{.p.x = 1.0}`,
+    each name a member of the one before, its value of the last's type.
+    - Through a number, `{.n.x = 1}`, it is `'x' is no member of i32`.
 - The struct's name called, `point(3, 4)`, is an error in Kelvin's
   words (#859), where it was C's: `'point' is a struct, not a
   function: write a value of it in braces, '{...}'`.

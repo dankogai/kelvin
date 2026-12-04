@@ -168,7 +168,12 @@ infers the type from the value:
   - `&x` (`let r := &q`, which points to `const` when `q` is a let)
   - a compound literal, a text property (`let s := n.cstr` is a `u8^`),
     a template, an enumerator (its enum), a character (`u8`), `sizeof`
-    (`size_t`), and a `?:` between two values of one type
+    (`size_t`), and a `?:` between two values of one type, `c ?
+    i64.max : i64.min` too (#877)
+  - `-x`, `+x` and `~x` of a number of `i32` or wider, or of a float,
+    that type (#877): `var low = -f64.infinity`, `let n = -d`; of an
+    `i8`, a `u16` or a `bool`, which C promotes to an `int`, a type is
+    written
   - An array is not copied, so `let ap := arr` is the pointer C makes
     of it.
 

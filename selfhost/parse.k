@@ -1255,6 +1255,14 @@ let const_pointee(y:int64):int64 {
     return type_of_kind(Y_PTR, e, ptr_restrict(y) ? 3 : 1)
 }
 
+// the '=' of .name = v or of .p.x = v, a designator of a member or of a
+// member's member, starting at i; -1 of anything else (#418, #877)
+let designator_end(i:int64):int64 {
+    var j:int64 = i
+    while tok_is(j, ".") && toks[j + 1].kind == T_ID { j += 2 }
+    return j > i && tok_is(j, "=") ? j : 0 - 1
+}
+
 // whether [i] = v starts here, an element's designator in [...] (#715):
 // the [ closed by a ] that a = follows
 let element_designator_ahead():bool {
@@ -2482,8 +2490,8 @@ let body_ahead():int64 {
             if tok_is(i, "}") { return 0 - 1 }
             if tok_is(i, ";") { return i }
             if start && stmt_word(i) { return i }
-            if start && tok_is(i, ".") && toks[i + 1].kind == T_ID && tok_is(i + 2, "=") {   // .name = v, a list's designator (#418)
-                i += 3
+            if start && tok_is(i, ".") && designator_end(i) >= 0 {   // .name = v, a list's designator (#418); .p.x = v (#877)
+                i = designator_end(i) + 1
                 start = false
                 continue
             }
@@ -3263,6 +3271,18 @@ let parse_primary():int64 {
             if at_word(".") && toks[pos + 1].kind == T_ID && tok_is(pos + 2, "=") {   // .name = v, C's designator (#418)
                 advance()
                 e = make_node(N_DESIG, advance())
+                advance()
+                set_a(e, parse_expr())
+            } else if at_word(".") && designator_end(pos) >= 0 {   // .p.x = v, a member's member, as kelvinc's (#877): each link a designator of its c
+                advance()
+                e = make_node(N_DESIG, advance())
+                var link:int64 = e
+                while at_word(".") {
+                    advance()
+                    let l:int64 = make_node(N_DESIG, advance())
+                    nodes[link].c = l
+                    link = l
+                }
                 advance()
                 set_a(e, parse_expr())
             } else if last < 0 {

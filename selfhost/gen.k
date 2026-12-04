@@ -1249,6 +1249,7 @@ let f128_into(v:int64, y:int64):bool                 // a prototype: typed_value
 let bool_shape(n:int64):bool                         // a prototype: f128_side_type asks it (#846)
 let f128_cld_said(v:int64, y:int64, lead:const String^):bool   // a prototype: typed_value_ok asks it (#844)
 let f128_lit_form(v:int64):bool                      // prototypes: method_chosen asks them (#814)
+let f128_lit_choice(v:int64):bool                    // a prototype: f128_lit asks it (#877)
 let is_f128(y:int64):bool
 let f128_given(a:int64):bool                         // resolve_f128_literal asks it of cf128(...)'s arguments (#832)
 let eager_of(n:int64):int64    // prototypes: eager map and the rest (#329)
@@ -2983,6 +2984,20 @@ let list_type_called(v:int64):bool {
     return false
 }
 
+// whether -x, +x or ~x is of what C promotes, an i8, a u16, a bool or a
+// character, an int, or ~ of a float: kelvinc infers no type of it,
+// where it infers one of an i32 and wider, -f64.infinity (#877)
+let unary_promoted(v:int64):bool {
+    let a:int64 = nodes[v].a
+    if a < 0 { return false }
+    if nodes[a].kind == N_CHAR { return true }
+    let y:int64 = type_of(a)
+    if failed || y < 0 { return false }
+    let k:ykind = types[y].kind
+    if k == Y_BOOL || k == Y_I8 || k == Y_U8 || k == Y_I16 || k == Y_U16 { return true }
+    return tok_is(nodes[v].t, "~") && is_float_kind(k)
+}
+
 // kelvinc's words of a variable whose type is not seen: 'x' needs a type
 let needs_type(n:int64) {
     if nodes[n].a >= 0 && list_type_called(nodes[n].a) { return }   // let a = [P(1.0)]: the type's name called, as kelvinc says it first (#865)
@@ -3048,6 +3063,7 @@ let choice_arm_type(a:int64):int64 {
     if k == N_BIN && !is_comparison(nodes[a].t) && !tok_is(nodes[a].t, "&&") && !tok_is(nodes[a].t, "||") && !tok_is(nodes[a].t, "??") && !tok_is(nodes[a].t, "!!") && !is_string_plus(a) { return 0 - 1 }   // x ?? d is a T (#72)
     if k == N_COND && !choice_typed(a) { return 0 - 1 }
     if k == N_SIZEOF || k == N_ALIGN { return 0 - 1 }    // sizeof, a size_t, C's (#781)
+    if k == N_FIELD && nodes[a].a >= 0 && nodes[nodes[a].a].kind == N_ID && number_word(nodes[nodes[a].a].t) >= 0 { return type_of(a) }   // i64.max, a number type's attribute, as kelvinc types it (#877)
     if k == N_FIELD {                                    // a property, a.count and o.size, is none kelvinc types here; a struct's member is (#781)
         let by:int64 = type_of(nodes[a].a)
         if failed { return 0 - 1 }
@@ -3373,6 +3389,11 @@ let made_number(s:String^, at:int64):int64 {
 // N_INIT of the type y; false of anything else, which stays
 let f128_lit(v:int64, y:int64):bool {
     if v < 0 || !is_f128(y) { return false }
+    if nodes[v].kind == N_COND && nodes[v].b >= 0 && nodes[v].c >= 0 && f128_lit_choice(v) {   // c ? 3 : 4.5 where an f128 goes: each arm read as one, as kelvinc reads it (#877)
+        f128_lit(nodes[v].b, y)
+        f128_lit(nodes[v].c, y)
+        return true
+    }
     var neg = false
     var w:int64 = v
     while nodes[w].kind == N_UNARY && (tok_is(nodes[w].t, "-") || tok_is(nodes[w].t, "+")) && nodes[w].a >= 0 {
@@ -3400,6 +3421,13 @@ let f128_lit(v:int64, y:int64):bool {
     nodes[v].ty = y
     nodes[v].flag = 0
     return true
+}
+
+// whether v is a choice whose arms are each a number literal or such a
+// choice, c ? 3 : 4.5 (#877)
+let f128_lit_choice(v:int64):bool {
+    if nodes[v].kind != N_COND || nodes[v].b < 0 || nodes[v].c < 0 { return f128_lit_form(v) }
+    return f128_lit_choice(nodes[v].b) && f128_lit_choice(nodes[v].c)
 }
 
 // whether v is a number literal as f128_lit takes one
@@ -13290,9 +13318,17 @@ let gen_init(n:int64, s:int64) {
     put("{")
     var a:int64 = nodes[n].b
     var f:int64 = nodes[s].a
+    var lost = false                                     // C's current object is in a member's member, .p.x = v, which kelvinc does not follow (#877)
     while a >= 0 {
         if a != nodes[n].b { put(", ") }
         var v:int64 = a
+        if lost && nodes[a].kind != N_DESIG {            // a value after .p.x = v: C's, unchecked, as kelvinc leaves it (#877)
+            gen_expr(v)
+            a = nodes[a].next
+            if f >= 0 { f = nodes[f].next }
+            continue
+        }
+        lost = false
         if nodes[a].kind == N_DESIG {                    // .name = v, and on from that member, as C's (#418)
             f = nodes[s].a
             while f >= 0 && !same_text(nodes[f].t, nodes[a].t) { f = nodes[f].next }
@@ -13307,6 +13343,53 @@ let gen_init(n:int64, s:int64) {
             }
             put(".")
             put_tok(nodes[a].t)
+            if nodes[a].c >= 0 {                         // .p.x = v: each link a member of the one before, as kelvinc reads it (#877)
+                var mf:int64 = f
+                var l:int64 = nodes[a].c
+                var seen = true
+                var ow:int64 = s                         // the struct whose member mf is
+                while l >= 0 {
+                    let ms:int64 = seen ? struct_of(nodes[mf].ty) : 0 - 1
+                    var g:int64 = ms >= 0 ? nodes[ms].a : 0 - 1
+                    while g >= 0 && !same_text(nodes[g].t, nodes[l].t) { g = nodes[g].next }
+                    if ms >= 0 && g < 0 {
+                        var e = $"'"
+                        e += tok_text(nodes[l].t)
+                        e += "' is no member of "
+                        let sn:String = kelvin_name(nodes[ms].t)
+                        e += &sn
+                        gen_error(l, e.cstr)
+                        return
+                    }
+                    let my:int64 = seen ? nodes[mf].ty : 0 - 1
+                    if ms < 0 && my >= 0 && (is_int_kind(types[my].kind) || is_float_kind(types[my].kind)) {   // .n.x = 1 of a number member: no member, as kelvinc says it (#877)
+                        var e = $"'"
+                        e += tok_text(nodes[l].t)
+                        e += "' is no member of "
+                        let yw:String = kelvin_type_text(my)
+                        e += &yw
+                        gen_error(l, e.cstr)
+                        return
+                    }
+                    seen = ms >= 0                       // a C struct's member, C's to check
+                    if seen { ow = ms }
+                    mf = g
+                    put(".")
+                    put_tok(nodes[l].t)
+                    l = nodes[l].c
+                }
+                put(" = ")
+                if seen {
+                    if !member_value_ok(nodes[a].a, mf, ow) { return }
+                    gen_written(nodes[a].a, nodes[mf].ty)
+                } else {
+                    gen_expr(nodes[a].a)
+                }
+                lost = true
+                a = nodes[a].next
+                f = nodes[f].next
+                continue
+            }
             put(" = ")
             v = nodes[a].a
         }
@@ -16567,6 +16650,10 @@ let inferred(n:int64):int64 {
         }
         if failed { return -1 }
     }
+    if k == N_UNARY && !tok_is(nodes[v].t, "!") && unary_promoted(v) {   // -x of an i8, a bool or a character, C's int, and ~d of an f64: no type, as kelvinc says it (#877)
+        needs_type(n)
+        return -1
+    }
     if k == N_BIN && !is_comparison(nodes[v].t) && !tok_is(nodes[v].t, "??") && !tok_is(nodes[v].t, "!!") && !tok_is(nodes[v].t, "**") && !set_op && !is_string_plus(v) && !is_bytes_plus(v) {   // x ?? d is x's T (#217); s + t a String (#284); b ** e kelvinc's (#380); d0 !! d1 (#460); b + c a Bytes (#713)
         needs_type(n)                                  // as kelvinc says it
         return -1
@@ -18385,6 +18472,11 @@ let no_place(n:int64):String {
         m += &w
         return m
     }
+    if k == N_COMMA {                                    // (a, b) = (b, a): C's comma gives a value, as kelvinc says it, where kc wrote nothing (#877)
+        var m = $"what ','"
+        m += " gives"
+        return m
+    }
     if k == N_BIN || k == N_UNARY || k == N_ADDR || k == N_COND {
         type_of(n)                                       // its own error first, as kelvinc's
         if failed { return $"" }
@@ -18466,12 +18558,12 @@ let braces_refused(a:int64):bool {
 
 let gen_assign(n:int64) {
     if (tok_is(nodes[n].t, "=") || tok_is(nodes[n].t, ":=")) && bare_declaration(nodes[n].a) { return }
-    if tok_is(nodes[n].t, "=") && nodes[n].a >= 0 && nodes[n].b >= 0 && f128_lit_form(nodes[n].b) {   // xs[0] = 0.3, b.a = 0.3 of an f128's place (#813)
+    if tok_is(nodes[n].t, "=") && nodes[n].a >= 0 && nodes[n].b >= 0 && f128_lit_choice(nodes[n].b) {   // xs[0] = 0.3, b.a = 0.3 of an f128's place (#813); x = c ? 3 : 0.5 (#877)
         let py:int64 = type_of(nodes[n].a)
         if failed { return }
         f128_lit(nodes[n].b, py)
     }
-    if tok_is(nodes[n].t, "=") && nodes[n].a >= 0 && nodes[n].b >= 0 && !f128_lit_form(nodes[n].b) {   // xs[0] = n, p.x = n, m = x (#844)
+    if tok_is(nodes[n].t, "=") && nodes[n].a >= 0 && nodes[n].b >= 0 && !f128_lit_choice(nodes[n].b) {   // xs[0] = n, p.x = n, m = x (#844)
         let py:int64 = type_of(nodes[n].a)
         if failed { return }
         f128_into(nodes[n].b, py)

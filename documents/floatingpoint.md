@@ -326,6 +326,8 @@ runs. It has what an `f64` has, above, and what this section adds.
     x`; an argument, `half(n)`; a result, `return n`, `{ x }`; a member
     and an element, `{n, d}`, `[n, d]`, `xs[0] = n`; a Dictionary's
     value and an Optional's; a choice's arm, `c ? x : n`.
+  - A choice of number literals, `c ? 3 : 4.5`, each arm read as an
+    f128 (#877).
   - `x as T` and `x:T`, `n as f128`, `x as i32`, `1.5:f128`.
   - A function that takes an f128 takes a number where none of its
     overloads takes it as it is: `sin(n)` of an `i32` is still the
