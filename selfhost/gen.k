@@ -1222,6 +1222,7 @@ let is_lazy_type(y:int64):bool
 let empty_kind(n:int64):int64    // prototypes: x.isEmpty (#435)
 let gen_is_empty(n:int64)
 let member_unknown(n:int64, y:int64)    // a prototype: kelvinc's error of a member not known (#497)
+let field_called_said(n:int64, y:int64):bool   // a prototype: a field or a case called (#882)
 let call_member_said(n:int64, y:int64):bool   // a prototype: kelvinc's error of a member called not known (#854)
 let bytes_field_type(n:int64):int64    // prototypes: a Bytes's (#439)
 let bytes_method_type(n:int64, y:int64):int64
@@ -2504,6 +2505,76 @@ let number_member_said(n:int64, y:int64):bool {
 // cases as its fields, a plain enum's name, a pointer's member; whether
 // it was said. A field of the name is no error here, f() of a field that
 // holds a function being the call's
+// the text of p, p.q and p^ for a sentence, or "" of anything else (#882)
+let receiver_text(x:int64):String {
+    let k:nkind = nodes[x].kind
+    if k == N_ID { return tok_text(nodes[x].t) }
+    if k == N_SELF { return $"self" }                    // .x() of a method, self.x as kelvinc writes it
+    if k != N_FIELD && k != N_DEREF { return $"" }
+    var a:String = receiver_text(nodes[x].a)
+    if a.count == 0 { return a }
+    if k == N_DEREF {
+        a += "^"
+    } else {
+        a += "."
+        a += tok_text(nodes[x].t)
+    }
+    return a
+}
+
+// p.x(1) of a field that is no function, s.circle() of a case (#882):
+// kelvinc's words, the user's answer, where kc said this method is not
+// known; whether it was said
+let field_called_said(n:int64, y:int64):bool {
+    if y < 0 || types[y].kind != Y_STRUCT { return false }
+    let t:int64 = nodes[n].t
+    let d:int64 = tagged_of(y)
+    let sd:int64 = d >= 0 ? d : struct_of(y)
+    if sd < 0 { return false }
+    var f:int64 = nodes[sd].a
+    while f >= 0 && !same_text(nodes[f].t, t) { f = nodes[f].next }
+    if f < 0 { return false }
+    let fy:int64 = nodes[f].ty
+    if d < 0 && (fy < 0 || types[fy].kind == Y_FN || types[fy].kind == Y_C) { return false }
+    let rn:String = d >= 0 ? kelvin_type_text(y) : kelvin_name(types[y].name)
+    if d >= 0 && fy < 0 {                                // s.none(): the sentence of s.none
+        var w = $"case '"
+        w += tok_text(t)
+        w += "' of "
+        w += &rn
+        w += " carries no value: test it with '.is("
+        w += tok_text(t)
+        w += ")', or set it with {."
+        w += tok_text(t)
+        w += "}"
+        gen_error(n, w.cstr)
+        return true
+    }
+    var rx:String = receiver_text(nodes[n].a)
+    if rx.count == 0 { rx += "v" }
+    var m = $"'"
+    m += tok_text(t)
+    if d >= 0 {
+        m += "' is a case of "
+        m += &rn
+    } else {
+        m += "' is a field of "
+        m += &rn
+        m += ", "
+        let w:String = kelvin_type_text(fy)
+        m += article_of(&w)
+        m += " "
+        m += &w
+    }
+    m += ", not a method: read it, '"
+    m += &rx
+    m += "."
+    m += tok_text(t)
+    m += "'"
+    gen_error(n, m.cstr)
+    return true
+}
+
 let call_member_said(n:int64, y:int64):bool {
     let t:int64 = nodes[n].t
     let k = types[y].kind
@@ -3080,6 +3151,7 @@ let said_before_type(v:int64):bool {
         sequence_maker_error(v, y)
         return true
     }
+    if types[y].kind == Y_STRUCT && !has_method_named(y, own.cstr) && field_called_said(v, y) { return true }   // let y = p.x(1) (#882): the field's sentence first, as kelvinc's
     return failed
 }
 
@@ -6582,6 +6654,24 @@ let resolve_op(n:int64) {
         op_settled[n] = true
         return
     }
+    if !op_record(ya) && !op_record(yb) && tagged_of(ya) < 0 && tagged_of(yb) < 0 && (tok_is(t, "%") || tok_is(t, "&") || tok_is(t, "|") || tok_is(t, "~") || tok_is(t, "<<") || tok_is(t, ">>")) {   // x % 1 of a float (#882): kelvinc's words, where C's error came
+        var s:int64 = 0
+        while s < 2 {
+            let y:int64 = s == 0 ? ya : yb
+            if y >= 0 && is_float_kind(types[y].kind) {
+                var m = $"'"
+                m += tok_text(t)
+                m += "' is of integers, and this is "
+                let w:String = kelvin_type_text(y)
+                m += types[y].kind == Y_CLD ? "a " : "an "
+                m += &w
+                if tok_is(t, "%") { m += ": fmod(x, y) is a float's remainder" }
+                gen_error(n, m.cstr)
+                return
+            }
+            s += 1
+        }
+    }
     let side:int64 = tagged_of(ya) >= 0 ? ya : tagged_of(yb) >= 0 ? yb : 0 - 1
     if side >= 0 && !user_operator_on(t, side) && !compound_now && !(unary && (tok_is(t, "-") || tok_is(t, "~"))) {   // an enum with values has == and != of its own (#79); q -= 1 of an i64? is no operator - takes i64? and i64, as kelvinc says it (#769)
         op_settled[n] = true
@@ -7111,6 +7201,24 @@ let compound_by_operator(n:int64):bool {
     let ya:int64 = type_of(lhs)
     let yb:int64 = is_word_value(nodes[n].b) ? 0 - 1 : type_of(nodes[n].b)
     if failed || builtin_kind(ya) != Y_VOID || builtin_kind(yb) != Y_VOID { return false }
+    if !op_record(ya) && !op_record(yb) && tagged_of(ya) < 0 && tagged_of(yb) < 0 && (tok_is(t, "%=") || tok_is(t, "&=") || tok_is(t, "|=") || tok_is(t, "~=") || tok_is(t, "<<=") || tok_is(t, ">>=")) {   // x %= 2 of a float (#882): kelvinc's words at the operator, where C's error came
+        var s:int64 = 0
+        while s < 2 {
+            let y:int64 = s == 0 ? ya : yb
+            if y >= 0 && is_float_kind(types[y].kind) {
+                var m = $"'"
+                m += compound_op(t)
+                m += "' is of integers, and this is "
+                let w:String = kelvin_type_text(y)
+                m += types[y].kind == Y_CLD ? "a " : "an "
+                m += &w
+                if tok_is(t, "%=") { m += ": fmod(x, y) is a float's remainder" }
+                tok_error(t, m.cstr)
+                return true
+            }
+            s += 1
+        }
+    }
     if !op_record(ya) && !op_record(yb) { return false }
     if tok_is(t, "**=") && !op_record(ya) { return false }
     let tagged = tagged_of(ya) >= 0
@@ -12629,6 +12737,7 @@ let gen_method_of(n:int64) {
         gen_error(n, m.cstr)
     } else if !method_elsewhere(n) {
         if y >= 0 && (is_int_kind(yk) || is_float_kind(yk) || yk == Y_BOOL) && number_member_said(n, y) { return }   // i.nosuch() (#850): kelvinc's words, where kc said this method is not known
+        if y >= 0 && field_called_said(n, y) { return }  // p.x(1), s.circle() (#882), as kelvinc says it
         if y >= 0 && call_member_said(n, y) { return }   // p.nosuch() of a struct, an enum or a pointer (#854), as kelvinc says it
         gen_error(n, "this method is not known")
     }

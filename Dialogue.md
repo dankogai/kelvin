@@ -16583,3 +16583,13 @@ and both spell RegExp with no struct.
 Details are provisional P886.
 
 There are 2018 tests, and all pass with clang and with gcc 15.
+
+### 929. a float's integer operator, a field called
+
+**Claude** made #882, as the user answered: an integer operator of a
+float, and a field or a case called as a method, are errors in
+Kelvin's words in both, where C's came.
+
+Details are provisional P887.
+
+There are 2024 tests, and all pass with clang and with gcc 15.

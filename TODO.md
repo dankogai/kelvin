@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #881.
+What is left, checked against the code after #882.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -75,14 +75,8 @@ What is left, checked against the code after #881.
   - A pointer to a fixed array, its member called, `r.nosuch()`:
     kelvinc's `[f64](1)^ has no member 'nosuch'`, kc's `this method is
     not known` (#854 found).
-  - A field called, `p.x(1)` of an f64: C's error of kelvinc's C,
-    `called object type 'double' is not a function ...`, and kc's `this
-    method is not known` (#854 found).
   - `1.pretty(2)`: kelvinc's `this is a value kelvinc cannot see`, kc's
     `this is i64` (#854 found).
-  - A case of an enum with values called, `s.circle()`: C's error of
-    kelvinc's C, `no member named 'circle' in 'struct shape'`, and kc's
-    `this method is not known` (#855 found).
   - `let y = i32.bits`, an attribute an integer type has not:
     kelvinc's `'i32' is a type; convert a value with i32(v)`, kc's `'y'
     needs a type` (#877 found).
@@ -90,8 +84,6 @@ What is left, checked against the code after #881.
     C, `expression is not assignable`, and kc's `'++' is for pointers,
     and this is i64`; `(a, b)++`, C's error of each at another column
     (#877 found).
-  - A union's article, `var u:U = true`: kelvinc's `'u' is an U, and
-    this is a bool`, kc's `a U` (#879 found).
   - `p.count` and `s.isEmpty` of a struct: kelvinc's `'.count' is a
     property of arrays, and this is struct P`, with `struct`, kc's `P
     has no member 'count': its field is x` (#879 found).
@@ -128,7 +120,6 @@ What is left, checked against the code after #881.
   (#878 found).
 - Both, C's error where Kelvin's words could come (#810 found):
   - `String(x)` of an `i128` or a `u128`.
-  - `x % 1`, `x & 1` and `x << 1` of a float.
   - `color.green`, a C enum's value written with its type's name:
     `use of undeclared identifier 'color'` (#855 found).
   - A struct or an enum defined in a function, its name called,
@@ -204,14 +195,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #881 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #882 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 to P886, the details of #877 to #881, until reviewed; the
+- P882 to P887, the details of #877 to #882, until reviewed; the
   reviews confirmed every row to P881, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -221,7 +212,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 612 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1378 programs of tests/error in kelvinc's words
+- kc says each of the 1384 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -349,7 +340,12 @@ The numbers:
   clongdouble and a literal where an f128 goes, `let q = b.flip(2)`,
   `let y = v(1)`, a method's own `.cstr` at the word, `r.test("ab")` as
   `'.test' of RegExp takes no such arguments` in both, and `let m =
-  s.map(f)` of a struct whose makeIterator gives no iterator (#881).
+  s.map(f)` of a struct whose makeIterator gives no iterator (#881);
+  `x % 2`, `x & 1`, `~x` and `x << 1` of a float, `'%' is of integers,
+  and this is an f64: fmod(x, y) is a float's remainder`, `p.x(1)` of a
+  field, `'x' is a field of P, an f64, not a method: read it, 'p.x'`,
+  and `s.circle()` of a case, the user's answers, and kelvinc's `a U`
+  as kc's (#882).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

@@ -66,6 +66,13 @@ to left too, as Python's: `2 ** 3 ** 2` is `2 ** 9`.
 - **`a ~ b`** is XOR and `a ~= b` its assignment (#4), since `^` means
   pointer; unary `~` is still bitwise NOT, and `p^ = x` is always an
   assignment through `p`.
+- **`%`, `&`, `|`, `~`, `<<` and `>>` are of integers** (#882): of an
+  f64, an f32 or a clongdouble each is an error at the operator, where
+  it was C's.
+  - `x % 2` is `'%' is of integers, and this is an f64: fmod(x, y) is
+    a float's remainder`; `x & 1` is `'&' is of integers, and this is
+    an f64`; `x %= 2` says `'%'` so.
+  - An f128's `%` is its `fmod` (#823).
 - **`&x`** is C's address-of, with a `let`'s address pointing to
   `const`; see [pointers.md](pointers.md).
 - **`x as T`, `x:T` and `T(x)`** replace C's cast, `(T)x`, which is an

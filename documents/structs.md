@@ -280,6 +280,11 @@ let main():int32 {
 }
 ```
 
+- **A field is read, not called** (#882): `p.x(1)` of an f64 field is
+  `'x' is a field of point, an f64, not a method: read it, 'p.x'`, and
+  a case of an enum with values so, `s.circle()` is `'circle' is a case
+  of shape, not a method: read it, 's.circle'`, where it was C's error.
+  - A field of a function type is called, as before: `f.f(1)`.
 - **`self` is a let** (#138): a method reads it and never changes it.
   - `self.x += 1` or `self = v` in a method is an error.
   - It is `const` in C, as any `let` is, so `&self` is a `const T^`.

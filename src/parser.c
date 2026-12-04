@@ -2286,6 +2286,56 @@ static void reject_value_call(Expr *callee) {
              callee->text, shown);
 }
 
+/* the text of p, p.q and p^ for a sentence, or NULL of anything else (#882) */
+static char *receiver_text(Expr *x) {
+    char *a = x->kind == E_FIELD || x->kind == E_DEREF ? receiver_text(x->a) : NULL;
+    if (x->kind == E_IDENT)
+        return x->text;
+    return !a ? NULL : x->kind == E_FIELD ? strfmt("%s.%s", a, x->text) : strfmt("%s^", a);
+}
+
+/* p.x(1) of a field that is no function, s.circle() of a case (#882):
+   Kelvin's words, the user's answer, where C's error came */
+static void reject_field_call(Expr *callee, Token *open) {
+    if (callee->kind != E_FIELD)
+        return;
+    Pos at = open > toks && open[-1].kind == TK_IDENT && !strcmp(open[-1].text, callee->text) ? open[-1].pos : callee->pos;
+    Type *t = value_type(callee), *rt = value_type(callee->a);
+    while (t && t->kind == T_TYPEOF)
+        t = t->elem;
+    if (t && fn_typed(t))
+        return;
+    rt = rt ? unqualified(rt) : NULL;
+    if (rt && rt->kind == T_PTR && rt->elem)
+        rt = unqualified(rt->elem);
+    Decl *r = NULL;
+    if (!rt || type_class(rt, &r) != 's' || !r)
+        return;
+    bool is_case = r->tagged;
+    for (int k = 0; is_case && k < r->members.len; k++)
+        if (!strcmp(((Var *)r->members.data[k])->name, callee->text))
+            break;
+        else if (k == r->members.len - 1)
+            return; /* no case of the name: no member's sentence, as before */
+    if (!is_case && (!t || type_class(t, &(Decl *){0}) == 'u'))
+        return;
+    char *rx = receiver_text(callee->a);
+    char *read = strfmt("%s.%s", rx ? rx : "v", callee->text);
+    for (int k = 0; is_case && k < r->members.len; k++) {
+        Var *c = r->members.data[k];
+        if (!strcmp(c->name, callee->text) && !c->type) /* s.none(): the sentence of s.none */
+            error_at(at, "case '%s' of %s carries no value: test it with '.is(%s)', or set it with {.%s}",
+                     c->name, record_spelling(r), c->name, c->name);
+    }
+    if (is_case)
+        error_at(at, "'%s' is a case of %s, not a method: read it, '%s'", callee->text, record_spelling(r), read);
+    bare_tags = true;
+    char *shown = kelvin_type(t);
+    bare_tags = false;
+    error_at(at, "'%s' is a field of %s, %s %s, not a method: read it, '%s'", callee->text, record_spelling(r),
+             article(shown), shown, read);
+}
+
 /* T(...) of a struct, a union or an enum of the program, no function of
    its name (#859): C's error said only that no function is declared */
 static void reject_type_call(Expr *callee) {
@@ -2572,6 +2622,7 @@ static Expr *parse_postfix_steps(Expr *e) {
             }
             reject_value_call(x->a);
             reject_type_call(x->a);
+            reject_field_call(x->a, t); /* at the name, as kc says it */
             /* f(x) { ... }: a trailing anonymous function is the last
                argument (#32), except where `{` starts a body, as it does
                on the next line at the top level of a statement (#35) */
@@ -8483,7 +8534,7 @@ static void pick_overload(Expr *v, Type *want) {
 /* "a" or "an" before a type's name, as it is read: an i64, a u8, an
    f64 ("eff"), a String (#257) */
 static const char *article(const char *w) {
-    if (strchr("aeiouAEIOU", w[0]) && w[0] != 'u')
+    if (strchr("aeioAEIO", w[0])) /* a U, a u8, as kc says it (#882), where kelvinc said an U */
         return "an";
     return w[0] == 'f' && isdigit((unsigned char)w[1]) ? "an" : "a";
 }
@@ -9501,6 +9552,17 @@ static Expr *resolve_operator(Expr *e, const char *op, Expr *a, Expr *b) {
         f128_beside(e, op, a, b, &ta, &tb); /* x + n of an i32 (#843) */
     bool record = (ta && type_class(ta, &r) == 's') || (tb && type_class(tb, &r) == 's') || may_be_record(a) ||
                   (b && may_be_record(b));
+    if (!record && (!strcmp(op, "%") || !strcmp(op, "&") || !strcmp(op, "|") || !strcmp(op, "~") || !strcmp(op, "<<") ||
+                    !strcmp(op, ">>"))) { /* x % 1 of a float (#882): Kelvin's words, where C's error came */
+        for (int k = 0; k < 2; k++) {
+            Expr *x = k ? b : a;
+            Type *t = x ? seen_number_type(x) : NULL;
+            if (t && t->kind == T_BASE &&
+                (!strcmp(t->name, "f64") || !strcmp(t->name, "f32") || !strcmp(t->name, "clongdouble")))
+                error_at(e->pos, "'%s' is of integers, and this is %s %s%s", op, t->name[0] == 'f' ? "an" : "a", t->name,
+                         !strcmp(op, "%") ? ": fmod(x, y) is a float's remainder" : "");
+        }
+    }
     List cands = overloads_of(NULL, op);
     if (!cands.len && !record)
         return e;
