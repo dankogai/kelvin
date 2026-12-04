@@ -4812,6 +4812,15 @@ static Expr *parse_primary(void) {
         if (r && r->has_body && r->name) /* P.size, P.nosuch (#887) */
             reject_type_member(r, t, path);
     }
+    if (t->kind == TK_IDENT && is_p(peek2(), ".") &&
+        (binding_index(t->text) < 0 || (function_named(t->text) && record_spelled(t->text)))) {
+        /* P.cstr, fig.case, P.i64, shape.inner.cstr: a member that is a keyword, read of a type's name, as P.size (#888) */
+        int end;
+        Decl *r = record_path(cur, &end);
+        if (r && r->has_body && r->name && is_p(&toks[end], ".") && toks[end + 1].kind == TK_KEYWORD &&
+            member_name_token(&toks[end + 1]))
+            reject_type_member(r, t, end - cur - 1);
+    }
     if (t->kind == TK_IDENT || t->kind == TK_NUMBER || t->kind == TK_CHAR || is_kw(t, "true") ||
         is_kw(t, "false")) {
         advance();
@@ -8866,7 +8875,8 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
         char *w = kelvin_type(want);
         bool truth = !vt && v->kind == E_LITERAL && (!strcmp(v->text, "true") || !strcmp(v->text, "false"));
         char *got = vt ? kelvin_type(vt) : text ? "text" : truth && want->kind == T_BASE && (type_class(want, &rec) == 's' || is_string(want)) ? "a bool" : "a number"; /* true where a struct, a union or a cf64 goes is a bool (#879), the user's answer, where kelvinc said a number; a String's too (#884) */
-        bool measure = !vt && v->kind == E_PROPERTY && v->text && (!strcmp(v->text, "size") || !strcmp(v->text, "align"));
+        bool measure = !vt && v->kind == E_PROPERTY && v->text &&
+                       (!strcmp(v->text, "size") || !strcmp(v->text, "align") || !strcmp(v->text, "count")); /* a.count kc's i64 too (#888) */
         Type *sized = measure && v->a ? value_type(v->a) : NULL;
         bool array = sized && (sized->kind == T_ARRAY || (sized->kind == T_PTR && sized->elem && sized->elem->kind == T_ARRAY));
         if (sized && !array && !strcmp(v->text, "size"))
@@ -13236,7 +13246,15 @@ static void reject_unfit_literal(Expr *x, Type *target) {
         const char *hi = i ? "170141183460469231731687303715884105727" : "340282366920938463463374607431768211455";
         const char *mag = lt && !strcmp(lt, "f64") ? whole_digits(lit->text) : NULL;
         bool zero = mag ? !*mag : !strpbrk(lit->text + (lit->text[0] == '0' && isalpha((unsigned char)lit->text[1]) ? 2 : 0), "123456789abcdefABCDEF");
-        if ((neg && !zero && (!i || (mag && digits_above(mag, lo)))) || (!neg && mag && digits_above(mag, hi)))
+        /* and its double, which C converts: digits that fit, rounded to 2^127, do not (#888) */
+        Buf digits = {0};
+        buf_puts(&digits, "");
+        for (const char *c = lit->text; mag && *c; c++)
+            if (*c != '_')
+                buf_printf(&digits, "%c", *c);
+        double v = mag ? strtod(digits.buf, NULL) : 0;
+        bool over = mag && (neg ? i && v > 0x1p127 : v >= (i ? 0x1p127 : 0x1p128));
+        if ((neg && !zero && (!i || (mag && digits_above(mag, lo)))) || (!neg && mag && digits_above(mag, hi)) || over)
             error_at(x->pos, "%s does not fit %s, whose values are %s%s to %s", text, t->name, i ? "-" : "", lo, hi);
         return;
     }

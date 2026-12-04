@@ -16653,3 +16653,12 @@ of both, the example value the type's first letter lower-cased.
 Details are provisional P892.
 
 There are 2074 tests, and all pass with clang and with gcc 15.
+
+### 935. the differences #887 found
+
+**Claude** made #888: the differences #887 found, each the same of
+both; kc's C writes main's body at kelvinc's depth.
+
+Details are provisional P893.
+
+There are 2084 tests, and all pass with clang and with gcc 15.

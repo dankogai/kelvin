@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #887.
+What is left, checked against the code after #888.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -43,40 +43,30 @@ What is left, checked against the code after #887.
   - A `CBI` has no `abs` and no `arg`, a `CBR`'s: `abs(CBR(z))`; and
     there is no `CBI` of a `CBR`, a `CBF` or a `cf64`.
 - kc, where it differs from kelvinc (#810 found):
-  - A C struct's member it has not, `d.nosuch()` of a `div_t` and
-    `d.nosuch` read: C's error of each, `no member named 'nosuch' in
-    'div_t'`, at another column, kc's C writing `main`'s body in a
-    block of its own, four spaces deeper (#854 found, #886, #887); a
-    designator of one, `{.nosuch = 1}`, the same (#873 found); and a
-    value C refuses in a designator of its member, `{.d.quot = "a"}`,
-    kelvinc's C writing `const struct H` where kc's writes `struct H`
-    (#877 found).
-  - `x.sign += 2.0` of an f64: kelvinc's error at the `+=`, kc's at
-    the value (#887 found).
-  - `var f:fig = d + 1` of an enum with values: kelvinc's `this is a
-    number`, C's error of kc's C (#887 found).
-  - `print(r.nosuch)`, a field read through a `color^`: kelvinc's
-    `color^ has no member 'nosuch'`, kc's pointer sentence (#887
+  - A value C refuses in a designator of a C struct's member, `{.d.quot
+    = "a"}` of a `div_t` field: C's error of each, at another column
+    (#877 found, #888).
+  - A property read where a value of another type goes, `let t:cstr :=
+    x.abs`, `x.bits`, `x.sign`, `xs.isEmpty`: kelvinc's error at the
+    member's name, kc's at the `.` (#888 found).
+  - `x.exponent += 2.0` of an f64: kelvinc's error at the `+=`, kc's
+    at the value, as `x.sign += 2.0`'s was (#888 found).
+  - `let t:cstr := q^.count` of a `var q:i64^`: kelvinc's `'.count' is
+    a property of arrays, and this is i64`, kc's `i64 has no member
+    'count'` (#888 found).
+  - A type in parentheses not called, `let s = (Array)`: of `Array`,
+    `Optional`, `Iterator` and `any` kc's `'s' needs a type`, of `Set`
+    and `Dictionary` kc's `expected an expression`, where kelvinc names
+    the type's missing parameter; of `RegExp` and `BigInt` kelvinc's
+    `'s' needs a type`, kc's `C casts are not Kelvin` (#888 found).
+  - An underscored literal with a fraction that does not fit,
+    `1_000.5` where an `i64` goes: kc's error with no column (#888
     found).
-  - `let s:cstr := a.count` of an array: kelvinc's `this is a number`,
-    kc's `this is i64`, a column apart (#887 found).
-  - `let b = "1".i64()` and `let b = s.bool()` of a cstr: kc's `'b'
-    needs a type` before the converter's sentence (#887 found).
-  - `let s = (String)`, a type in parentheses not called: kelvinc's `C
-    casts are not Kelvin`, kc's `'s' needs a type` (#887 found).
-  - `print(fig.circle)`, a case of an enum with values without its
-    value: C's error of kc's C (#887 found).
-  - `(Nope){1.0}` where a C header is imported, left to C by #797:
-    kelvinc's C's `unknown type name 'Nope'`, kc's C's `use of
-    undeclared identifier` (#887 found).
-- Both: `if (Nope) {...}`, a name that is nothing in a condition: C's
-  error of each, at another column (#887 found).
-- Both: `P.cstr`, `fig.case` and `P.i64`, a member that is a keyword,
-  read of a type's name: C's error, where `P.size` has #887's sentence
-  (#887 found).
-- Both: a float literal whose digits fit an `i128` but whose double
-  does not, `let x:i128 = 1.7014118346046923e38`, rounded to 2^127:
-  built, each printing another number (#887 found).
+- Both: `if (Nope) {...}`, a name declared nowhere in a condition:
+  C's error of each, at another column, each compiler writing the
+  condition's check another way; neither has a sentence of its own of
+  a name declared nowhere, `println(nope)` C's error of both (#887
+  found).
 
 ## Not ordered
 
@@ -136,14 +126,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #887 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #888 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 to P892, the details of #877 to #887, until reviewed; the
+- P882 to P893, the details of #877 to #888, until reviewed; the
   reviews confirmed every row to P881, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -153,7 +143,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 619 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1427 programs of tests/error in kelvinc's words
+- kc says each of the 1437 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -316,7 +306,14 @@ The numbers:
   in 'var p:P'`, a literal past an `i128` or a `u128` refused,
   `r.nosuch()` of an `i64^`, `bool("1", 2)`, `"1".bool()`, an f128's
   `x.sign = true` refused and an f64's `x.sign += 2` checked as it runs
-  (#887).
+  (#887); the differences #887 found, each the same of both: kc's C
+  writing `main`'s body at kelvinc's depth and `d.nosuch` of a C struct
+  as kelvinc's, so C's column is the same, `x.sign += 2.0` at the `+=`,
+  `var f:fig = d + 1`, `print(r.nosuch)` of a `color^`, `let s:cstr :=
+  a.count` `this is i64`, `let b = "1".i64()`, `let s = (String)`,
+  `print(fig.circle)`, `(Nope){1.0}` with a C header, `P.cstr` and
+  `fig.case` #887's sentences, and an `i128`'s literal rounded past its
+  range refused (#888).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

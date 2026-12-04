@@ -415,7 +415,7 @@ let gen_error(n:int64, what:cstr) {
 // read's at its ., o.n, where kc said it at the member's name
 let value_error(v:int64, what:cstr) {
     let t:int64 = nodes[v].t
-    if nodes[v].kind == N_FIELD && nodes[v].a >= 0 && (tok_is(t, "cstr") || tok_is(t, "hex") || tok_is(t, "dec") || tok_is(t, "oct") || tok_is(t, "bin") || tok_is(t, "size") || tok_is(t, "align") || tok_is(t, "addr") || tok_is(t, "isNull")) {
+    if nodes[v].kind == N_FIELD && nodes[v].a >= 0 && (tok_is(t, "cstr") || tok_is(t, "hex") || tok_is(t, "dec") || tok_is(t, "oct") || tok_is(t, "bin") || tok_is(t, "size") || tok_is(t, "align") || tok_is(t, "addr") || tok_is(t, "isNull") || tok_is(t, "count")) {   // a.count at its name too (#888)
         let ry:int64 = type_of(nodes[v].a)               // x.cstr, .cstr, x.hex: a property, kelvinc's at its name (#881); a struct's field of the name at its .
         if !(ry >= 0 && types[ry].kind == Y_STRUCT && struct_of(ry) >= 0 && field_type(ry, t) >= 0) {
             gen_error(v, what)
@@ -2755,7 +2755,7 @@ let type_member_said(n:int64):bool {
     if nodes[n].kind != N_FIELD && nodes[n].kind != N_METHOD { return false }
     let a:int64 = nodes[n].a
     let t:int64 = nodes[n].t
-    if a < 0 || nodes[a].kind != N_ID || toks[t].kind != T_ID || kept_word(t) { return false }
+    if a < 0 || nodes[a].kind != N_ID || toks[t].kind != T_ID { return false }   // P.cstr, fig.case, P.i64 too, a member that is a keyword (#888)
     let at:int64 = type_written.get(a, nodes[a].t)
     let w:int64 = type_uses.get(a, nodes[a].t)
     if at < 0 || at >= eof_pos || var_type(at) >= 0 || var_type(nodes[a].t) >= 0 { return false }
@@ -3221,6 +3221,25 @@ let sequence_maker_error(n:int64, y:int64) {
 // of a variable of no function type, b.flip(2) of a bool, and s.map(f) of
 // a struct whose makeIterator is no Sequence's, in an operand and a
 // choice's arm too; whether it was said
+// s.i64(16), "1.5".f64(): a converter called, as kelvinc says it (#850,
+// #886); needs_type asks it first of text's (#888)
+let converter_called_error(n:int64) {
+    let t:int64 = nodes[n].t
+    let w:String = short_number(t)
+    var m = $"'."
+    m += &w
+    if w == "f32" || w == "f64" || w == "clongdouble" || w == "f128" {   // a float is read with no base: its attribute (#886)
+        m += "' takes no arguments: read it as '."
+        m += &w
+        m += "', with no parentheses"
+    } else {
+        m += "' takes no arguments: read text in a base with "
+        m += &w
+        m += "(text, base)"
+    }
+    gen_error(n, m.cstr)
+}
+
 let said_before_type(v:int64):bool {
     if v < 0 || failed { return failed }
     let k:nkind = nodes[v].kind
@@ -3256,6 +3275,11 @@ let said_before_type(v:int64):bool {
         return true
     }
     if types[y].kind == Y_STRUCT && !has_method_named(y, own.cstr) && field_called_said(v, y) { return true }   // let y = p.x(1) (#882): the field's sentence first, as kelvinc's
+    if (types[y].kind == Y_CSTR || types[y].kind == Y_STRING) && (number_word(t) >= 0 || tok_is(t, "bool") || tok_is(t, "f128")) && method_of(v) < 0 {   // let b = "1".i64(), s.bool() of text: the converter's sentence first, as kelvinc says it (#888)
+        if text_bool_said(v) { return true }
+        converter_called_error(v)
+        return true
+    }
     return failed
 }
 
@@ -4800,7 +4824,8 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
     let tagged_lit = wk == Y_STRUCT && tagged_of(want) >= 0 && value_case(want) < 0 && (number_lit || text_lit || k == N_BOOL)   // var f:fig = true, = 1.0 of an enum with values, no Optional nor Result: 'f' is a fig, and this is a bool, as kelvinc says it (#884), which was C's error
     let truth = k == N_BOOL && ((wk == Y_STRUCT && ((struct_of(want) >= 0 && tagged_of(want) < 0) || tagged_lit)) || wk == Y_STRING)   // true where a struct, a union or a cf64 goes: 'b' is a pt, and this is a bool, as kelvinc says it (#879), the user's answer, which was C's error; a String's and an enum with values' too (#884)
     var arith = false                                    // x + 1, -x, x > 0 and a choice of numbers: a number, as kelvinc names what it sees no type of (#787), which kc left to C
-    if !number_lit && untyped_arith(v) && !is_number_kind(wk) && wk != Y_BOOL && wk != Y_FIXED && wk != Y_ARGV && !(wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0)) {   // where a struct or an owner goes too (#788)
+    let tagged_plain = wk == Y_STRUCT && tagged_of(want) >= 0 && value_case(want) < 0   // var f:fig = d + 1 of an enum with values: 'f' is a fig, and this is a number, as kelvinc says it (#888), which was C's error
+    if !number_lit && untyped_arith(v) && !is_number_kind(wk) && wk != Y_BOOL && wk != Y_FIXED && wk != Y_ARGV && !(wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0) && !tagged_plain) {   // where a struct or an owner goes too (#788)
         let ay:int64 = type_of(v)
         if failed { return false }
         arith = ay >= 0 && (is_number_kind(types[ay].kind) || types[ay].kind == Y_BOOL)
@@ -5216,7 +5241,7 @@ let member_unknown(n:int64, y:int64) {
     var m = $"'."
     if k == Y_PTR && types[y].elem >= 0 {
         let ek = types[types[y].elem].kind
-        if ek == Y_STRUCT || ek == Y_C || ek == Y_STRING || ek == Y_BYTES || ek == Y_ARRAY || ek == Y_DICT || ek == Y_SET || ek == Y_IO {
+        if (ek == Y_STRUCT && !enum_int(types[y].elem)) || ek == Y_C || ek == Y_STRING || ek == Y_BYTES || ek == Y_ARRAY || ek == Y_DICT || ek == Y_SET || ek == Y_IO {   // a plain enum's, color^, has no member, as kelvinc says it (#888)
             let w:String = kelvin_type_text(y)
             m += tok_text(t)
             m += "' of "
@@ -11507,6 +11532,22 @@ let gen_member(n:int64) {
         return
     }
     let e = tagged_named(a)
+    var carried:int64 = 0 - 1
+    if e >= 0 { carried = case_named(e, t) ?? 0 - 1 }
+    if carried >= 0 && nodes[carried].ty >= 0 {          // fig.circle of a case that holds one: its value, as kelvinc says it (#888), where C's error came
+        var m = $"case '"
+        m += tok_text(t)
+        m += "' of "
+        let w:String = kelvin_name(nodes[e].t)
+        m += &w
+        m += " carries a value: write "
+        m += &w
+        m += "."
+        m += tok_text(t)
+        m += "(value)"
+        gen_error(n, m.cstr)
+        return
+    }
     if e >= 0 {                                        // T.none: a case of no value (#215)
         put("_kv_")
         put_tok(nodes[e].t)
@@ -11645,6 +11686,10 @@ let gen_member(n:int64) {
         put("kv_bytes_cstr(&(")
         gen_expr(a)
         put(yk == Y_STRING ? ").b)" : "))")                 // a Bytes's own, NUL-ended (#439)
+    } else if nodes[a].kind == N_ID && var_type(nodes[a].t) >= 0 && (yk == Y_C || (yk == Y_STRUCT && struct_of(y) < 0 && tagged_of(y) < 0 && !enum_int(y))) {   // d.quot of a C struct's variable, as kelvinc writes it, so that C's column of what it judges is kelvinc's (#888)
+        gen_expr(a)
+        put(".")
+        put_tok(t)
     } else {
         put("(")
         gen_expr(a)
@@ -12836,19 +12881,7 @@ let gen_method_of(n:int64) {
         }
     } else if text_bool_said(n) {                        // "1".bool() (#887)
     } else if ((number_word(t) >= 0 || tok_is(t, "bool")) && (nodes[n].b >= 0 || !(is_int_kind(yk) || is_float_kind(yk) || yk == Y_BOOL))) || (tok_is(t, "f128") && (yk == Y_CSTR || yk == Y_STRING)) {   // s.i64(16), and "1.5".f64() of text or a String (#850), as kelvinc says it; "1".f128() so (#886)
-        let w:String = short_number(t)
-        var m = $"'."
-        m += &w
-        if w == "f32" || w == "f64" || w == "clongdouble" || w == "f128" {   // a float is read with no base: its attribute (#886)
-            m += "' takes no arguments: read it as '."
-            m += &w
-            m += "', with no parentheses"
-        } else {
-            m += "' takes no arguments: read text in a base with "
-            m += &w
-            m += "(text, base)"
-        }
-        gen_error(n, m.cstr)
+        converter_called_error(n)
     } else if yk == Y_STRUCT && struct_of(y) >= 0 && (tok_is(t, "map") || tok_is(t, "filter") || tok_is(t, "reduce")) && has_method_named(y, "makeIterator") {   // as kelvinc says it
         sequence_maker_error(n, y)                       // its sentence, needs_type's too (#881)
     } else if tok_is(t, "fmt") || tok_is(t, "toString") {   // shelved (#22), as kelvinc says it
@@ -14540,6 +14573,19 @@ let unfit_literal(n:int64, y:int64):bool {
             for _ in 0..<(shift > 40 ? 40 : shift) { whole += "0" }
         }
         mag = whole.copy()
+        if k == Y_I128 || k == Y_U128 {                  // and its double, which C converts: digits that fit, rounded to 2^127, do not, as kelvinc says it (#888)
+            var digits = $""
+            for c in text.codepoints { if c != '_' { digits += c } }
+            let v:float64 = strtod(digits.cstr, nowhere)
+            var top:float64 = ldexp(1.0, 128)
+            if k == Y_I128 { top = ldexp(1.0, 127) }
+            if neg ? k == Y_I128 && v > top : v >= top {
+                var m = shown.copy()
+                m += &range
+                gen_error(n, m.cstr)
+                return true
+            }
+        }
     } else {
         mag = literal_digits(nodes[lit].t)
     }
@@ -18229,6 +18275,7 @@ let gen_var_of(n:int64) {
     }
     if thread_decls.contains(n) { put("_Thread_local ") }   // each thread's own (#641)
     put_alignas(n)                                       // (#396)
+    if nodes[n].flag == 1 && (types[y].kind == Y_C || (types[y].kind == Y_STRUCT && struct_of(y) < 0 && tagged_of(y) < 0 && !enum_int(y))) { put("const ") }   // a let of what only C sees, const Nope q, as kelvinc writes it, so that C's words of it are kelvinc's (#888)
     put_ctype(y)
     put(" ")
     put_tok(nodes[n].t)
@@ -18583,7 +18630,7 @@ let gen_float_set(n:int64) {
     let vy:int64 = type_of(v)
     if vy < 0 { return }
     if sign && !power_int(vy) {
-        gen_error(v, "'.sign' of a floating-point number is set with -1 or 1, an integer: -1 for negative, 1 for positive (#597)")
+        if compound { tok_error(t, "'.sign' of a floating-point number is set with -1 or 1, an integer: -1 for negative, 1 for positive (#597)") } else { gen_error(v, "'.sign' of a floating-point number is set with -1 or 1, an integer: -1 for negative, 1 for positive (#597)") }   // x.sign += 2.0 at its +=, as kelvinc's (#888)
         return
     }
     if !sign && !power_int(vy) {
@@ -26328,15 +26375,14 @@ let gen_function(d:int64) {
             put("    kv_sys_init(_kv_argc, _kv_argv);\n")
         }
         if global_owners { put("    atexit(_kv_free_globals);\n") }
-        put("    {\n")
-        var s:int64 = nodes[nodes[d].b].a
+        var s:int64 = nodes[nodes[d].b].a                // the body at kelvinc's depth, in main's own block, so that C's column of what it judges is kelvinc's (#888)
         open_scope()
         while s >= 0 && !failed {
-            gen_stmt(s, 2)
+            gen_stmt(s, 1)
             s = nodes[s].next
         }
         close_scope()
-        put("    }\n}\n")
+        put("}\n")
     } else if takes_owner(d) {                           // each owner taken by value, freed where it ends (#226)
         put("{\n")
         p = nodes[d].a
