@@ -36,6 +36,8 @@ passed to a function is a pointer. Byte arrays that hold text are in
     indexed as `m[1][2]`.
   - A declaration with a value needs no count: `let a:[i32] = [1, 2, 3]`,
     or just `let a = [1, 2, 3]`, has three.
+    - Its elements may be a struct's braces: `let ps:[point] = [{1, 2},
+      {3, 4}]` has two (#875).
   - `[T](n)` is a value too, n zero-filled elements, with a count C
     computes at run time if need be (C's VLA, in a `var`).
   - A count never changes: `.count` is it, and `.size` the bytes,

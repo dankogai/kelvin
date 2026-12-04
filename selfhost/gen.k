@@ -17511,7 +17511,13 @@ let gen_fixed_var(n:int64) {
         let rows:int64 = zeros_row(v, types[y].elem) >= 0 ? zeros_row(v, types[y].elem) : first >= 0 && nodes[first].kind == N_LIST && nodes[first].flag == 0 ? counted(types[y].elem, first) : types[y].elem   // a row's count its first row's, as kelvinc's (#717); of zeros, theirs (#777)
         if types[y].name < 0 && types[y].name > 0 - 10 {   // [T] of its elements; [T](LIMIT + 1) keeps its count (#451)
             let konst = types[y].konst == 1
-            y = type_of_kind(Y_FIXED, rows, type_of(v) >= 0 ? types[type_of(v)].name : 0)
+            var lc:int64 = 0                             // its elements, counted, where braces give the list no type: [{1.0}] of a [P], as kelvinc's (#875)
+            var lx:int64 = nodes[v].b
+            while lx >= 0 {
+                lc += 1
+                lx = nodes[lx].next
+            }
+            y = type_of_kind(Y_FIXED, rows, type_of(v) >= 0 ? types[type_of(v)].name : lc)
             if konst { y = const_fixed(y) }              // (#425)
         } else if rows != types[y].elem {                // [[T]](3) of rows, theirs too (#717)
             let konst = types[y].konst == 1

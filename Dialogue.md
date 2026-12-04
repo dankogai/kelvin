@@ -16494,3 +16494,13 @@ first: kelvinc names P, not const P.
 Details are provisional P879.
 
 There are 1980 tests, and all pass with clang and with gcc 15.
+
+### 922. a fixed array of braces counted in kc
+
+**Claude** made #875, the second of the faults: kc counts the
+elements of let a:[P] = [{1.0}], as kelvinc does, where it made the
+array [P](0).
+
+Details are provisional P880.
+
+There are 1981 tests, and all pass with clang and with gcc 15.
