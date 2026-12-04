@@ -16434,3 +16434,21 @@ lexer says it, where kc made a token of each.
 Details are provisional P875.
 
 There are 1968 tests, and all pass with clang and with gcc 15.
+
+### 918. The review, batch 50
+
+**User:** review P874 to P875
+
+**Claude** built both compilers at #870, at #869 and at #868 and gave
+them the rows' statements. P874 counted 17 of 18 and named kc's
+sentence before it of let x = .int wrongly; two sentences were
+amended. Where the runs left off it tried a method's own .int set,
+nested designators, @ in a type and a template, and #inline C that
+holds \ and @, each as the rows say, and found .bool of a struct
+differing, listed. It kept two tests and made the review #871: P874
+and P875 confirmed, as later numbers amend them, and P876, #871's
+own row, confirmed by #871.
+
+Details are P876, confirmed by #871 itself.
+
+There are 1970 tests, and all pass with clang and with gcc 15.

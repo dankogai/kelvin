@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #870.
+What is left, checked against the code after #871.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -188,6 +188,12 @@ What is left, checked against the code after #870.
   1.0}` and `{.cstr = 1.0}` of a struct P, is C's error of kelvinc's C,
   `field designator 'f64' does not refer to any field`; kc's `'f64' is
   no member of P` (#869 found).
+- Both: `.bool` of a struct with no such field, `p.bool` and a
+  method's own `.bool`, is kelvinc's `'.bool' converts a number or
+  reads text, and P is a struct with no field 'bool'`, as of `.f64` in
+  both, and kc's `P has no member 'bool': its field is x`; `{.bool =
+  1.0}` kelvinc's `expected a field designator, such as '.field = 4'`
+  and kc's `'bool' is no member of P` (#871 found).
 
 ## Not ordered
 
@@ -243,16 +249,15 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #870 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #871 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P874 and P875, the details of #869 and #870, until reviewed; the
-  reviews confirmed every row to P873, and a review's own detail row is
-  confirmed by that review (#675).
+- None: the reviews confirmed every row to P876, and a review's own
+  detail row is confirmed by that review (#675).
 
 ## Resolved
 
@@ -260,7 +265,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1334 programs of tests/error in kelvinc's words
+- kc says each of the 1336 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -422,8 +427,8 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P873: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P876: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
   #805, #809, #817, #822, #827, #845, #852, #855, #857, #860, #863,
-  #866 and #868.
+  #866, #868 and #871.
