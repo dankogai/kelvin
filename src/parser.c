@@ -10805,7 +10805,9 @@ static Expr *property(Expr *e, Token *name, char *member) {
         Decl *record;
         if (expr_class(e, &record) == 's') {
             bare_tags = true;
-            char *type = kelvin_type(value_type(e));
+            /* P, not const P, of pp^.bool where pp points to a let: the
+               struct's name, as its has no member says it (#874) */
+            char *type = kelvin_type(unqualified(value_type(e)));
             bare_tags = false;
             error_at(name->pos, "'.%s' converts a number or reads text, and %s is a %s with no field '%s'", member,
                      type, record->kind == D_UNION ? "union" : "struct", member);

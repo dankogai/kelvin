@@ -16481,3 +16481,16 @@ as later numbers amend it, and P878, #873's own row, confirmed by
 Details are P878, confirmed by #873 itself.
 
 There are 1978 tests, and all pass with clang and with gcc 15.
+
+### 921. the struct's name without const in a converter's sentence
+
+**User:** fix the faults the review found
+
+**Claude** asked how pp^.bool should name the struct, and whether a
+C struct's designator and let pp = &p's spelling should change; the
+user answered P in both, and the other two kept listed. #874 is the
+first: kelvinc names P, not const P.
+
+Details are provisional P879.
+
+There are 1980 tests, and all pass with clang and with gcc 15.

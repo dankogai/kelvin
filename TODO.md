@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #873.
+What is left, checked against the code after #874.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -148,9 +148,7 @@ What is left, checked against the code after #873.
     kelvinc's `shape.size has no member 'd'`, kc's `shape__size`
     (#872 found).
   - `let pp = &p` of a let `p`: kelvinc's `'pp' is a reference (const
-    struct P^)`, kc's `(struct const P^)` (#872 found); `pp^.bool` and
-    `pp^.f64` of `let pp := &p`, kelvinc's `const P is a struct with no
-    field`, kc's `P` (#873 found).
+    struct P^)`, kc's `(struct const P^)` (#872 found).
   - `let a = [P]({.x = 1.0})`: kelvinc's `a list is not a value here`,
     kc's `'a' is a let of a count computed at run time` (#872 found).
   - `let a:[P] = [{1.0}]`, a fixed array of no written count whose
@@ -255,15 +253,16 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #873 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #874 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P878, and a review's own
-  detail row is confirmed by that review (#675).
+- P879, the details of #874, until reviewed; the reviews confirmed
+  every row to P878, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 
@@ -271,7 +270,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1344 programs of tests/error in kelvinc's words
+- kc says each of the 1346 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -377,7 +376,9 @@ The numbers:
   character` in kc too (#870); the faults review #871 found, a
   designator of a name no field has, `{.y = 1.0}`, `{.bool = 1.0}`
   and `{.f64 = 1.0}`, kc's `is no member` in both, and `p.bool` of a
-  struct, kelvinc's sentence of a converter in kc too (#872).
+  struct, kelvinc's sentence of a converter in kc too (#872);
+  `pp^.bool` and `pp^.f64` of a reference to a let, the struct's name
+  without const in both, as review #873 found (#874).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).
