@@ -231,6 +231,9 @@ looser than prefix operators, and it chains left to right:
     a name ending in `_t` in parentheses, before `(`, `*`, `&`, `-` or
     `~` on its line, is a C cast, where they reached the C compiler,
     which said "expected expression".
+  - A C type of two words, `(unsigned long)d` and `(long long)d`, and
+    a program's struct, union or enum alone in parentheses, `(P)(1.0)`,
+    get it in kc as in kelvinc (#880).
 
 ### Shifts by their width
 

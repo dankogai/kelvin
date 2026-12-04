@@ -4554,7 +4554,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
         y = psum
     } else if !number_lit && !text_lit && !null && !arith && !truth {
         let row = k == N_INDEX && !is_slice(v) && type_of(nodes[v].a) >= 0 && types[type_of(nodes[v].a)].kind == Y_FIXED && types[types[type_of(nodes[v].a)].elem].kind == Y_FIXED   // a[1] of an array of arrays, an array (#736)
-        if k != N_ID && k != N_FIELD && k != N_CAST && k != N_DSTR && k != N_CALL && !(k == N_COND && choice_typed(v)) && !row && !(k == N_TPL && wk == Y_STRING && nodes[v].flag != 1) && !(k == N_ADDR && (wk == Y_PTR || is_number_kind(wk) || wk == Y_BOOL || wk == Y_STRING || wk == Y_STRUCT || wk == Y_CSTR)) { return true }   // a template that is a cstr where a String goes, as a cstr variable (#749); &x where a pointer goes, a let's borrow told (#784)
+        if k != N_ID && k != N_FIELD && k != N_CAST && k != N_DSTR && k != N_CALL && !(k == N_COND && choice_typed(v)) && !row && !(k == N_TPL && wk == Y_STRING && nodes[v].flag != 1) && !(k == N_ADDR && (wk == Y_PTR || is_number_kind(wk) || wk == Y_BOOL || wk == Y_STRING || wk == Y_STRUCT || wk == Y_CSTR || wk == Y_TASK)) { return true }   // a template that is a cstr where a String goes, as a cstr variable (#749); &x where a pointer goes, a let's borrow told (#784)
         if k == N_ID && (is_case_word(v) || (var_type(nodes[v].t) < 0 && fn_named(nodes[v].t) < 0)) { return true }
         y = type_of(v)                                   // a function's own name too, 'n' is an i64, and this is ((i64):i64):i64, as kelvinc says it (#764), where it was C's error
         if failed { return false }
@@ -4597,6 +4597,8 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
         if wk == Y_PTR && y >= 0 && yk == Y_FN { ok = false }   // a function where a pointer goes, 'p' is an any^, and this is (i64):i64, as kelvinc says it (#764), which kc built
     } else if wk == Y_STRUCT {
         ok = !number && !text && (y < 0 || yk != Y_STRUCT || type_text(y) == type_text(want)) && (y < 0 || yk == Y_STRUCT)
+    } else if wk == Y_TASK {                             // r:Task<i64> := &t: a Task of its own spelling, as kelvinc's, a place of a Task said not copied after (#880)
+        ok = !number && !text && (y < 0 || (yk == Y_TASK && is_place(v)) || type_text(y) == type_text(want))
     } else {
         ok = !number && !text
     }
@@ -16930,6 +16932,7 @@ let assigns_as(n:int64, t:int64, y:int64, colon:bool):bool {
     let k:ykind = y >= 0 ? types[y].kind : Y_C
     if k == Y_C || k == Y_TYPEOF { return true }   // what only C sees, a C x.type's too (#696); an Array, a Dictionary and a Set are values, as kelvinc has them since #755
     if k == Y_STRUCT && struct_of(y) < 0 && tagged_of(y) < 0 && !enum_int(y) { return true }   // a C header's type, jmp_buf, as kelvinc (#696)
+    if k == Y_TASK && types[y].elem >= 0 { return true }   // Task<T>, of no kind kelvinc's ref_kind tells: either, its copy said after, as kelvinc (#880)
     let reference = types[y].kind == Y_CSTR || types[y].kind == Y_PTR || types[y].kind == Y_FN || (k == Y_FIXED && (types[y].name == 0 - 2 || types[y].name == 0 - 4))   // a function's, a pointer in C (#428); a parameter's array (#524)
     if reference == colon { return true }
     var ty_text = k == Y_ARRAY ? kelvin_type_text(y) : type_text(y)   // as kelvinc spells it: a parameter's array its pointer; an Array as Array<T> (#755); a pointer by Kelvin's names, const P^, no struct word, as kelvinc spells it now (#879), where kc said struct const P^

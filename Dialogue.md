@@ -16561,3 +16561,14 @@ name, and a true where a struct or a cf64 goes is a bool.
 Details are provisional P884.
 
 There are 1999 tests, and all pass with clang and with gcc 15.
+
+### 927. kelvinc's sentences of declarations and casts in kc
+
+**Claude** made #880, as the user answered: kc says kelvinc's
+sentence of a member with let, a type's name before braces, a C
+cast of two words or of a program's type, a generic struct, an enum
+case written as a call, Task(1), [P] of braces and a Task by ':='.
+
+Details are provisional P885.
+
+There are 2009 tests, and all pass with clang and with gcc 15.

@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #879.
+What is left, checked against the code after #880.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -74,14 +74,6 @@ What is left, checked against the code after #879.
   - A choice of a clongdouble and a literal where an f128 goes, `let
     x:f128 = c ? q : 1.0`: kelvinc's `this is a number`, kc's `this is
     a clongdouble: the two do not mix ...` (#847 found).
-  - `struct P { let x:f128 }`: kelvinc's `expected a name, found
-    'let'`, kc's `a parameter or a member says its type: name:T`; and
-    `let p = P{1.0}`: kelvinc's `'p' needs a type ...`, kc's `expected
-    ';' or a new line before '{'` (#847 found).
-  - `(unsigned long)d`, `(long long)d` and `(unsigned char)d`, a C
-    cast of two words other than `long double`: kelvinc's `C casts are
-    not Kelvin: ...`, kc's `expected ')', found 'long'`, at the second
-    word.
   - `"1".f128()`, an f128 of text called: C's error of kelvinc's C,
     `member reference base type 'char[2]' ...`, and kc's `this method
     is not known` (#850 found).
@@ -109,20 +101,9 @@ What is left, checked against the code after #879.
   - A case of an enum with values called, `s.circle()`: C's error of
     kelvinc's C, `no member named 'circle' in 'struct shape'`, and kc's
     `this method is not known` (#855 found).
-  - `(P)(1.0)`, a program's struct, union or enum in parentheses
-    called: kelvinc's `C casts are not Kelvin: ...`, kc's `'P' is a
-    struct, not a function: ...`, where it was C's error (#859 found).
   - `let y = v(1)` of a variable of no function type: kelvinc's `'v' is
     a variable of f64, not a function: ...`, kc's `'y' needs a type`;
     `let y:f64 = v(1)` is the same of both (#859 found).
-  - `let t = Task(1)`: kelvinc's `expected an expression, found
-    'Task'`, kc's `'t' needs a type` (#859 found).
-  - `struct Pair<T> { a: T }`: kelvinc's `expected ';' or a new line
-    before '<'`, kc's `expected '{', found '<'` (#859 found).
-  - A Task given by `:=`, `let r:Task<i64> := t`: kelvinc's `a Task is
-    not copied: pass it on, or await it`, kc's `'r' is a value
-    (Task<i64>): assign it with '=', not ':='`; of `&t` kelvinc's `'r'
-    is a Task<i64>, and this is const Task<i64>^` (#864 found).
   - A method's own `.cstr` where its result is another type, `return
     .cstr` of an f64: kelvinc's sentence at the word, `'M.bad' returns
     an f64, and this is cstr`, kc's at the '.', a column before (#869
@@ -131,10 +112,6 @@ What is left, checked against the code after #879.
     kelvinc's `'.test' of struct RegExp takes no such arguments: it has
     2 overloads, and these fit none`, kc's `no method 'test' of RegExp
     takes these arguments` (#870 found).
-  - `let a = [P]({.x = 1.0})`: kelvinc's `a list is not a value here`,
-    kc's `'a' is a let of a count computed at run time` (#872 found).
-  - `enum e { v(i64), w }`, a case written as a call: kelvinc's
-    `expected '}', found '('`, kc's words another sentence.
   - `let y = i32.bits`, an attribute an integer type has not:
     kelvinc's `'i32' is a type; convert a value with i32(v)`, kc's `'y'
     needs a type` (#877 found).
@@ -154,6 +131,13 @@ What is left, checked against the code after #879.
     kc's C (#879 found).
   - `let x = b ? 1 : 2` of a struct `b`: kelvinc's `a condition must
     be a bool, not box`, kc's `'x' needs a type` (#879 found).
+  - `struct Pair<T> { a: T }` in a function's body, and a union's and
+    an enum's so: kelvinc's `declarations are written 'var name:type',
+    as in 'var x:struct Pair'`, with `struct`, kc's `expected ';' or a
+    new line before 'Pair'` (#880 found).
+  - `(Task)(1)`: kelvinc's `C casts are not Kelvin: ...`, kc's
+    `expected an expression, found 'Task'`, a column after (#880
+    found).
 - Both: a literal with a fraction beside a `ci128`'s operator, `ci128(1,
   2) + 1.5`, is cut to 1, as C converts it, where a variable is refused
   and a `ci64`'s literal too: the check of a literal knows no `i128`
@@ -236,14 +220,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #879 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #880 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 to P884, the details of #877 to #879, until reviewed; the
+- P882 to P885, the details of #877 to #880, until reviewed; the
   reviews confirmed every row to P881, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -253,7 +237,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 612 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1359 programs of tests/error in kelvinc's words
+- kc says each of the 1369 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -373,7 +357,10 @@ The numbers:
   (#878); a type in both compilers' sentences spelled as Kelvin writes
   it, `not box`, `(const P^)`, `of fig^`, `shape.size`, and a `true`
   where a struct or a `cf64` goes `this is a bool`, the user's answer
-  (#879).
+  (#879); kelvinc's sentences in kc of `struct P { let x:f128 }`, `let
+  p = P{1.0}`, `(unsigned long)d`, `(P)(1.0)`, `struct Pair<T>`, `enum
+  e { v(i64), w }`, `Task(1)`, `[P]({.x = 1.0})` and a Task given by
+  `:=` (#880).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

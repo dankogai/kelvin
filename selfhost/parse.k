@@ -807,6 +807,16 @@ let literal_type(t:int64):bool {
     return far_record(t, false)                          // one of a file imported (#550)
 }
 
+// whether token t names a struct, a union or an enum of the program, a
+// block's and a nested one's too, as kelvinc's tag_name_ahead (#880)
+let record_word(t:int64):bool {
+    let u:int64 = scoped_type(t)
+    for d in nodes {
+        if (d.kind == D_STRUCT || d.kind == D_ENUM) && same_text(d.t, u) { return true }
+    }
+    return far_record(t, true)
+}
+
 // whether ([T](N))[ or ([T])[ starts here, an array's compound literal
 // (#419), as kelvinc tells it from (p)[i]: parentheses that open with [,
 // and a [ right after them
@@ -2998,6 +3008,10 @@ let parse_primary():int64 {
         set_ty(n, y)
         return n
     }
+    if k == T_ID && tok_is(t, "Task") {                  // Task(1): a type's word, no value, as kelvinc says it (#880)
+        parse_error_at(t, "expected an expression, found 'Task'")
+        return make_node(N_NUM, t)
+    }
     if k == T_ID && (tok_is(t, "Dictionary") || tok_is(t, "Set")) && !tok_is(t + 1, "<") && !tok_is(t + 1, ".") {   // Set([1, 2]), Set alone: a Set and a Dictionary are made with their types, Set<T>(...), as kelvinc says it (#764)
         var m = $"expected an expression, found '"
         m += tok_text(t)
@@ -3059,6 +3073,7 @@ let parse_primary():int64 {
             set_ty(n, parse_type())
             expect("]")
             expect("(")
+            if arm_braces() { return n }                 // [P]({.x = 1.0}): braces are no count, a list is not a value here, as kelvinc says it (#880)
             nodes[n].a = parse_expr()
             expect(")")
             nodes[n].flag = 1
@@ -3958,6 +3973,27 @@ let c_cast_ahead(t:int64):bool {
     }
     if toks[i].kind != T_ID { return false }
     let word:int64 = i
+    if !marks && c_word_hint(word)[0] != 0 && !tok_is(word, "void") {   // (unsigned long)d, (long long)d, (int + 1): C's word first, kelvinc's sentence of it whatever follows (#880)
+        let e:int64 = group_end(t)
+        if tok_is(e, "{") && toks[e].line == toks[e - 1].line {   // (unsigned long){1}, a compound literal's
+            var m = $"'"
+            m += tok_text(word)
+            m += "' is not a Kelvin type; use "
+            m += c_word_hint(word)
+            parse_error_at(word, m.cstr)
+            return true
+        }
+        var m = $"C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type; '"
+        m += tok_text(word)
+        m += "' is not a Kelvin type, use "
+        m += c_word_hint(word)
+        parse_error_at(t, m.cstr)
+        return true
+    }
+    if !marks && tok_is(word + 1, ")") && record_word(word) && !local_named(word) {   // (P)(1.0), (E)(1): a program's type in parentheses, which no '{' follows, as kelvinc's paren_type_ahead (#880)
+        parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type")
+        return true
+    }
     if tok_is(i, "long") && tok_is(i + 1, "double") && tok_is(i + 2, ")") {   // (long double)d
         parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type; 'long' is not a Kelvin type, use clongdouble")   // kelvinc's whole sentence (#810)
         return true
@@ -4101,6 +4137,17 @@ let parse_var(is_let:int64):int64 {
         }
         if at_word("{") && nodes[n].ty >= 0 && types[nodes[n].ty].kind == Y_STRUCT { literal_brace = true }   // a struct's braces are its values, {$[1]} of one Array too, no anonymous function, as kelvinc, which knows the type, reads them (#764)
         set_a(n, parse_expr())
+        let v:int64 = nodes[n].a
+        if nodes[n].ty < 0 && v >= 0 && nodes[v].kind == N_ID && at_word("{") && record_word(nodes[v].t) && !local_named(nodes[v].t) && !failed {   // let p = P{1.0}: a type's name is no value whose type kelvinc sees, which it says before the '{' (#880)
+            var m = $"'"
+            m += tok_text(t)
+            m += "' needs a type: write '"
+            m += tok_text(t)
+            m += ":T = ...' (or '"
+            m += tok_text(t)
+            m += ":T := ...' for a reference); Kelvin infers a type from literals, bools, values written 'v:T', 'v as T' or 'T(v)', anonymous functions that write their parameters, and values whose type it sees, not from arithmetic or what only C sees"
+            parse_error_at(t, m.cstr)
+        }
     }
     return n
 }
@@ -4145,7 +4192,22 @@ let parse_typed(is_let:int64):int64 {
         parse_error("#import is for the top level of a file, outside functions, structs and blocks")
         return make_node(S_VAR, pos)
     }
-    if toks[pos + 1].kind != T_PUNCT || !tok_is(pos + 1, ":") { parse_error("a parameter or a member says its type: name:T") }
+    if toks[pos].kind != T_ID || kept_word(pos) {        // struct P { let x:f128 }, f(1:i64): kelvinc's expect_ident (#880)
+        var m = $"expected a name, found "
+        let d:String = tok_desc(pos)
+        m += &d
+        parse_error(m.cstr)
+        return make_node(S_VAR, pos)
+    }
+    if toks[pos + 1].kind != T_PUNCT || !tok_is(pos + 1, ":") {   // struct P { x f64 }, f(x): kelvinc's expect_p(":"), after the name (#880)
+        var q:int64 = pos + 1
+        while toks[q].kind == T_NL { q += 1 }
+        var m = $"expected ':', found "
+        let d:String = tok_desc(q)
+        m += &d
+        parse_error_at(q, m.cstr)
+        return make_node(S_VAR, pos)
+    }
     return parse_var(is_let)
 }
 
@@ -5506,9 +5568,45 @@ let head_attribute(i:int64):bool {
     return tok_is(path_end, ".") && toks[path_end + 1].kind == T_ID && (tok_is(path_end + 2, ":") || tok_is(path_end + 2, "="))
 }
 
+// struct Pair<T> { ... }, enum E(x) { ... }: kelvinc reads a type with no
+// body before what is not its '{', and ends the statement there; whether
+// it was so, said as kelvinc says it (#880)
+let bodiless_end():bool {
+    if at_word("{") || at_kind(T_NL) || at_kind(T_EOF) || at_word(";") { return false }
+    if at_assign() {
+        var m = $"expected ';' or a new line before "
+        let d:String = tok_desc(pos)
+        m += &d
+        parse_error(m.cstr)
+    } else {
+        end_statement()
+    }
+    return true
+}
+
+// whether the braces at t hold a ':' of their own, a case's type: an
+// enum with values, as kelvinc's brace_has_colon (#880)
+let brace_has_colon(t:int64):bool {
+    var depth = 0
+    var k:int64 = t + 1
+    while toks[k].kind != T_EOF {
+        if tok_is(k, "(") || tok_is(k, "[") || tok_is(k, "{") {
+            depth += 1
+        } else if tok_is(k, ")") || tok_is(k, "]") || tok_is(k, "}") {
+            if depth == 0 { return false }
+            depth -= 1
+        } else if depth == 0 && tok_is(k, ":") {
+            return true
+        }
+        k += 1
+    }
+    return false
+}
+
 let parse_struct():int64 {
     let n:int64 = make_node(D_STRUCT, record_name())
     type_of_kind(Y_STRUCT, -1, nodes[n].t)
+    if bodiless_end() { return n }                       // struct Pair<T> { ... }, as kelvinc says it (#880)
     expect("{")
     let saved_body:int64 = body_struct
     let saved_outer:int64 = nest_outer
@@ -5613,12 +5711,23 @@ let parse_enum():int64 {
         return make_node(D_ENUM, pos)
     }
     let n:int64 = at_word("{") ? make_node(D_ENUM, pos - 1) : make_node(D_ENUM, record_name())   // enum { LIMIT = 100 }: named by its word, C's anonymous enum (#451)
+    if bodiless_end() { return n }                       // enum E<T> { ... }, as kelvinc says it (#880)
+    let tagged:bool = brace_has_colon(pos)               // as kelvinc reads it, before its cases (#880)
     expect("{")
     skip_newlines()
     var last = -1
     var hidden:int64 = 0
     while !at_word("}") && !failed {
         reject_kv_name(pos)                              // an enumerator, a case's name (#611)
+        if toks[pos].kind != T_ID || kept_word(pos) {    // enum e { 1, w }, enum E { let x:i64 }: kelvinc's expect_ident (#880)
+            var e = $"expected "
+            e += tagged ? "a case name" : "an enumerator"
+            e += ", found "
+            let d:String = tok_desc(pos)
+            e += &d
+            parse_error(e.cstr)
+            break
+        }
         let m:int64 = make_node(N_ID, advance())
         if at_word(":") {
             advance()
@@ -5642,9 +5751,21 @@ let parse_enum():int64 {
             nodes[last].next = m
         }
         last = m
-        if at_word(",") || at_word(";") { advance() }
+        if !tagged {                                     // C's enum, its enumerators separated by ',' alone: enum e { v(i64), w }, as kelvinc reads it (#880)
+            skip_newlines()
+            if !at_word(",") { break }
+            advance()
+            skip_newlines()
+            continue
+        }
+        if at_word(",") {
+            advance()
+        } else if !at_word("}") && !failed {             // a case ends at ',', ';' or a line's end: enum e { v: i64, w(i64) }, as kelvinc reads it (#880)
+            end_statement()
+        }
         skip_newlines()
     }
+    skip_newlines()
     expect("}")
     if nodes[n].flag == 1 && !failed {                   // a case has a name, and no number, as kelvinc says it (#61, #611)
         var m:int64 = nodes[n].a
