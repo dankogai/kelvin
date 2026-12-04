@@ -16323,3 +16323,20 @@ confirmed by #863.
 Details are P868, confirmed by #863 itself.
 
 There are 1950 tests, and all pass with clang and with gcc 15.
+
+### 911. a Task's and an Iterator's fmt(), toString(), bool() and number words
+
+**User:** fix the faults the review found
+
+**Claude** asked which sentence a Task's or an Iterator's fmt(),
+toString(), bool() or number word, called or read, should be.
+
+**User** chose the sentence of a member they have not, in both.
+
+**Claude** made #864: kelvinc says it, as kc has since #862, where it
+said fmt() is not a method or '.bool' takes no arguments, and of one
+read C's error.
+
+Details are provisional P869.
+
+There are 1953 tests, and all pass with clang and with gcc 15.

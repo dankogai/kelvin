@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #863.
+What is left, checked against the code after #864.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -128,11 +128,13 @@ What is left, checked against the code after #863.
     'Task'`, kc's `'t' needs a type` (#859 found).
   - `struct Pair<T> { a: T }`: kelvinc's `expected ';' or a new line
     before '<'`, kc's `expected '{', found '<'` (#859 found).
-  - A Task's or an Iterator's `fmt()`, `toString()`, `bool()` or a
-    number word called, `t.fmt()`, `it.toString()`, `t.bool()`,
-    `t.f64()`: kelvinc's own sentence, `fmt() is not a method: ...` or
-    `'.bool' takes no arguments: ...`, and kc's `a Task has no member
-    'fmt': ...` since #862, where it said kelvinc's (#863 found).
+  - A type's word as a member, `x.int` of an f64: kelvinc's `expected
+    a member or method name, found 'int'`, kc's `f64 has no member
+    'int'` (#864 found).
+  - A Task given by `:=`, `let r:Task<i64> := t`: kelvinc's `a Task is
+    not copied: pass it on, or await it`, kc's `'r' is a value
+    (Task<i64>): assign it with '=', not ':='`; of `&t` kelvinc's `'r'
+    is a Task<i64>, and this is const Task<i64>^` (#864 found).
   - `t.copy()` of a Task and `it.copy()` of an Iterator: kelvinc's `a
     Task has no member 'copy': ...`, kc's `a Task has no text: print
     its value, 'await t'` (#863 found).
@@ -189,10 +191,6 @@ What is left, checked against the code after #863.
   type 'struct kv_no_such_method'`; kc says `i64 has no method 'floor':
   it is a method of 'f64', 'f32'` and the pointer's sentence (#854
   found).
-- kelvinc: `t.bool` of a Task and `it.bool` of an Iterator, read, are
-  C's error of kelvinc's C, `operand of type 'kv_task' ... where
-  arithmetic or pointer type is required`; kc's `a Task has no member
-  'bool': ...` (#863 found).
 
 ## Not ordered
 
@@ -248,15 +246,16 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #863 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #864 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P868, and a review's own
-  detail row is confirmed by that review (#675).
+- P869, the details of #864, until reviewed; the reviews confirmed
+  every row to P868, and a review's own detail row is confirmed by
+  that review (#675).
 
 ## Resolved
 
@@ -264,7 +263,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1316 programs of tests/error in kelvinc's words
+- kc says each of the 1319 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -354,7 +353,10 @@ The numbers:
   found, a type's name called as a fixed array's element, `[P(1.0)]`,
   its sentence in kc too (#861); a Task's and an Iterator's member,
   `t.cstr` and `it.nosuch()`, kelvinc's sentence in both, and `.job`,
-  `.state` and `.drop` the runtime's fields in kc too (#862).
+  `.state` and `.drop` the runtime's fields in kc too (#862); a
+  Task's and an Iterator's `fmt()`, `toString()`, `bool()` and number
+  words, called or read, `t.bool`, the sentence of a member they have
+  not in both (#864).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

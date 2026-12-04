@@ -104,6 +104,9 @@ let main():int32 {
     - `it.cstr`, `it.pretty` and any member it has not are `an
       Iterator has no member 'cstr': see its properties and methods in
       documents/iterators.md` (#862).
+    - `it.fmt()`, `it.toString()`, `it.bool()` and a number word,
+      `it.f64()`, called or read, `it.bool`, are members it has not
+      too (#864).
 
 ### An iterator of the program's: `var T.next():E?`
 

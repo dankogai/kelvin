@@ -82,6 +82,8 @@ ordinary function, which may as well be called as always.
 - **It has no text**: `print(t)` is an error, and `t.cstr`, `t.pretty`
   and any member it has not are `a Task has no member 'cstr': see its
   properties and methods in documents/tasks.md` (#862).
+  - `t.fmt()`, `t.toString()`, `t.bool()` and a number word, `t.f64()`,
+    called or read, `t.bool`, are members it has not too (#864).
 - **kc** reads `async f(x)` and `await t` too (#313), of a Kelvin
   function, kc having no function values ([selfhost/README.md](../selfhost/README.md)).
 - **A thread each**: a call is a thread of the system's.

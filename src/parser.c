@@ -2873,6 +2873,10 @@ static Expr *parse_postfix_steps(Expr *e) {
                     continue;
                 }
             }
+            if (value_type(e) && (is_task(value_type(e)) || is_iter(value_type(e))) &&
+                (is_converter(name) || !strcmp(member, "fmt") || !strcmp(member, "toString")))
+                reject_unknown_member(e, name, member); /* t.fmt(), t.bool, it.f64(): none, called or read, as of any
+                                                           member they have not, the user's answer (#864) */
             if (call && !converter_is_field(e, member)) { /* d.sign(), n.f64() (#850), the user's answer: a number's
                                                              attribute called is the attribute's sentence, as an
                                                              f128's x.sign() is, where its type has no method of it */
