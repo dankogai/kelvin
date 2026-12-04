@@ -1,7 +1,7 @@
 // An f128's functions with no import (#835): exp, log, pow and their kin are the prelude's own,
 // reckoned in a working number of 256 bits of modules/f128.k and rounded once, where they were
 // BigFloat's, with #import <BigNum>, at 180 bits. Each result here is the nearest f128; the
-// sines and their inverses are #836's.
+// sines and their inverses are #836's. At a 0, an infinity and a NaN pow is C's (#885).
 let main():i32 {
     let x = f128("0.5")
     println(exp(x), " ", x.exp() == exp(x), " ", exp(f128(1)) == f128.e)
@@ -63,6 +63,6 @@ let main():i32 {
 // out: -0.0 -inf inf -1.0 1.0 inf 9.58078246712971282992836740942155106e+4931
 // out: -0.0 inf -9211.03351915674268138138305085891452 0.0 nan inf 9211.03351915674268138138305085891452
 // out: inf -inf nan -0.0
-// out: 1.0 nan inf 0.0 1.0 0.0 inf
-// out: nan 0.0 nan inf 0.0 2.57754530777212782541930815645519614e-4951
+// out: 1.0 1.0 inf -0.0 1.0 0.0 inf
+// out: nan 0.0 inf inf 0.0 2.57754530777212782541930815645519614e-4951
 // out: inf nan 3.0

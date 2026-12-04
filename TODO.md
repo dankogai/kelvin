@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #884.
+What is left, checked against the code after #885.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -11,10 +11,12 @@ What is left, checked against the code after #884.
 
 - `f128` and `f64`, what differs still, found as #838 to #844 were
   made, not ordered:
-  - `x += b` of a `bool`, which an f64's `x + b` refuses too, and an
-    f64's `x += b` takes, as C does.
   - A `cf64` of a `cf128` and back need `#import <BigNum>`, the
     prelude's module being built without math.
+  - `x.sign = true` and `x.sign = 1.0` of an f128 are built, where an
+    f64's are refused by #597's sentence (#885 found).
+  - `x.sign += 2` ends the program of an f128 in both, and of an f64
+    in kelvinc, where kc's is an error before it is built (#885 found).
 - `f128`, what is left of it, each found as it was made (#811 to
   #815):
   - `lgamma` by its zeros below -2 keeps some 21 bits past the
@@ -23,14 +25,6 @@ What is left, checked against the code after #884.
     more than 256 bits would be needed for the promise.
   - Its text is BigInt's, and so are a whole power and `hypot`,
     reckoned whole.
-  - `pow` and `atan2` at a 0, an infinity and a NaN are as
-    `BigFloat`'s were, not C's, tried at #835 and #836: `pow(-inf,
-    3)`, `pow(1, nan)`, `pow(nan, 0)` and `pow(-1, inf)` are NaNs,
-    `pow(-0.0, 3)` is `0.0` and `atan2(-0.0, -1)` is pi, where C's are
-    -inf, 1, 1, 1, -0.0 and -pi.
-  - `x.sign = 2` of an f128, a number written out that is neither -1
-    nor 1, ends the program, where an f64's is an error before it is
-    built: the module's setter, not the compiler's (#825).
 - `cf128`, what is left of it (#832, #833):
   - `a * b` and `a / b` are of several f128 operations each, as a
     `cf64`'s are of f64's, and not the nearest to what they are
@@ -41,9 +35,6 @@ What is left, checked against the code after #884.
     as the angle asked (#842).
   - A `cf64` of one needs the import, the prelude's module being
     built without math.
-- `BigFloat`'s `atan2` of a `y` below 0 beside an infinite `x` has the
-  sign of a `y` above 0: `atan2(BigFloat(-1), -inf)` is pi, where it
-  is -pi beside any finite `x` (#836 found; an f128's is mended).
 - `ci64` and `CBI`, what is left of them, each found as it was made
   (#819, #820):
   - `k.i` of an `i32` or a smaller integer is `i32 has no member 'i'`:
@@ -85,10 +76,10 @@ What is left, checked against the code after #884.
 - Both: `(a, p)++` of a pointer `p`, C's error of each at another
   column; and `struct P p`, a C declaration, `as in 'var p:struct P'`,
   with `struct`, in both (#884 found).
-- Both: a literal with a fraction beside a `ci128`'s operator, `ci128(1,
-  2) + 1.5`, is cut to 1, as C converts it, where a variable is refused
-  and a `ci64`'s literal too: the check of a literal knows no `i128`
-  (#878 found).
+- Both: a literal past an `i128`, `let x:i128 = 1e40` and `ci128(1, 2)
+  + 1e40`, is taken: the check of a literal knows an `i128`'s fraction,
+  not its range; kelvinc's `x` is `i128.max` and kc's another (#885
+  found).
 - Both, C's error where Kelvin's words could come (#810 found):
   - `String(x)` of an `i128` or a `u128`.
   - `color.green`, a C enum's value written with its type's name:
@@ -132,6 +123,10 @@ Larger than a fix, each waiting for the user's word.
 
 Looked at and decided, or the same in both compilers: no item to do.
 
+- A `BigFloat` has no -0.0, as a rational has no negative zero:
+  `atan2` of a `y` of -0.0 is a `y` of 0, where C's keeps the sign
+  (#885 found).
+
 - A name that is no type, `var p:Nope^ := nowhere` and `let j:JSON =
   1` with no import, is C's error of both, each in its own C's words:
   left to C in both, the user's answer after #797, as neither compiler
@@ -166,14 +161,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #884 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #885 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 to P889, the details of #877 to #884, until reviewed; the
+- P882 to P890, the details of #877 to #885, until reviewed; the
   reviews confirmed every row to P881, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -181,9 +176,9 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 613 programs of tests/run and examples, and
+- kc builds each of the 616 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1402 programs of tests/error in kelvinc's words
+- kc says each of the 1405 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -326,7 +321,11 @@ The numbers:
   values goes, `var s:String = true` `this is a bool`, `b ? 1 : 2` of
   a struct, `struct Pair<T>` in a body `as in 'var x:Pair'`,
   `(Task)(1)`, a global's value, `h(c ? q : 1.0)`, `return p.size`'s
-  `this is u64` and `bp^.add("x")`'s `of box` (#884).
+  `this is u64` and `bp^.add("x")`'s `of box` (#884); an f128's `pow`
+  and `atan2` at a 0, an infinity and a NaN C's, `BigFloat`'s `atan2`
+  of a `y` below 0 beside `-inf` -pi, an f128's `x.sign = 2` an error
+  before it is built, its `x += b` of a bool 1 or 0, and `ci128(1, 2) +
+  1.5` refused, as a `ci64`'s is (#885).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

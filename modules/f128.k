@@ -1428,23 +1428,23 @@ let f128_w_power(x:f128, y:f128):f128 {
 }
 // x to the y: to a whole y of 64 or less the nearest always; of a
 // negative x and a whole y it is of |x|, with the sign where y is odd,
-// and of one not whole a NaN; anything to the 0 is 1, but a NaN
+// and of one not whole a NaN. At a 0, an infinity and a NaN as C's
+// (#885): anything to the 0 is 1 and 1 to anything, a NaN too; -1 to an
+// infinity is 1; a 0 and an infinity keep their sign to an odd y
 let pow(x:f128, y:f128):f128 {
+    if f128_is_zero(y) || f128_cmp(x, f128(1 as i64)) == 0 { return f128(1 as i64) }
     if f128_is_nan(x) || f128_is_nan(y) { return f128_a_nan() }
-    if f128_is_zero(y) { return f128(1 as i64) }
     let down = f128_neg_of(y)
-    if f128_is_inf(x) {
-        if f128_neg_of(x) { return f128_a_nan() }
-        return down ? f128_a_zero(false) : x
+    let whole = !f128_is_inf(y) && f128_cmp(y, f128_whole(y, 0)) == 0
+    if f128_is_inf(x) || f128_is_zero(x) {
+        let r = down == f128_is_inf(x) ? f128_a_zero(false) : f128_an_inf(false)
+        return f128_neg_of(x) && whole && f128_w_odd(y) ? f128_w_flip(r) : r
     }
-    if f128_is_zero(x) { return down ? f128_an_inf(false) : f128_a_zero(false) }
     if f128_is_inf(y) {
-        if f128_neg_of(x) { return f128_a_nan() }
         let c:i64 = f128_w_beside_one(x)
-        if c == 0 { return x }
+        if c == 0 { return f128(1 as i64) }
         return (c > 0) != down ? f128_an_inf(false) : f128_a_zero(false)
     }
-    let whole = f128_cmp(y, f128_whole(y, 0)) == 0
     if whole && f128_cmp(f128_w_size(y), f128(64 as i64)) <= 0 { return f128_whole_power(x, y.i64) }
     if !f128_neg_of(x) { return f128_w_power(x, y) }
     if !whole { return f128_a_nan() }
@@ -1776,14 +1776,15 @@ let atan(x:f128):f128 {
 // the angle of the point (x, y), from -pi to pi, with y's sign: of |y| /
 // |x|, and pi less it left of 0. Of a y that is 0 it is that zero right
 // of 0, and 0 or pi else, by the sign of x; beside an infinity a
-// quarter of pi's multiple
+// quarter of pi's multiple. A zero's sign is y's, and x's of -0.0 is
+// left of 0, as C's (#885)
 let atan2(y:f128, x:f128):f128 {
     if f128_is_nan(y) || f128_is_nan(x) { return f128_a_nan() }
     let left = f128_neg_of(x)
     let pi = f128_w_scale(f128_w_pio2(), 1)
     if f128_is_zero(y) {
-        if f128_is_zero(x) { return f128_a_zero(false) }
-        return left ? f128_of_w(pi) : y
+        if !left { return y }
+        return f128_of_w(f128_neg_of(y) ? f128_w_neg(pi) : pi)
     }
     var r = f128_w_pio2()
     if f128_is_inf(y) {

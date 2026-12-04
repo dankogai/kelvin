@@ -404,10 +404,10 @@ runs. It has what an `f64` has, above, and what this section adds.
   `f128(sign, exponent, significand)`: `f128(1, -1, 3)` is 1.5.
   - The significand is odd, below 2 to the 113, so an `i128`; the
     exponent an `i64`, from -16494 to 16383.
-  - `x.sign = 2`, a number written out that is neither -1 nor 1, ends
-    the program, `kelvin: '.sign' of an f128 is -1 or 1, and this set
-    is neither`, where an `f64`'s is an error before the program is
-    built.
+  - `x.sign = 2`, a number written out that is neither -1 nor 1, is
+    an error before the program is built, as an `f64`'s (#885); one
+    worked out ends the program, `kelvin: '.sign' of an f128 is -1 or
+    1, and this set is neither`.
 - **The whole numbers about it:** `x.floor()`, down; `x.ceil()`, up;
   `x.trunc()`, toward zero; `x.round()`, the nearest, a half away from
   zero, as C's.
@@ -447,7 +447,8 @@ runs. It has what an `f64` has, above, and what this section adds.
     kept: `sin(-0.0)` is `-0.0`.
   - `atan2(y, x)` is the angle of the point, from -pi to pi, with
     `y`'s sign: `atan2(-1, -inf)` is -pi. Of a `y` that is 0 it is
-    that zero right of 0, and `0.0` or pi else, by the sign of `x`.
+    that zero right of 0, and pi with `y`'s sign left of it, an `x` of
+    `-0.0` too, as C's (#885): `atan2(-0.0, -1)` is -pi.
   - `cbrt` of a cube, `log2` of a power of 2 and `log10` of a power of
     10 are whole (#823).
   - `expm1(x)` and `log1p(x)` are right where `x` is small, where
@@ -500,8 +501,11 @@ runs. It has what an `f64` has, above, and what this section adds.
     - To a whole `y` of 64 or less in magnitude it is the nearest f128
       always, reckoned whole: `x ** 2` is `x * x` and `x ** -1` is `1 /
       x`, to the last bit.
-    - Anything to the 0 is 1, but a NaN; a number below 0 to a `y` that
-      is not whole is a NaN.
+    - At a 0, an infinity and a NaN it is C's (#885): anything to the
+      0 is 1, and 1 to anything, a NaN too; -1 to an infinity is 1; a 0
+      and an infinity keep their sign to an odd `y`, `pow(-inf, 3)` is
+      `-inf` and `pow(-0.0, 3)` `-0.0`.
+    - A number below 0 to a `y` that is not whole is a NaN.
   - A literal beside an f128 is an f128: as a method's argument,
     `x.pow(0.5)`, and as a function's, `pow(x, 0.5)` (#824), though
     `pow` is many functions.

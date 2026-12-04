@@ -540,9 +540,11 @@ let fx_atan(x:lent BigRat, w:i64):BigInt {
 
 // the angle of the point (x, y) from the positive x axis, * 2^w, from
 // -pi to pi, as C's atan2(y, x); an infinite one counts as 1 beside a
-// finite one's 0, so (1/0, 1/0) is pi / 4
+// finite one's 0, so (1/0, 1/0) is pi / 4. A finite y below 0 beside
+// an x of -inf is -pi, as beside a finite x (#885)
 let fx_atan2(y0:lent BigRat, x0:lent BigRat, w:i64):BigInt {
     let far = x0.isInfinite || y0.isInfinite
+    if far && !y0.isInfinite && !y0.isNaN && y0.num.isNegative && x0.num.isNegative { return 0 - fx_pi(w) }
     let x:BigRat = far ? BigRat(x0.isInfinite ? x0.num.sign : 0) : x0.copy()
     let y:BigRat = far ? BigRat(y0.isInfinite ? y0.num.sign : 0) : y0.copy()
     if x.num.isZero {

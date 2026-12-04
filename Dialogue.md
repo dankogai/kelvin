@@ -16616,3 +16616,14 @@ sentence, or kelvinc kc's where kc saw the type.
 Details are provisional P889.
 
 There are 2043 tests, and all pass with clang and with gcc 15.
+
+### 932. f128's and BigFloat's faults
+
+**Claude** made #885, as the user answered: an f128's pow and atan2
+give C's special values, BigFloat's atan2 beside -inf -pi, an f128's
+x.sign = 2 is refused before it is built, its x += b of a bool is 1
+or 0, and a ci128's literal with a fraction is refused.
+
+Details are provisional P890.
+
+There are 2049 tests, and all pass with clang and with gcc 15.

@@ -7268,6 +7268,7 @@ let compound_by_operator(n:int64):bool {
         gen_error(lhs, m.cstr)                           // at x, as kelvinc's (#687)
         return true
     }
+    if is_f128(ya) && yb >= 0 && types[yb].kind == Y_BOOL && (tok_is(t, "+=") || tok_is(t, "-=") || tok_is(t, "*=") || tok_is(t, "/=")) { make_f128(nodes[n].b) }   // x += b of an f128 and a bool: f128(b), 1 or 0, as an f64's x += b takes it, as kelvinc's; x + b is as it was (#885)
     let bin:int64 = make_node(N_BIN, op_tok)
     nodes[bin].a = lhs
     nodes[bin].b = nodes[n].b
@@ -14333,7 +14334,8 @@ let digits_above(a:String^, b:String^):bool {
 let unfit_literal(n:int64, y:int64):bool {
     if y < 0 || failed { return false }
     let k = types[y].kind
-    if !is_int_kind(k) || k == Y_I128 || k == Y_U128 { return false }
+    if !is_int_kind(k) { return false }
+    let wide = k == Y_I128 || k == Y_U128                // an i128's and a u128's fraction, as an i64's, as kelvinc says it (#885)
     var lit:int64 = n
     var neg = false
     if nodes[n].kind == N_UNARY && (tok_is(nodes[n].t, "-") || tok_is(nodes[n].t, "+")) && nodes[n].a >= 0 {
@@ -14409,6 +14411,7 @@ let unfit_literal(n:int64, y:int64):bool {
             gen_error(n, m.cstr)
             return true
         }
+        if wide { return false }
         var whole = $""
         var lead = true
         for i in 0..<(keep < 0 ? 0 : keep) {
@@ -14422,6 +14425,7 @@ let unfit_literal(n:int64, y:int64):bool {
         }
         mag = whole.copy()
     } else {
+        if wide { return false }
         mag = literal_digits(nodes[lit].t)
     }
     let past = mag.count == 0 || (neg && mag != $"0" && (!sign_kind || digits_above(&mag, &lo))) || (!neg && digits_above(&mag, &hi))
@@ -18485,7 +18489,7 @@ let gen_float_set(n:int64) {
         } else {
             m += tok_text(nodes[v].t)
         }
-        gen_error(v, m.cstr)
+        if nodes[v].kind == N_NUM && tok_is(nodes[v].t - 1, "+") { tok_error(nodes[v].t - 1, m.cstr) } else { gen_error(v, m.cstr) }   // x.sign = +2 at its +, as kelvinc's (#885), where kc said it at the 2
         return
     }
     let bt:cstr := wide ? "uint64_t" : "uint32_t"
@@ -18581,6 +18585,17 @@ let attr_assign(n:int64):bool {
         return true
     }
     var v:int64 = nodes[n].b
+    if tok_is(t, "=") && tok_is(x, "sign") && is_f128(type_of(a)) && power_int_literal(v) && power_magnitude(v) != 1 {   // x.sign = 2 of an f128, as an f64's, before it is built, as kelvinc says it (#885)
+        var m = $"'.sign' of an f128 is -1 or 1, and this is "
+        if nodes[v].kind == N_UNARY {
+            if tok_is(nodes[v].t, "-") { m += "-" }
+            m += tok_text(nodes[nodes[v].a].t)
+        } else {
+            m += tok_text(nodes[v].t)
+        }
+        if nodes[v].kind == N_NUM && tok_is(nodes[v].t - 1, "+") { tok_error(nodes[v].t - 1, m.cstr) } else { gen_error(v, m.cstr) }   // +2 at its +, as kelvinc's
+        return true
+    }
     if !tok_is(t, "=") {                                // x.y op= v, x.y = x.y op v
         var op = String(compound_op(t))
         if has_call(a) {

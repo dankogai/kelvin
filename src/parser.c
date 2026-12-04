@@ -11720,6 +11720,12 @@ static Expr *assign_to(Expr *lhs, bool ok) {
                              lhs->text);
                 Expr *v = parse_assign();
                 assign_ok = ok;
+                unsigned long long mag;
+                bool neg;
+                if (!strcmp(t->text, "=") && !strcmp(lhs->text, "sign") && is_f128(vt) && int_literal_value(v, &mag, &neg) &&
+                    mag != 1) /* x.sign = 2 of an f128, as an f64's, before it is built (#885) */
+                    error_at(v->pos, "'.sign' of an f128 is -1 or 1, and this is %s%s", neg ? "-" : "",
+                             v->kind == E_PREFIX ? v->a->text : v->text);
                 if (strcmp(t->text, "=")) {
                     if (!repeatable(lhs->a))
                         error_at(t->pos, "'x.%s %s y' is 'x.%s = x.%s %.*s y', which reads x twice, so x may not hold "
@@ -11973,6 +11979,10 @@ static Expr *assign_to(Expr *lhs, bool ok) {
                 bin->op = strfmt("%.*s", (int)strlen(e->op) - 1, e->op);
                 bin->a = lhs;
                 bin->b = e->b;
+                /* x += b of an f128 and a bool: f128(b), 1 or 0, as an f64's x += b takes it, where two of f128's
+                   operators fitted it equally; x + b is as it was (#885) */
+                if (strchr("+-*/", bin->op[0]) && !bin->op[1] && is_f128(value_type(lhs)) && seen_bool(e->b))
+                    make_f128(e->b);
                 Expr *call = resolve_operator(bin, bin->op, lhs, e->b);
                 if (call != bin) {
                     if (!repeatable(lhs))
@@ -13014,7 +13024,8 @@ static void reject_unfit_literal(Expr *x, Type *target) {
     for (int i = 0; i < (int)(sizeof ints / sizeof ints[0]); i++)
         if (!strcmp(t->name, ints[i].name))
             k = i;
-    if (k < 0)
+    bool wide = !strcmp(t->name, "i128") || !strcmp(t->name, "u128"); /* an i128's and a u128's fraction, as an i64's (#885) */
+    if (k < 0 && !wide)
         return;
     Expr *lit = x;
     bool neg = false;
@@ -13026,6 +13037,11 @@ static void reject_unfit_literal(Expr *x, Type *target) {
         return;
     const char *lt = literal_type(lit);
     char *text = strfmt("%s%s", neg ? "-" : "", lit->text);
+    if (wide) {
+        if (lt && !strcmp(lt, "f64") && strtold(lit->text, NULL) != floorl(strtold(lit->text, NULL)))
+            error_at(x->pos, "%s has a fraction, and %s has none: write an integer", text, t->name);
+        return;
+    }
     char *range = strfmt("%s does not fit %s, whose values are %s%llu to %llu", text, ints[k].name, ints[k].lo ? "-" : "",
                          ints[k].lo, ints[k].hi);
     unsigned long long mag;
