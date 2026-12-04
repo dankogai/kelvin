@@ -16463,3 +16463,21 @@ answered.
 Details are provisional P877.
 
 There are 1976 tests, and all pass with clang and with gcc 15.
+
+### 920. The review, batch 51
+
+**User:** review P877
+
+**Claude** built both compilers at #872 and at #871 and gave them the
+row's statements, each as it says. Where the runs left off it tried
+a compound literal's designator, one in a return and a method,
+u.bool of a union and .bool of a call's result and an Optional's
+value, each as the row says, and found kc's [P] of braces counted
+as none, pp^.bool's const P and a C struct's designator differing,
+listed. It kept two tests and made the review #873: P877 confirmed,
+as later numbers amend it, and P878, #873's own row, confirmed by
+#873.
+
+Details are P878, confirmed by #873 itself.
+
+There are 1978 tests, and all pass with clang and with gcc 15.
