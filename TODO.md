@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #869.
+What is left, checked against the code after #870.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -136,10 +136,10 @@ What is left, checked against the code after #869.
     .cstr` of an f64: kelvinc's sentence at the word, `'M.bad' returns
     an f64, and this is cstr`, kc's at the '.', a column before (#869
     found).
-  - A character no token starts, `\` and `@`, `1 \ 2`: kelvinc's
-    `unexpected character '\'`, kc's `expected ';' or a new line
-    before '\'`, `expected an expression, found '\'` or, after a '.',
-    `f64 has no member '\'` (#868 found).
+  - A method's call no overload of fits, `r.test("ab")` of a RegExp:
+    kelvinc's `'.test' of struct RegExp takes no such arguments: it has
+    2 overloads, and these fit none`, kc's `no method 'test' of RegExp
+    takes these arguments` (#870 found).
   - `(a, b) = (b, a)` is kelvinc's `what ',' gives is a value, and no
     place to set`, and built by kc.
   - `enum e { v(i64), w }`, a case written as a call: kelvinc's
@@ -243,16 +243,16 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #869 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #870 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P874, the details of #869, until reviewed; the reviews confirmed
-  every row to P873, and a review's own detail row is confirmed by
-  that review (#675).
+- P874 and P875, the details of #869 and #870, until reviewed; the
+  reviews confirmed every row to P873, and a review's own detail row is
+  confirmed by that review (#675).
 
 ## Resolved
 
@@ -260,7 +260,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1332 programs of tests/error in kelvinc's words
+- kc says each of the 1334 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -361,7 +361,9 @@ The numbers:
   `.`, `x.int`, `it.float` and `t.String()`, kelvinc's `expected a
   member or method name` in kc too (#867); the fault review #868
   found, a keyword after a method's own '.' and a designator's, `.int`
-  and `{.int = 1.0}`, that sentence at the word in both (#869).
+  and `{.int = 1.0}`, that sentence at the word in both (#869); a
+  character no token starts, `\` and `@`, kelvinc's `unexpected
+  character` in kc too (#870).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

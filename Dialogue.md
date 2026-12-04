@@ -16424,3 +16424,13 @@ found '.', and kc that the type has no member.
 Details are provisional P874.
 
 There are 1966 tests, and all pass with clang and with gcc 15.
+
+### 917. a character no token starts
+
+**Claude** made #870, the second of the faults: kc says unexpected
+character of \ and @ where no token starts with them, as kelvinc's
+lexer says it, where kc made a token of each.
+
+Details are provisional P875.
+
+There are 1968 tests, and all pass with clang and with gcc 15.

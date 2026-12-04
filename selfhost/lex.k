@@ -1025,6 +1025,18 @@ let cond_value(a:int64, b:int64, file:int64, line:int64):bool {
 }
 
 // the punctuators of two or three characters, longest first
+// whether c starts one of kelvinc's operators and punctuation, its
+// lexer's puncts, or a $ of $0, $[ and ${ (#870)
+let punct_start(c:uint32):bool {
+    let all:cstr := "+-*/%&|^~!<>=?:;,.()[]{}$"
+    var k = 0
+    while all[k] != 0 {
+        if all[k] as uint32 == c { return true }
+        k += 1
+    }
+    return false
+}
+
 let punct_len(i:int64):int64 {
     let c:uint32 = code_at(i)
     let d:uint32 = code_at(i + 1)
@@ -1436,6 +1448,11 @@ let lex_range(from:int64, to:int64, file:int64) {
             m += &h
             m += ") is neither an operator nor in a name: a name holds letters, digits, _ and emoji"
             lex_error(file, line, m.cstr)
+        } else if !punct_start(c) {                     // \ and @, which start no token: as kelvinc says it (#870)
+            var m = $"unexpected character '"
+            m += c
+            m += "'"
+            lex_error_at(file, i, m.cstr)
         } else {
             let n:int64 = punct_len(i)
             if c == '(' || c == '[' { depth += 1 }
