@@ -16593,3 +16593,16 @@ Kelvin's words in both, where C's came.
 Details are provisional P887.
 
 There are 2024 tests, and all pass with clang and with gcc 15.
+
+### 930. <GaussianPrime> merged into <Prime>
+
+**User** ordered <GaussianPrime> merged into <Prime>, code and
+documents, and answered: the old import an error, and <Prime>
+importing <BigNum>.
+
+**Claude** made #883: z.isGaussianPrime comes with #import <Prime>,
+and #import <GaussianPrime> says to write #import <Prime>.
+
+Details are provisional P888.
+
+There are 2025 tests, and all pass with clang and with gcc 15.

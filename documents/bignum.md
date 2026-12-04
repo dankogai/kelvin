@@ -573,7 +573,7 @@ let main():int32 {
 - **Parts**: `conj(z)`, and `norm(z)`, `real² + imag²`, a `BigInt`;
   each a method too, and `z.i` is `z` times `i`.
   - Its magnitude and its angle are a `CBR`'s: `abs(CBR(z))`.
-  - `z.isGaussianPrime` comes with `#import <GaussianPrime>` (#831):
+  - `z.isGaussianPrime` comes with `#import <Prime>` (#831, #883):
     [prime.md](prime.md).
 - **Its text**: `println` shows `CBI(3, -4)` as `(3n-4n.i)`, each part
   a `BigInt`'s text, both always; so do `${z}`, `z.string` and
@@ -720,5 +720,5 @@ conj(z:CBI):CBI, norm(z:CBI):BigInt, gcd(a:CBI, b:CBI):CBI, pow(z:CBI, n:int64):
 | | `.hex`, `.oct`, `.bin` | `(+0x3n-0x4n.i)` and its kin, a `String` |
 | | `CBI(text)`, `CBI(text, base)` | of its text, digits of the base, a part with its `n` or none; 0 of text that is none |
 | | `ci64(z)`, `CBR(z)`, `cf64(z)` | of a `CBI`: each part the nearest `i64`, the same number, the nearest `cf64` |
-| | `.isGaussianPrime` | with `#import <GaussianPrime>`, whether it is a Gaussian prime, a `bool` ([prime.md](prime.md), #831) |
+| | `.isGaussianPrime` | with `#import <Prime>`, whether it is a Gaussian prime, a `bool` ([prime.md](prime.md), #831, #883) |
 | `BigInt` (#820) | `.i` | `CBI(0, n)`: the value rotated a quarter turn |

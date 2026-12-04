@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #882.
+What is left, checked against the code after #883.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -195,14 +195,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #882 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #883 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 to P887, the details of #877 to #882, until reviewed; the
+- P882 to P888, the details of #877 to #883, until reviewed; the
   reviews confirmed every row to P881, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -212,7 +212,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 612 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1384 programs of tests/error in kelvinc's words
+- kc says each of the 1385 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -345,7 +345,9 @@ The numbers:
   and this is an f64: fmod(x, y) is a float's remainder`, `p.x(1)` of a
   field, `'x' is a field of P, an f64, not a method: read it, 'p.x'`,
   and `s.circle()` of a case, the user's answers, and kelvinc's `a U`
-  as kc's (#882).
+  as kc's (#882); `<GaussianPrime>` merged into `<Prime>`, which
+  imports `<BigNum>`, and `#import <GaussianPrime>` an error that names
+  `<Prime>`, the user's order and answers (#883).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

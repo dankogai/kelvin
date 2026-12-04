@@ -1,5 +1,5 @@
 """tools/gaussian_prime_ref.py SEED N OUT: a Kelvin program that checks z.isGaussianPrime of a ci64, a ci128 and a CBI,
-with #import <GaussianPrime>, against Python: a part 0 and the other's magnitude a prime that leaves 3 by 4, or a
+with #import <Prime> (#883), against Python: a part 0 and the other's magnitude a prime that leaves 3 by 4, or a
 norm that is prime; a prime by Miller and Rabin's test of the first 13 primes, sure below 3.3e24, and 40 more
 bases past it"""
 import sys, random
@@ -64,12 +64,12 @@ for name, (lit, bits) in list(KIND.items())[:2]:
     lo, hi = -2 ** bits, 2 ** bits - 1
     for a, b in ((hi, 0), (lo, 0), (lo, lo), (hi, hi), (0, hi), (hi, 2), (hi, 1), (lo, 1)):
         same('%s(%s, %s)' % (name, lit(a), lit(b)), gp(a, b), '%s end' % name)
-H = ['''// z.isGaussianPrime of a ci64, a ci128 and a CBI, with #import <GaussianPrime> (#831), %d of them and the %d
+H = ['''// z.isGaussianPrime of a ci64, a ci128 and a CBI, with #import <Prime> (#831, #883), %d of them and the %d
 // Gaussian primes of parts from -12 to 12, against Python: a part 0 and the other's magnitude a prime that leaves 3
 // by 4, or a norm that is prime. Written by tools/gaussian_prime_ref.py %d %d
 // out: %d of 625
 // out: 0 bad of %d
-#import <GaussianPrime>
+#import <Prime>
 let same(got:bool, want:bool, what:cstr, n:i64^) {
     if got != want { println("BAD ", what, " ", got, " want ", want); n^ += 1 }
 }

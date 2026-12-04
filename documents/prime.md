@@ -2,8 +2,9 @@
 
 Whether an integer is prime, the primes beside it, and each integer
 type's primes in order, of every integer type and of `BigInt`, as
-[swift-bignum] has them; and a random prime of any size, as OpenSSL's
-[libcrypto] makes one.
+[swift-bignum] has them; a random prime of any size, as OpenSSL's
+[libcrypto] makes one; and whether a Gaussian integer is a Gaussian
+prime.
 
 [swift-bignum]: https://github.com/dankogai/swift-bignum
 [libcrypto]: https://github.com/openssl/openssl/blob/master/crypto/bn/bn_prime.c
@@ -143,14 +144,15 @@ The tests are strong, and not hardened:
   in tests and in research; a key a service keeps is made by a library
   hardened for it, as libcrypto is.
 
-### Gaussian primes: `#import <GaussianPrime>`
+### Gaussian primes: `z.isGaussianPrime`
 
 `z.isGaussianPrime` (#831) is whether a Gaussian integer is a Gaussian
 prime, a `bool`, of a `ci64`, a `ci128` and a `CBI`
-([complex.md](complex.md)).
+([complex.md](complex.md)). It comes with `#import <Prime>` since #883,
+where it was a module's of its own, `<GaussianPrime>`.
 
 ```swift
-#import <GaussianPrime>
+#import <Prime>
 
 let main():int32 {
     println((1 + 1.i).isGaussianPrime, " ", ci64(3).isGaussianPrime, " ", ci64(5).isGaussianPrime)   // true true false
@@ -172,8 +174,12 @@ let main():int32 {
   norm that fits 128 bits, a `ci64`'s always; of a greater one, a
   `ci128`'s of parts past 63 bits and a `CBI`'s, it is a `BigInt`'s
   `isPrime`, which no composite is known to pass.
-- **`<GaussianPrime>` imports `<Prime>` and `<BigNum>`**, for `CBI`: a
-  program that imports it has both.
+- **`<Prime>` imports `<BigNum>`** (#883), for `CBI`: a program that
+  imports `<Prime>` has both.
+- **`#import <GaussianPrime>`** is an error since #883, the user's
+  order, as `<BigFloat>`'s is (#590): `<GaussianPrime> is <Prime> now,
+  with z.isGaussianPrime of a ci64, a ci128 and a CBI (#883): write
+  #import <Prime>`.
 - Not made: `z.isSurelyGaussianPrime`, the next Gaussian prime, and a
   Gaussian integer's factors.
 
@@ -184,11 +190,10 @@ modules/Prime.kh and `libkPrime`, which a program that imports it reads
 and links; see [modules.md](modules.md). It is written in Kelvin, on the
 prelude's `BigInt`, and its header brings in C's `<stdio.h>` and
 `<stdlib.h>`, for the message of `nextPrime`, as `<Combinatorics>`'
-does.
+does, and `<BigNum>`, for a `CBI`'s `isGaussianPrime` (#883).
 
-- `<GaussianPrime>` is modules/GaussianPrime.k, a header and a
-  library of its own, `libkGaussianPrime`, linked before Prime's and
-  BigNum's, which it uses.
+- What was modules/GaussianPrime.k, with its library
+  `libkGaussianPrime`, is in modules/Prime.k since #883.
 - `N.primes` is a computed attribute of an integer type, which a
   program may declare as well since #668: `static let i64.answer:i64 {
   42 }` ([properties.md](properties.md)).
@@ -206,4 +211,4 @@ does.
 | `BigInt` | `BigInt.generatePrime(bits)` | a random prime of exactly `bits` bits, its top two bits set (#672) |
 | `Primality` | `.isPrime` | whether prime |
 | | `.isProbable` | whether that rests on Baillie-PSW alone |
-| `ci64`, `ci128`, `CBI` | `z.isGaussianPrime` | with `#import <GaussianPrime>`, whether `z` is a Gaussian prime, a `bool` (#831) |
+| `ci64`, `ci128`, `CBI` | `z.isGaussianPrime` | whether `z` is a Gaussian prime, a `bool` (#831, in `<Prime>` since #883) |

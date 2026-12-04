@@ -1132,3 +1132,7 @@ So far the changes from C are these, by topic.
   `f64` does, in a declaration, an argument, a result and the rest, and
   `x as T`; `String(x)` and `"1.5".f128`: an `f128` is no different
   from an `f64` and an `f32` in what it has (#844)
+- `<GaussianPrime>` is merged into `<Prime>`: `#import <Prime>` gives
+  `z.isGaussianPrime` of a `ci64`, a `ci128` and a `CBI`, and `#import
+  <GaussianPrime>` is an error that says to write `#import <Prime>`
+  (#883)

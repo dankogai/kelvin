@@ -1,4 +1,4 @@
-// z.isGaussianPrime comes with #import <GaussianPrime>: with no import a ci64 has none (#831)
+// z.isGaussianPrime comes with #import <Prime> (#883): with no import a ci64 has none (#831)
 let main():int32 {
     println(ci64(3).isGaussianPrime)
     return 0

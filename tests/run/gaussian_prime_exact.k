@@ -1,9 +1,9 @@
-// z.isGaussianPrime of a ci64, a ci128 and a CBI, with #import <GaussianPrime> (#831), 136 of them and the 168
+// z.isGaussianPrime of a ci64, a ci128 and a CBI, with #import <Prime> (#831, #883), 136 of them and the 168
 // Gaussian primes of parts from -12 to 12, against Python: a part 0 and the other's magnitude a prime that leaves 3
 // by 4, or a norm that is prime. Written by tools/gaussian_prime_ref.py 831 40
 // out: 168 of 625
 // out: 0 bad of 136
-#import <GaussianPrime>
+#import <Prime>
 let same(got:bool, want:bool, what:cstr, n:i64^) {
     if got != want { println("BAD ", what, " ", got, " want ", want); n^ += 1 }
 }

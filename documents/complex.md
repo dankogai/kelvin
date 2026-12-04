@@ -324,7 +324,7 @@ A complex number of two `i64`s (#819): `ci64(3, -4)`, or `3 - 4.i`.
     `ci128` is each part the nearest `i64`.
   - A `ci128` and a `ci64` do not mix: convert one.
 - **`z.isGaussianPrime`** (#831), of a `ci64`, a `ci128` and a `CBI`,
-  comes with `#import <GaussianPrime>`: whether `z` is a Gaussian
+  comes with `#import <Prime>` (#883): whether `z` is a Gaussian
   prime, a `bool`.
   - One part 0 and the other's magnitude a prime that leaves 3 by 4,
     or neither 0 and the norm a prime: `1 + 1.i` and `ci64(3)` are,
@@ -412,5 +412,5 @@ cf128(z:cf64):cf128, cf128(z:CBF):cf128, cf64(z:cf128):cf64, CBF(z:cf128):CBF   
 | `i128` | `.i` | a `ci128`: `ci128(0, n)` (#830) |
 | `ci128` | `.real`, `.imag` | the parts, fields, `i128`s (#830) |
 | | all that a `ci64` has | the same, of `i128`s: `.norm()` an `i128`, the operators with an `i128` on either side, `ci128(text)`, `ci128(text, base)` |
-| `ci64`, `ci128` | `.isGaussianPrime` | with `#import <GaussianPrime>`, whether it is a Gaussian prime, a `bool` ([prime.md](prime.md), #831) |
+| `ci64`, `ci128` | `.isGaussianPrime` | with `#import <Prime>`, whether it is a Gaussian prime, a `bool` ([prime.md](prime.md), #831, #883) |
 | `CBR`, `CBF`, `CBI` | all of [bignum.md](bignum.md)'s | the complex numbers of any size |

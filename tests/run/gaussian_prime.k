@@ -1,8 +1,8 @@
-// z.isGaussianPrime (#831), with #import <GaussianPrime>: whether a
+// z.isGaussianPrime (#831), with #import <Prime> (#883): whether a
 // Gaussian integer is a Gaussian prime, a bool, of a ci64, a ci128 and
 // a CBI. One part 0 and the other's magnitude a prime that leaves 3 by
 // 4; or neither 0 and the norm, a² + b², a prime
-#import <GaussianPrime>
+#import <Prime>
 let main():i32 {
     // 1 + i, of norm 2; 3, 7 and 11, which leave 3 by 4; not 2, which is -i (1 + i)², nor 5, which is (2 + i)(2 - i)
     println((1 + 1.i).isGaussianPrime, " ", ci64(3).isGaussianPrime, " ", ci64(7).isGaussianPrime, " ", ci64(2).isGaussianPrime, " ", ci64(5).isGaussianPrime, " ", (2 + 1.i).isGaussianPrime, " ", (2 - 1.i).isGaussianPrime)

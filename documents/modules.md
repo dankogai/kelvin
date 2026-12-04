@@ -26,7 +26,7 @@ library, `M.kh` and `libkM` (#143). This document has the import, the
 search, the overlays (#551), the layout, and the modules so far:
 `SION.k` and `MsgPack.k`, sources, and `IO`, `OS`, `UnicodeData`,
 `RegExp`, `BigInt`, `f128`, `math`, `JSON`, `Rational`, `BigNum`,
-`Combinatorics`, `Prime` and `GaussianPrime`, each a header and a library. C headers are in
+`Combinatorics` and `Prime`, each a header and a library. C headers are in
 [c-interfaces.md](c-interfaces.md).
 
 ### Kelvin files: `#import <Rational>`
@@ -306,12 +306,9 @@ modules/                  in the source tree, or $PREFIX/lib/kelvin/modules
     Combinatorics.k       #import <Combinatorics> (#614, combinatorics.md): Permutation, Combination, PowerSet, BaseN, CartesianProduct, UniquePermutation, Permutations, Combinations
     Combinatorics.kh      its header, built by make so too
     libkCombinatorics.a|.dylib|.so   its library
-    Prime.k               #import <Prime> (#668, prime.md): n.isPrime, n.nextPrime, n.prevPrime, n.isSurelyPrime and N.primes of every integer type and of BigInt; BigInt.generatePrime(bits) (#672)
+    Prime.k               #import <Prime> (#668, prime.md): n.isPrime, n.nextPrime, n.prevPrime, n.isSurelyPrime and N.primes of every integer type and of BigInt; BigInt.generatePrime(bits) (#672); z.isGaussianPrime of a ci64, a ci128 and a CBI (#831, #883)
     Prime.kh              its header, built by make so too
-    libkPrime.a|.dylib|.so   its library
-    GaussianPrime.k       #import <GaussianPrime> (#831, prime.md): z.isGaussianPrime of a ci64, a ci128 and a CBI
-    GaussianPrime.kh      its header, built by make so too
-    libkGaussianPrime.a|.dylib|.so   its library, linked before Prime's and BigNum's, which it uses
+    libkPrime.a|.dylib|.so   its library, linked before BigNum's, which it uses
     JSON.k                #import <JSON> (#113, json.md)
     SION.k                #import <SION> (#152, sion.md): SION values, text in and out
     MsgPack.k             #import <MsgPack> (#153, msgpack.md): MessagePack of a SION
@@ -436,25 +433,20 @@ indices of its elements that is indexed by an `i64` or a `BigInt`,
 `#import <Prime>` (#668) gives each integer type and `BigInt`
 `n.isPrime`, `n.nextPrime`, `n.prevPrime`, `n.isProbablePrime` and
 `n.isSurelyPrime`, and `N.primes`, an Iterator of the type's primes, as
-swift-bignum has them, and `BigInt.generatePrime(bits)`, a random prime
-of that many bits, as OpenSSL's libcrypto makes one (#672): see
-[prime.md](prime.md).
+swift-bignum has them, `BigInt.generatePrime(bits)`, a random prime
+of that many bits, as OpenSSL's libcrypto makes one (#672), and a
+`ci64`, a `ci128` and a `CBI` `z.isGaussianPrime`, whether a Gaussian
+integer is a Gaussian prime (#831): see [prime.md](prime.md).
 
 - It is a header and a library, `Prime.kh` and `libkPrime`, built by
   `make` as `<Combinatorics>`' are.
 - It is built on the prelude's `BigInt`, which tests an `i128`'s, a
   `u128`'s and a `BigInt`'s past 2^64.
-
-### GaussianPrime: `modules/GaussianPrime.k`
-
-`#import <GaussianPrime>` (#831) gives a `ci64`, a `ci128` and a `CBI`
-`z.isGaussianPrime`, whether a Gaussian integer is a Gaussian prime: see
-[prime.md](prime.md).
-
-- It is a header and a library, `GaussianPrime.kh` and
-  `libkGaussianPrime`, built by `make` as `<Prime>`'s are.
-- Its header imports `<Prime>` and `<BigNum>`, so a program that
-  imports it has both, and its library is linked before theirs.
+- Its header imports `<BigNum>`, for `CBI`, so a program that imports
+  it has both, and its library is linked before BigNum's (#883).
+- `<GaussianPrime>`, a module of its own from #831, is merged into it
+  since #883, the user's order: `#import <GaussianPrime>` is an error
+  that says to write `#import <Prime>`.
 
 ### JSON: `modules/JSON.k`
 

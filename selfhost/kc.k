@@ -568,6 +568,10 @@ let load_module(mods:String^, t:int64):bool {
         if c == '.' { bare = false }
         name += c
     }
+    if tok_is(t, "<GaussianPrime>") {                    // merged into <Prime> (#883), before a header an older build left
+        lex_error_tok(t, "<GaussianPrime> is <Prime> now, with z.isGaussianPrime of a ci64, a ci128 and a CBI (#883): write #import <Prime>")
+        return false
+    }
     for k in 0..<2 {
         var dir:String = k == 0 ? $"./modules" : mods^.copy()
         var path:String = dir.copy()

@@ -312,6 +312,9 @@ static char *import_path(Token *t, const char *argv0) {
             error_at(t->pos, "cannot find %s next to the file that imports it", t->text);
         return path;
     }
+    if (!strcmp(t->text, "<GaussianPrime>")) /* merged into <Prime> (#883), before a header an older build left */
+        error_at(t->pos, "<GaussianPrime> is <Prime> now, with z.isGaussianPrime of a ci64, a ci128 and a CBI (#883): "
+                         "write #import <Prime>");
     const char *dirs[] = {"./modules", kelvin_modules(argv0)};
     for (int i = 0; i < 2; i++) {
         if (bare && dirs[i] && kelvin_file(strfmt("%s/%sh", dirs[i], name)))
