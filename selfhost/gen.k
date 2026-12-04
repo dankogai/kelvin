@@ -1224,6 +1224,8 @@ let gen_is_empty(n:int64)
 let member_unknown(n:int64, y:int64)    // a prototype: kelvinc's error of a member not known (#497)
 let field_called_said(n:int64, y:int64):bool   // a prototype: a field or a case called (#882)
 let call_member_said(n:int64, y:int64):bool   // a prototype: kelvinc's error of a member called not known (#854)
+let record_count_said(n:int64, y:int64):bool   // a prototype: p.count of a struct (#884)
+let require_bool(n:int64):int64                       // a prototype: said_before_type asks it of a choice's condition (#884)
 let bytes_field_type(n:int64):int64    // prototypes: a Bytes's (#439)
 let bytes_method_type(n:int64, y:int64):int64
 let gen_bytes_make(n:int64)
@@ -2580,7 +2582,7 @@ let call_member_said(n:int64, y:int64):bool {
     let k = types[y].kind
     if k == Y_PTR && types[y].elem >= 0 {
         let ek = types[types[y].elem].kind
-        if ek == Y_STRUCT || ek == Y_C || ek == Y_STRING || ek == Y_BYTES || ek == Y_ARRAY || ek == Y_DICT || ek == Y_SET || ek == Y_IO {
+        if ek == Y_STRUCT || ek == Y_C || ek == Y_STRING || ek == Y_BYTES || ek == Y_ARRAY || ek == Y_DICT || ek == Y_SET || ek == Y_IO || ek == Y_FIXED {   // r.nosuch() of a [f64](1)^ too, as kelvinc says it (#884)
             member_unknown(n, y)
             return true
         }
@@ -3129,7 +3131,14 @@ let said_before_type(v:int64):bool {
     let k:nkind = nodes[v].kind
     if k == N_BIN { return said_before_type(nodes[v].a) || said_before_type(nodes[v].b) }
     if k == N_UNARY { return said_before_type(nodes[v].a) }
+    if k == N_COND && require_bool(nodes[v].a) < 0 { return true }   // let x = b ? 1 : 2 of a struct b: the condition's sentence, as kelvinc says it first (#884)
     if k == N_COND { return said_before_type(nodes[v].a) || said_before_type(nodes[v].b) || said_before_type(nodes[v].c) }
+    if k == N_FIELD && nodes[nodes[v].a].kind == N_ID && number_named(nodes[v].a) >= 0 {   // let y = i32.bits, an attribute the type has not: 'i32' is a type, as kelvinc says it (#884)
+        let fy:int64 = type_of(v)
+        if failed { return true }
+        if fy < 0 || types[fy].kind == Y_C { return word_misused(nodes[v].a, false) }   // what kc does not know of the type is C's
+        return false
+    }
     if k == N_CALL && nodes[nodes[v].a].kind == N_ID && var_type(nodes[nodes[v].a].t) >= 0 {
         let f:int64 = nodes[v].a
         let vk:ykind = types[var_type(nodes[f].t)].kind
@@ -4028,6 +4037,7 @@ let type_of(n:int64):int64 {
                 gen_error(n, tok_is(t, "hex") ? "'.hex' is a property of integers, of f32/f64, and of pointers and functions" : tok_is(t, "dec") ? "'.dec' is a property of integers and of f32/f64" : tok_is(t, "oct") ? "'.oct' is a property of integers" : "'.bin' is a property of integers")
                 return -1
             }
+            if record_count_said(n, y) { return -1 }     // f.count of an enum with values, as kelvinc says it (#884)
             var w:String = kelvin_type_text(y)          // as kelvinc says it (#854), where kc said this is no case of a value of this enum
             w += " has no case '"
             w += tok_text(t)
@@ -4691,7 +4701,8 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
     let k:nkind = nodes[v].kind
     let number_lit = k == N_NUM || k == N_CHAR || (k == N_UNARY && tok_is(nodes[v].t, "-") && nodes[nodes[v].a].kind == N_NUM) || (k == N_BOOL && wk == Y_PTR)   // true where a pointer goes is a number to kelvinc (#760)
     let text_lit = k == N_STR
-    let truth = k == N_BOOL && wk == Y_STRUCT && struct_of(want) >= 0 && tagged_of(want) < 0   // true where a struct, a union or a cf64 goes: 'b' is a pt, and this is a bool, as kelvinc says it (#879), the user's answer, which was C's error
+    let tagged_lit = wk == Y_STRUCT && tagged_of(want) >= 0 && value_case(want) < 0 && (number_lit || text_lit || k == N_BOOL)   // var f:fig = true, = 1.0 of an enum with values, no Optional nor Result: 'f' is a fig, and this is a bool, as kelvinc says it (#884), which was C's error
+    let truth = k == N_BOOL && ((wk == Y_STRUCT && ((struct_of(want) >= 0 && tagged_of(want) < 0) || tagged_lit)) || wk == Y_STRING)   // true where a struct, a union or a cf64 goes: 'b' is a pt, and this is a bool, as kelvinc says it (#879), the user's answer, which was C's error; a String's and an enum with values' too (#884)
     var arith = false                                    // x + 1, -x, x > 0 and a choice of numbers: a number, as kelvinc names what it sees no type of (#787), which kc left to C
     if !number_lit && untyped_arith(v) && !is_number_kind(wk) && wk != Y_BOOL && wk != Y_FIXED && wk != Y_ARGV && !(wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0)) {   // where a struct or an owner goes too (#788)
         let ay:int64 = type_of(v)
@@ -4699,7 +4710,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
         arith = ay >= 0 && (is_number_kind(types[ay].kind) || types[ay].kind == Y_BOOL)
     }
     let c_tag:bool = wk == Y_STRUCT && (types[want].elem == 0 - 2 || types[want].elem == 0 - 3)   // struct nope, union u written: no number nor text, as kelvinc says it (#689)
-    if wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0) && !(c_tag && (number_lit || text_lit)) { return true }   // C's, a plain enum, an enum with values
+    if wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0) && !(c_tag && (number_lit || text_lit)) && !tagged_lit { return true }   // C's, a plain enum, an enum with values
     var y:int64 = 0 - 1
     let null = k == N_NULL && tok_is(nodes[v].t, "nowhere") && wk != Y_PTR && wk != Y_CSTR && wk != Y_FIXED && wk != Y_ARGV   // nowhere where no pointer goes is an any^, as kelvinc says it (#764)
     if null { y = type_of_kind(Y_PTR, base_type(Y_VOID), 0 - 1) }
@@ -4880,13 +4891,19 @@ let gen_arg_to(a:int64, p:int64, d:int64):bool {
         let lit0 = nodes[a].kind == N_NUM || nodes[a].kind == N_CHAR || nodes[a].kind == N_BOOL || (nodes[a].kind == N_UNARY && tok_is(nodes[a].t, "-") && nodes[nodes[a].a].kind == N_NUM)
         let ay0:int64 = lit0 || (nodes[a].kind == N_ID && var_type(nodes[a].t) >= 0) ? type_of(a) : 0 - 1
         let cld_f128 = py0 >= 0 && ay0 >= 0 && is_f128(py0) && types[ay0].kind == Y_CLD   // a clongdouble to an f128: they do not mix, said below as kelvinc's (#847)
-        if nodes[d].c < 0 && overloads_of(nodes[d].t) < 2 && py0 >= 0 && struct_of(py0) >= 0 && ay0 >= 0 && (is_number_kind(types[ay0].kind) || types[ay0].kind == Y_BOOL) && !cld_f128 {   // takept(true) too, takes pt here, and this is bool, as kelvinc says it (#879)
+        var cy:int64 = 0 - 1                             // h(c ? q : 1.0) of an f128's parameter and a clongdouble q: the choice a clongdouble, h takes f128 here, as kelvinc says it (#884), where kc said this is a number
+        if nodes[d].c < 0 && overloads_of(nodes[d].t) < 2 && nodes[a].kind == N_COND && py0 >= 0 && is_f128(py0) {
+            cy = type_of(a)
+            if failed { return false }
+            if cy >= 0 && types[cy].kind != Y_CLD { cy = 0 - 1 }
+        }
+        if cy >= 0 || (nodes[d].c < 0 && overloads_of(nodes[d].t) < 2 && py0 >= 0 && struct_of(py0) >= 0 && ay0 >= 0 && (is_number_kind(types[ay0].kind) || types[ay0].kind == Y_BOOL) && !cld_f128) {   // takept(true) too, takes pt here, and this is bool, as kelvinc says it (#879)
             var m = name.copy()                          // C's function of the name, hidden (#223)
             m += " takes "
             let w:String = kelvin_type_text(py0)
             m += &w
             m += " here, and this is "
-            let got:String = kelvin_type_text(ay0)
+            let got:String = kelvin_type_text(cy >= 0 ? cy : ay0)
             m += &got
             m += ": C's function of the name is not called where a Kelvin function has it (#223); declare C's beside it, as in 'let "
             m += &name
@@ -5031,6 +5048,19 @@ let tok_is_prefixed_zero(text:const String^):bool {
     return false
 }
 
+// p.count and p.isEmpty read of a struct, a union or an enum that has no
+// such member: kelvinc's sentence, P by Kelvin's name (#884), where kc
+// said P has no member 'count'; whether n is one
+let record_count_said(n:int64, y:int64):bool {
+    let t:int64 = nodes[n].t
+    if nodes[n].kind != N_FIELD || !(tok_is(t, "count") || tok_is(t, "isEmpty")) { return false }
+    var e = tok_is(t, "count") ? $"'.count' is a property of arrays, and this is " : $"'.isEmpty' is a property of collections and iterators, and this is "
+    let w:String = kelvin_type_text(y)
+    e += &w
+    gen_error(n, e.cstr)
+    return true
+}
+
 // a type as kelvinc's messages name it: an Array an Array<T> (#284, #286)
 // n, an N_FIELD of the type y whose member kc does not know: kelvinc's
 // error (#497), a built-in type's documents named, its runtime field's
@@ -5148,6 +5178,7 @@ let member_unknown(n:int64, y:int64) {
         gen_error(n, e.cstr)
         return
     }
+    if k == Y_STRUCT && record_count_said(n, y) { return }   // p.count of a struct (#884)
     if enum_int(y) {                                     // c.nosuch of a plain enum's value (#854), as kelvinc says it
         var e = is_nested(types[y].name) ? $"" : $"enum "   // a nested one by its path, point.kind, as kelvinc spells it (#879), where kc said enum point__kind
         let en:String = kelvin_name(types[y].name)
@@ -15993,7 +16024,8 @@ let gen_typename(n:int64) {
     if failed { return }
     y = seen_through(y)                                  // w of a v.type whose v is a [i64](n): v's type, as kelvinc names it (#747)
     if failed { return }
-    if y < 0 || types[y].kind == Y_C || types[y].kind == Y_TYPEOF || nodes[a].kind == N_NUM || nodes[a].kind == N_CHAR || nodes[a].kind == N_STR {   // a C x.type's as C's (#696)
+    let lit_power = nodes[a].kind == N_BIN && tok_is(nodes[a].t, "**") && power_int_literal(nodes[a].a) && power_int_literal(nodes[a].b)   // (2 ** 10).typename: the literal it is worked out to, C's, i32, as kelvinc's (#884)
+    if y < 0 || types[y].kind == Y_C || types[y].kind == Y_TYPEOF || nodes[a].kind == N_NUM || nodes[a].kind == N_CHAR || nodes[a].kind == N_STR || lit_power {   // a C x.type's as C's (#696)
         put("kv_typename((")
         gen_expr(a)
         put("))")
@@ -18879,7 +18911,9 @@ let gen_assign(n:int64) {
         return
     }
     if tok_is(t, "++") || tok_is(t, "--") {             // p++ and p-- of a pointer, as kelvinc's #51 (#459)
-        let y:int64 = type_of(lhs)
+        var last:int64 = lhs                             // (a, b)++: what ',' gives, b's, as kelvinc says it (#884)
+        while nodes[last].kind == N_COMMA { last = nodes[last].b }
+        let y:int64 = type_of(last)
         if failed { return }
         if y >= 0 && types[y].kind == Y_CSTR {
             gen_error(n, "a cstr is text, not a cursor (#52): walk it with 'for c in s', index it, or step a 'var p:u8^ := s'")
@@ -27287,9 +27321,16 @@ let gen_program() {
                 gen_error(nodes[d].a, "'async' starts a call on a thread of its own, in a function: write it in one")
                 return
             }
+            let written = nodes[d].ty >= 0
             if nodes[d].ty < 0 { set_ty(d, inferred(d)) }       // (#214)
             if failed { return }
-            if nodes[d].a >= 0 && !f128_lit(nodes[d].a, nodes[d].ty) { f128_into(nodes[d].a, nodes[d].ty) }   // let G:f128 = 0.1 (#813); = n (#844)
+            if written && nodes[d].a >= 0 && !lazy_externs.contains(d) {   // let gx:f64 = "a": its value of its type, in Kelvin's words, as a local's, as kelvinc says it (#884), where C's error came; an f128's literal made one there
+                if record_differs(nodes[d].a, nodes[d].ty) { return }
+                var lead = $"'"
+                lead += tok_text(nodes[d].t)
+                lead += "' is"
+                if !typed_value_ok(nodes[d].a, nodes[d].ty, &lead) { return }
+            } else if nodes[d].a >= 0 && !f128_lit(nodes[d].a, nodes[d].ty) { f128_into(nodes[d].a, nodes[d].ty) }   // let G:f128 = 0.1 (#813); = n (#844)
             write_type(nodes[d].ty)                      // a function type inferred, let f := g (#428)
             if lazy_externs.contains(d) {                // a module's global, given its value at its first use by its module: read through its getter, as kelvinc's (#493, #730)
                 first_use[tok_text(nodes[d].t)] = d

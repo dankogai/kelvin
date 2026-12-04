@@ -16606,3 +16606,13 @@ and #import <GaussianPrime> says to write #import <Prime>.
 Details are provisional P888.
 
 There are 2025 tests, and all pass with clang and with gcc 15.
+
+### 931. fifteen differences after #881
+
+**Claude** made #884, as the user answered: the fifteen differences
+listed after #881 are each the same of both, kc taking kelvinc's
+sentence, or kelvinc kc's where kc saw the type.
+
+Details are provisional P889.
+
+There are 2043 tests, and all pass with clang and with gcc 15.

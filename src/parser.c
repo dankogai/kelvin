@@ -2892,7 +2892,9 @@ static Expr *parse_postfix_steps(Expr *e) {
                         error_at(name->pos, "'.pretty' is the text, indented, of a struct, an enum with values, an "
                                             "Optional, a Result, an Array, a Dictionary, a Set or a fixed array; this is "
                                             "%s, whose text is '.cstr'",
-                                 vt ? kelvin_type(vt) : "a value kelvinc cannot see");
+                                 vt                ? kelvin_type(vt)
+                                 : literal_type(e) ? literal_type(e) /* 1.pretty(2): a literal's i64, as kc says it (#884) */
+                                                   : "a value kelvinc cannot see");
                     if (is_owner(vt) && !owner_place(e)) /* held (#187) */
                         e = make_temp(e, "'.pretty' of an owner that an expression gives: bind it to a variable first");
                     Expr *x = new_expr(E_PROPERTY, name->pos);
@@ -4111,7 +4113,8 @@ static Expr *parse_postfix_steps(Expr *e) {
                 if (mcands.len > 1) { /* the overload the arguments fit (#158), as a function's (#41) */
                     List maybe;
                     bare_tags = true; /* '.test' of RegExp, no struct before it, Kelvin's spelling (#881) */
-                    const char *what = strfmt("'.%s' of %s", member, kelvin_type(value_type(e)));
+                    /* box, not const box, of bp^.add("x") where bp points to a let, as kc says it (#884) */
+                    const char *what = strfmt("'.%s' of %s", member, kelvin_type(unqualified(value_type(e))));
                     bare_tags = false;
                     chosen = choose(&mcands, (Expr **)x->items.data, x->items.len, &maybe, name->pos, what);
                     if (!chosen && maybe.len == 1)
@@ -8736,7 +8739,10 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
         bare_tags = true;
         char *w = kelvin_type(want);
         bool truth = !vt && v->kind == E_LITERAL && (!strcmp(v->text, "true") || !strcmp(v->text, "false"));
-        char *got = vt ? kelvin_type(vt) : text ? "text" : truth && want->kind == T_BASE && type_class(want, &rec) == 's' ? "a bool" : "a number"; /* true where a struct, a union or a cf64 goes is a bool (#879), the user's answer, where kelvinc said a number */
+        char *got = vt ? kelvin_type(vt) : text ? "text" : truth && want->kind == T_BASE && (type_class(want, &rec) == 's' || is_string(want)) ? "a bool" : "a number"; /* true where a struct, a union or a cf64 goes is a bool (#879), the user's answer, where kelvinc said a number; a String's too (#884) */
+        Type *sized = !vt && v->kind == E_PROPERTY && v->text && !strcmp(v->text, "size") && v->a ? value_type(v->a) : NULL;
+        if (sized && sized->kind != T_ARRAY && !(sized->kind == T_PTR && sized->elem && sized->elem->kind == T_ARRAY))
+            got = "u64"; /* p.size, C's size_t, a u64, as kc says it (#884), where kelvinc said a number; an array's is kc's i64 */
         bare_tags = false;
         bare_tags = true;
         bool lend = want->kind == T_PTR && want->elem && want->elem->kind != T_ARRAY && vt &&
@@ -10729,9 +10735,12 @@ static Expr *empty_property(Expr *e, Token *name) {
         error_at(name->pos, "'.isEmpty' is a property of collections and iterators, and this is %s, a pointer: write "
                             "'p^.isEmpty' of what it points to",
                  kelvin_type(t));
-    if (!op && (e->is_bool || seen_number_type(e) || (t && t->kind == T_BASE && !strcmp(t->name, "bool"))))
-        error_at(name->pos, "'.isEmpty' is a property of collections and iterators, and this is %s",
-                 t ? kelvin_type(t) : "a number");
+    if (!op && (e->is_bool || seen_number_type(e) || (t && t->kind == T_BASE && !strcmp(t->name, "bool")))) {
+        bare_tags = true; /* P, not struct P: Kelvin's spelling, as kc says it (#884) */
+        const char *what = t ? kelvin_type(t) : "a number";
+        bare_tags = false;
+        error_at(name->pos, "'.isEmpty' is a property of collections and iterators, and this is %s", what);
+    }
     if (!op)
         return NULL;
     if (is_owner(t) && !owner_place(e)) /* held (#187) */
@@ -10973,7 +10982,10 @@ static Expr *property(Expr *e, Token *name, char *member) {
                 error_at(name->pos, "'.count' is a property of arrays, and this is %s, a pointer: an array passed to "
                                     "a function is one, so its count is passed beside it",
                          kelvin_type(t));
-            error_at(name->pos, "'.count' is a property of arrays%s%s", t ? ", and this is " : "", t ? kelvin_type(t) : "");
+            bare_tags = true; /* P, not struct P: Kelvin's spelling, as kc says it (#884) */
+            const char *what = t ? kelvin_type(t) : "";
+            bare_tags = false;
+            error_at(name->pos, "'.count' is a property of arrays%s%s", t ? ", and this is " : "", what);
         }
         Expr *x = new_expr(E_PROPERTY, name->pos);
         x->a = e;
@@ -11436,6 +11448,13 @@ static Expr *assign_to(Expr *lhs, bool ok) {
         advance();
         reject_let_change(lhs, t);
         Type *tt = value_type(lhs);
+        Expr *last = lhs; /* (a, b)++: what ',' gives, b's (#884) */
+        while (last->kind == E_BINARY && last->op && !strcmp(last->op, ",") && last->b)
+            last = last->b;
+        if (!tt && last != lhs)
+            tt = value_type(last);
+        if (!tt && (last->kind == E_BINARY || last->kind == E_PREFIX || last != lhs))
+            tt = seen_number_type(last); /* (a + 1)++, (-a)++: a number's, as kc says it (#884), where C's error came */
         if (is_cstr(tt))
             error_at(t->pos, "a cstr is text, not a cursor (#52): walk it with 'for c in s', index it, or step a "
                              "'var p:u8^ := s'");
@@ -17395,7 +17414,7 @@ static Stmt *parse_stmt_here(void) {
     if (!call_like && (starts_type(t) || (tag_name_ahead(t, false) && !is_p(peek2(), "(") && !is_p(peek2(), ".")))) {
         const char *example = "T";
         if ((is_kw(t, "struct") || is_kw(t, "union") || is_kw(t, "enum")) && peek2()->kind == TK_IDENT)
-            example = strfmt("%s %s", t->text, peek2()->text);
+            example = peek2()->text; /* 'var x:Pair', Kelvin's spelling, no struct before it, as kc says it (#884) */
         else if ((is_base_word(t) && !is_kw(t, "any")) || t->kind == TK_IDENT)
             example = t->text;
         error_at(pos, "declarations are written 'var name:type', as in 'var x:%s'", example);

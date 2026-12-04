@@ -3990,7 +3990,7 @@ let c_cast_ahead(t:int64):bool {
         parse_error_at(t, m.cstr)
         return true
     }
-    if !marks && tok_is(word + 1, ")") && record_word(word) && !local_named(word) {   // (P)(1.0), (E)(1): a program's type in parentheses, which no '{' follows, as kelvinc's paren_type_ahead (#880)
+    if !marks && tok_is(word + 1, ")") && (record_word(word) || tok_is(word, "Task")) && !local_named(word) {   // (P)(1.0), (E)(1): a program's type in parentheses, which no '{' follows, as kelvinc's paren_type_ahead (#880); (Task)(1) too (#884)
         parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type")
         return true
     }
@@ -4749,6 +4749,13 @@ let parse_statement():int64 {
     }
     reject_c_declaration()                               // size_t * b[3]; (#612)
     if failed { return make_node(S_BLOCK, t) }
+    if (at_word("struct") || at_word("union") || at_word("enum")) && toks[pos + 1].kind == T_ID {   // struct Pair<T> { a: T } in a body, as kelvinc says it (#884), where kc said expected ';' before 'Pair'
+        var m = $"declarations are written 'var name:type', as in 'var x:"
+        m += tok_text(pos + 1)
+        m += "'"
+        parse_error(m.cstr)
+        return make_node(S_BLOCK, t)
+    }
     let n:int64 = parse_simples()                        // x = 1, y = 2, C's comma, each a statement (#458)
     end_statement()
     return n
