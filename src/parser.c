@@ -2965,6 +2965,10 @@ static Expr *parse_postfix_steps(Expr *e) {
             bool own_attr = conv_attr && conv_attr->attribute && conv_attr->recv && cvt && cvt->kind == T_BASE &&
                             !strcmp(cvt->name, conv_attr->recv->name);
             if (call && is_converter(name) && !converter_is_field(e, member) && !own_attr) {
+                if (!strcmp(member, "bool") && is_text_expr(e) && !is_text_type(value_type(e))) /* "1".bool(), as
+                                                                                  "1".bool says it (#887) */
+                    error_at(name->pos, "bool(...) reads no text, and this text is never nowhere, so it would always be "
+                                        "true");
                 if (is_float_name(member)) /* a float is read with no base: its attribute (#886) */
                     error_at(name->pos, "'.%s' takes no arguments: read it as '.%s', with no parentheses", member,
                              member);
@@ -4533,6 +4537,77 @@ static Expr *string_piece(Expr *v) {
 static void kelvin_name(Token *t);
 static void ns_mark(Expr *e, const char *text);
 
+/* whether the name of (T){...} at t names no type (#887): no type, variable
+   or function of the program's, and no C header imported nor C of the
+   program's own written before it, where a name kelvinc does not know is
+   C's, as kc's #207 has it */
+static bool no_type_named(Token *t) {
+    if (t->kind != TK_IDENT || !strcmp(t->text, "Self") || record_spelled(t->text) || binding_index(t->text) >= 0 ||
+        function_named(t->text) || fn_alias(t->text))
+        return false;
+    for (Token *k = toks; k < t; k++) {
+        size_t n = k->kind == TK_IMPORT && k->text ? strlen(k->text) : 0;
+        if (!k->imported && (k->kind == TK_INLINE_C || (n > 3 && k->text[n - 3] == '.' && k->text[n - 2] == 'h')))
+            return false;
+    }
+    return true;
+}
+
+/* whether a value of record r has a member of the name (#887): a field, a
+   case's tag, an attribute any value has, a plain enum's of an i32, or a
+   method or attribute of the type */
+static bool value_has_member(Decl *r, const char *m) {
+    static const char *any[] = {"size", "align", "typename", "cstr", NULL};
+    static const char *ints[] = {"hex", "dec", "oct", "bin", "bits", "abs", "sign", NULL};
+    for (int i = 0; any[i]; i++)
+        if (!strcmp(m, any[i]))
+            return true;
+    if (r->kind == D_ENUM)
+        for (int i = 0; ints[i]; i++)
+            if (!strcmp(m, ints[i]))
+                return true;
+    if ((r->kind != D_ENUM && !r->tagged && record_has_field(r, m)) || (r->tagged && !strcmp(m, "case")))
+        return true;
+    const char *c = strfmt("%s %s", r->kind == D_ENUM ? "enum" : r->kind == D_UNION ? "union" : "struct", r->name);
+    for (int i = 0; i < functions.len; i++) {
+        Decl *d = functions.data[i];
+        if (d->recv && !d->type_fn && d->recv->kind == T_BASE && d->recv->name && !strcmp(d->recv->name, c) &&
+            !strcmp(d->name, m))
+            return true;
+    }
+    /* one written after, as kc sees it: let P.m, or let m in extend P { } */
+    for (int i = 1, depth = 0, in = -1; toks[i].kind != TK_EOF; i++) {
+        if (is_p(&toks[i], "{") && depth++ == 0 && toks[i - 1].kind == TK_IDENT && i >= 2 && toks[i - 2].kind == TK_IDENT &&
+            !strcmp(toks[i - 2].text, "extend"))
+            in = !strcmp(toks[i - 1].text, r->name) ? 1 : -1;
+        else if (is_p(&toks[i], "}") && --depth == 0)
+            in = -1;
+        bool head = (is_kw(&toks[i], "let") || is_kw(&toks[i], "var")) && !is_kw(&toks[i - 1], "static");
+        if (head && depth == 0 && toks[i + 1].kind == TK_IDENT && !strcmp(toks[i + 1].text, r->name) &&
+            is_p(&toks[i + 2], ".") && !strcmp(toks[i + 3].text, m))
+            return true;
+        if (head && depth == 1 && in == 1 && !strcmp(toks[i + 1].text, m))
+            return true;
+    }
+    return false;
+}
+
+/* P.size and P.nosuch, a member read of a type's own name (#887), where C's
+   error came: at the type's first name written, the type as Kelvin spells it */
+static void reject_type_member(Decl *r, Token *t, int path) {
+    const char *m = peek_at(path + 2)->text;
+    if (r->kind == D_ENUM && !r->tagged)
+        for (int i = 0; i < r->members.len; i++) /* point.kind.red, an enumerator, is as it was */
+            if (!strcmp(((Var *)r->members.data[i])->name, m))
+                return;
+    const char *name = record_spelling(r);
+    if (!value_has_member(r, m))
+        error_at(t->pos, "'%s' is a type, and has no member '%s'", name, m);
+    char v[2] = {(char)tolower((unsigned char)(strrchr(name, '.') ? strrchr(name, '.') + 1 : name)[0]), 0};
+    /* the value's name: the type's first letter lower-cased, 'c.size' of color, not its own name (#887) */
+    error_at(t->pos, "'%s' is a type: '.%s' is read of a value of it, as '%s.%s'", name, m, v, m);
+}
+
 static Expr *parse_primary(void) {
     Token *t = peek();
     if (t->kind == TK_IDENT && !strncmp(t->text, KV_NS, strlen(KV_NS))) /* Kelvin.f (#600) */
@@ -4734,6 +4809,8 @@ static Expr *parse_primary(void) {
                 return e;
             }
         }
+        if (r && r->has_body && r->name) /* P.size, P.nosuch (#887) */
+            reject_type_member(r, t, path);
     }
     if (t->kind == TK_IDENT || t->kind == TK_NUMBER || t->kind == TK_CHAR || is_kw(t, "true") ||
         is_kw(t, "false")) {
@@ -5675,6 +5752,15 @@ static Expr *parse_primary(void) {
         return e;
     }
     if (is_p(t, "(")) {
+        /* (String)(1), (Array)(1), (RegExp)(1): a type's name in parentheses
+           before '(' is C's cast, as (P)(1.0) and (Task)(1) are (#880, #884),
+           where kelvinc read the type or called its maker (#887) */
+        Token *w = peek2();
+        if (is_p(peek_at(2), ")") && is_p(peek_at(3), "(") && !line_break(peek_at(2), peek_at(3)) &&
+            ((is_base_word(w) && !is_converter(w)) ||
+             (w->kind == TK_IDENT && (binding_index(w->text) < 0 || function_named(w->text)) && record_spelled(w->text) &&
+              record_spelled(w->text)->has_body)))
+            error_at(t->pos, CAST_HINT);
         /* `(...)` followed by `{` is a compound literal; its type may be a C
            typedef with suffixes, e.g. (size_t[2]){1, 2}, because an
            expression is never followed by `{` */
@@ -5711,6 +5797,8 @@ static Expr *parse_primary(void) {
                 reject_c_int_name(inner);
             error_at(t->pos, CAST_HINT "; '%s' is not a Kelvin type, use %s", inner->text, kelvin_for_c_word(inner));
         }
+        if (compound && !converter_call && is_p(after, "{") && after == &toks[cur + 3] && no_type_named(inner))
+            error_at(inner->pos, "'%s' names no type", inner->text); /* (Nope){...} (#887), as kc reads it */
         if (compound && !converter_call &&
             (starts_type(inner) || inner->kind == TK_IDENT || typeof_paren || is_p(inner, "{") ||
              is_p(inner, "$"))) { /* ({x:f64}){...} (#59), ($[i64]){...} (#64) */
@@ -5777,7 +5865,7 @@ static Expr *parse_primary(void) {
             n->kind == TK_TPL_HEAD ||
             (n->kind == TK_PUNCT && n->text[0] == '$') || is_p(n, "!") || is_kw(n, "sizeof") || is_kw(n, "true") || is_kw(n, "false") || is_kw(n, "nowhere") ||
             is_converter(n) ||
-            ((is_p(n, "++") || is_p(n, "--")) &&
+            ((is_p(n, "++") || is_p(n, "--")) && !line_break(n, peek2()) && /* (p)++ before a new line is p's step (#887) */
              (peek2()->kind == TK_IDENT || peek2()->kind == TK_NUMBER || peek2()->kind == TK_CHAR))))
             error_at(t->pos, CAST_HINT);
         /* (size_t)(n + 1), (int32_t)*p, (size_t)-1: a name of C's typedefs,
@@ -8778,9 +8866,13 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
         char *w = kelvin_type(want);
         bool truth = !vt && v->kind == E_LITERAL && (!strcmp(v->text, "true") || !strcmp(v->text, "false"));
         char *got = vt ? kelvin_type(vt) : text ? "text" : truth && want->kind == T_BASE && (type_class(want, &rec) == 's' || is_string(want)) ? "a bool" : "a number"; /* true where a struct, a union or a cf64 goes is a bool (#879), the user's answer, where kelvinc said a number; a String's too (#884) */
-        Type *sized = !vt && v->kind == E_PROPERTY && v->text && !strcmp(v->text, "size") && v->a ? value_type(v->a) : NULL;
-        if (sized && sized->kind != T_ARRAY && !(sized->kind == T_PTR && sized->elem && sized->elem->kind == T_ARRAY))
-            got = "u64"; /* p.size, C's size_t, a u64, as kc says it (#884), where kelvinc said a number; an array's is kc's i64 */
+        bool measure = !vt && v->kind == E_PROPERTY && v->text && (!strcmp(v->text, "size") || !strcmp(v->text, "align"));
+        Type *sized = measure && v->a ? value_type(v->a) : NULL;
+        bool array = sized && (sized->kind == T_ARRAY || (sized->kind == T_PTR && sized->elem && sized->elem->kind == T_ARRAY));
+        if (sized && !array && !strcmp(v->text, "size"))
+            got = "u64"; /* p.size, C's size_t, a u64, as kc says it (#884), where kelvinc said a number */
+        else if (sized)
+            got = "i64"; /* an array's .size and any .align, kc's i64 (#887), where kelvinc said a number */
         bare_tags = false;
         bare_tags = true;
         bool lend = want->kind == T_PTR && want->elem && want->elem->kind != T_ARRAY && vt &&
@@ -11512,9 +11604,17 @@ static Expr *assign_to(Expr *lhs, bool ok) {
         if (tt && tt->kind == T_PTR && tt->elem->kind == T_BASE && !strcmp(tt->elem->name, "any"))
             error_at(t->pos, "an any^ cannot step: its element has no size");
         Decl *r;
-        if (tt && tt->kind != T_PTR && !(tt->kind == T_BASE && type_class(tt, &r) == 'u'))
-            error_at(t->pos, "'%s' is for pointers, and this is %s: write 'x %s= 1'", t->text, kelvin_type(tt),
+        if (tt && tt->kind != T_PTR && !(tt->kind == T_BASE && type_class(tt, &r) == 'u')) {
+            bare_tags = true; /* of P, no struct before it, Kelvin's spelling (#887) */
+            const char *shown = kelvin_type(tt);
+            bare_tags = false;
+            error_at(t->pos, "'%s' is for pointers, and this is %s: write 'x %s= 1'", t->text, shown,
                      t->text[0] == '+' ? "+" : "-");
+        }
+        const char *value = last != lhs ? no_place(lhs) : NULL;
+        if (value) /* (a, p)++ of a pointer p: what ',' gives, as of (a, p) += 1 (#887), where C's error came */
+            error_at(lhs->pos, "%s is a value, and no place to set: '%s' sets a variable, a member, an element or 'p^'",
+                     value, t->text);
         Expr *e = new_expr(E_POSTFIX, t->pos);
         e->op = t->text;
         e->a = lhs;
@@ -11767,6 +11867,11 @@ static Expr *assign_to(Expr *lhs, bool ok) {
                 assign_ok = ok;
                 unsigned long long mag;
                 bool neg;
+                if (!strcmp(t->text, "=") && !strcmp(lhs->text, "sign") && is_f128(vt) &&
+                    (v->is_bool || seen_bool(v) || bool_shape(v) || power_class(v) != 'i')) /* x.sign = true, = 1.0 of an
+                                                                                                f128, as an f64's (#887) */
+                    error_at(v->pos, "'.sign' of a floating-point number is set with -1 or 1, an integer: -1 for "
+                                     "negative, 1 for positive (#597)");
                 if (!strcmp(t->text, "=") && !strcmp(lhs->text, "sign") && is_f128(vt) && int_literal_value(v, &mag, &neg) &&
                     mag != 1) /* x.sign = 2 of an f128, as an f64's, before it is built (#885) */
                     error_at(v->pos, "'.sign' of an f128 is -1 or 1, and this is %s%s", neg ? "-" : "",
@@ -13045,6 +13150,46 @@ static Expr *dollar_retarget(Expr *x, Type *target) {
     return x;
 }
 
+/* the whole digits of a decimal float literal's value (#887), as kc's
+   unfit_literal reckons them: no leading zero, at most 40 zeros put after
+   them, "" where it is less than 1 */
+static const char *whole_digits(const char *text) {
+    Buf mag = {0}, whole = {0};
+    buf_puts(&mag, "");
+    buf_puts(&whole, "");
+    int frac = 0, e = 0;
+    bool dot = false, exp = false, eneg = false;
+    for (const char *c = text; *c; c++) {
+        if (*c == '_')
+            continue;
+        if (exp) {
+            if (*c == '-')
+                eneg = true;
+            else if (*c != '+' && e < 100000)
+                e = e * 10 + (*c - '0');
+        } else if (*c == 'e' || *c == 'E')
+            exp = true;
+        else if (*c == '.')
+            dot = true;
+        else {
+            buf_printf(&mag, "%c", *c);
+            frac += dot;
+        }
+    }
+    int shift = (eneg ? -e : e) - frac, keep = (int)mag.len + (shift < 0 ? shift : 0);
+    for (int i = 0; i < keep; i++)
+        if (whole.len || mag.buf[i] != '0')
+            buf_printf(&whole, "%c", mag.buf[i]);
+    for (int i = 0; whole.len && i < (shift > 40 ? 40 : shift); i++)
+        buf_puts(&whole, "0");
+    return whole.buf;
+}
+
+/* whether magnitude a, decimal digits, is greater than b */
+static bool digits_above(const char *a, const char *b) {
+    return strlen(a) != strlen(b) ? strlen(a) > strlen(b) : strcmp(a, b) > 0;
+}
+
 /* a literal that does not fit the integer type it goes into, which C only
    warns of, its value changed (#663): an integer out of the type's range,
    and a float with a fraction, or out of the range, written where an
@@ -13085,6 +13230,14 @@ static void reject_unfit_literal(Expr *x, Type *target) {
     if (wide) {
         if (lt && !strcmp(lt, "f64") && strtold(lit->text, NULL) != floorl(strtold(lit->text, NULL)))
             error_at(x->pos, "%s has a fraction, and %s has none: write an integer", text, t->name);
+        /* and its range, as an i64's (#887): of the literal's digits, as kc reckons them */
+        bool i = t->name[0] == 'i';
+        const char *lo = i ? "170141183460469231731687303715884105728" : "0";
+        const char *hi = i ? "170141183460469231731687303715884105727" : "340282366920938463463374607431768211455";
+        const char *mag = lt && !strcmp(lt, "f64") ? whole_digits(lit->text) : NULL;
+        bool zero = mag ? !*mag : !strpbrk(lit->text + (lit->text[0] == '0' && isalpha((unsigned char)lit->text[1]) ? 2 : 0), "123456789abcdefABCDEF");
+        if ((neg && !zero && (!i || (mag && digits_above(mag, lo)))) || (!neg && mag && digits_above(mag, hi)))
+            error_at(x->pos, "%s does not fit %s, whose values are %s%s to %s", text, t->name, i ? "-" : "", lo, hi);
         return;
     }
     char *range = strfmt("%s does not fit %s, whose values are %s%llu to %llu", text, ints[k].name, ints[k].lo ? "-" : "",
@@ -14294,7 +14447,8 @@ static void reject_c_declaration(void) {
                  name, quals, type);
     if (function)
         error_at(pos, "functions are declared at the top level as 'let %s(...):%s%s%s'", name, quals, type, suffix.buf);
-    char *spelled = strfmt("%s%s%s", quals, type, suffix.buf);
+    const char *bare = strchr(type, ' ') ? strchr(type, ' ') + 1 : type; /* struct P is P, Kelvin's spelling (#887) */
+    char *spelled = strfmt("%s%s%s", quals, bare, suffix.buf);
     for (int k = dims.len - 1; k >= 0; k--) /* int a[2][3] is [[i32](3)](2) (#49) */
         spelled = strfmt("[%s]%s%s%s", spelled, *(char *)dims.data[k] ? "(" : "", (char *)dims.data[k],
                          *(char *)dims.data[k] ? ")" : "");

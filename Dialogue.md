@@ -16640,3 +16640,16 @@ two listed in TODO.md in Kelvin's words, the same of both.
 Details are provisional P891.
 
 There are 2058 tests, and all pass with clang and with gcc 15.
+
+### 934. the faults left after #886
+
+**User** answered, of #887's two questions: (Nope){1.0, 2.0} says
+'Nope' names no type, and a member read of a type's own name says
+it is a type, read of a value of it, as 'p.size'.
+
+**Claude** made #887: the faults left open after #886, each the same
+of both, the example value the type's first letter lower-cased.
+
+Details are provisional P892.
+
+There are 2074 tests, and all pass with clang and with gcc 15.

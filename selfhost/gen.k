@@ -2586,6 +2586,14 @@ let call_member_said(n:int64, y:int64):bool {
     let k = types[y].kind
     if k == Y_PTR && types[y].elem >= 0 {
         let ek = types[types[y].elem].kind
+        if is_number_kind(ek) || ek == Y_BOOL || enum_int(types[y].elem) {   // r.len() of an i64^ or a color^, a pointer to no record: i64^ has no member 'len', as kelvinc says it (#887)
+            var e:String = kelvin_type_text(y)
+            e += " has no member '"
+            e += tok_text(t)
+            e += "'"
+            gen_error(n, e.cstr)
+            return true
+        }
         if ek == Y_STRUCT || ek == Y_C || ek == Y_STRING || ek == Y_BYTES || ek == Y_ARRAY || ek == Y_DICT || ek == Y_SET || ek == Y_IO || ek == Y_FIXED {   // r.nosuch() of a [f64](1)^ too, as kelvinc says it (#884)
             member_unknown(n, y)
             return true
@@ -2725,6 +2733,85 @@ let word_misused(n:int64, written:bool):bool {
         return false
     }
     if starred { tok_error(w, m.cstr) } else { callee_error(n, m.cstr) }   // T^(v) at T, as kelvinc's (#688)
+    return true
+}
+
+// "1".bool(), as "1".bool says it, as kelvinc's (#887): bool reads no text
+let text_bool_said(n:int64):bool {
+    if failed || nodes[n].kind != N_METHOD || !tok_is(nodes[n].t, "bool") { return false }
+    let a:int64 = nodes[n].a
+    if a < 0 || (nodes[a].kind != N_STR && nodes[a].kind != N_TPL) { return false }
+    gen_error(n, "bool(...) reads no text, and this text is never nowhere, so it would always be true")
+    return true
+}
+
+// a member read of a type's own name, P.size and P.nosuch, as kelvinc's
+// reject_type_member says it (#887), where C's error came: at the type's
+// first name written, the type as Kelvin spells it. A case, an
+// enumerator, the type's own attribute or function, and a member's name
+// that is a keyword are as they were
+let type_member_said(n:int64):bool {
+    if failed { return false }
+    if nodes[n].kind != N_FIELD && nodes[n].kind != N_METHOD { return false }
+    let a:int64 = nodes[n].a
+    let t:int64 = nodes[n].t
+    if a < 0 || nodes[a].kind != N_ID || toks[t].kind != T_ID || kept_word(t) { return false }
+    let at:int64 = type_written.get(a, nodes[a].t)
+    let w:int64 = type_uses.get(a, nodes[a].t)
+    if at < 0 || at >= eof_pos || var_type(at) >= 0 || var_type(nodes[a].t) >= 0 { return false }
+    var d:int64 = decl_named(w, D_STRUCT)
+    if d < 0 { d = decl_named(w, D_ENUM) }
+    if d < 0 { return false }
+    let plain:bool = nodes[d].kind == D_ENUM && nodes[d].flag != 1
+    if nodes[d].kind == D_ENUM {
+        var c:int64 = nodes[d].a
+        while c >= 0 {
+            if same_text(local_own_of.get(tok_text(nodes[c].t), nodes[c].t), t) { return false }
+            c = nodes[c].next
+        }
+    }
+    var key:String = tok_text(nodes[a].t)
+    key += "."
+    let mt:String = tok_text(t)
+    key += &mt
+    if type_attrs.has(key) { return false }
+    let f:int64 = method_named(nodes[a].t, t)
+    if f >= 0 && nodes[f].flag == 1 { return false }
+    var has = f >= 0 || tok_is(t, "size") || tok_is(t, "align") || tok_is(t, "typename") || tok_is(t, "cstr")
+    if plain && (tok_is(t, "hex") || tok_is(t, "dec") || tok_is(t, "oct") || tok_is(t, "bin") || tok_is(t, "bits") || tok_is(t, "abs") || tok_is(t, "sign")) { has = true }
+    if nodes[d].kind == D_ENUM && !plain && tok_is(t, "case") { has = true }
+    if nodes[d].kind == D_STRUCT {
+        var g:int64 = nodes[d].a
+        while g >= 0 {
+            if same_text(nodes[g].t, t) { has = true }
+            g = nodes[g].next
+        }
+    }
+    let name:String = kelvin_name(w)
+    var m = $"'"
+    m += &name
+    if !has {
+        m += "' is a type, and has no member '"
+        m += &mt
+        m += "'"
+        tok_error(at, m.cstr)
+        return true
+    }
+    m += "' is a type: '."
+    m += &mt
+    m += "' is read of a value of it, as '"
+    var cs:$[uint32] = $[]
+    for c in name.codepoints { cs += c }
+    var own:int64 = 0
+    for q in 0..<cs.count as int64 {                     // the value's name: the type's first letter lower-cased,
+        if cs[q] == '.' { own = q + 1 }                  // 'c.size' of color, not its own name (#887)
+    }
+    let c:uint32 = cs[own]
+    m += c >= 'A' && c <= 'Z' ? c + 32 : c
+    m += "."
+    m += &mt
+    m += "'"
+    tok_error(at, m.cstr)
     return true
 }
 
@@ -3748,6 +3835,7 @@ let type_of(n:int64):int64 {
     resolve_anon_word(n)                                 // red, rgb(v) (#694)
     resolve_f128_literal(n)                              // f128(0.1), c ? x : 0.5 (#813)
     if nodes[n].kind == N_CALL && (word_misused(n, false) || type_called(n)) { return 0 - 1 }   // int(x), cstr(p) (#612); P(1.0) (#859); a bare i32 where it is written
+    if type_member_said(n) || text_bool_said(n) { return 0 - 1 }   // P.size, P.nosuch, "1".bool() (#887), as kelvinc says it
     resolve_op(n)                                        // a + b, a struct's operator, is the call of it (#471)
     resolve_bigbits(n)                                   // b.bits[k] of a BigInt, BigInt([b, ...]) (#531)
     resolve_string_attr(n)                               // String(x) of an f128, "1.5".f128 (#844)
@@ -4718,7 +4806,8 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
         arith = ay >= 0 && (is_number_kind(types[ay].kind) || types[ay].kind == Y_BOOL)
     }
     let c_tag:bool = wk == Y_STRUCT && (types[want].elem == 0 - 2 || types[want].elem == 0 - 3)   // struct nope, union u written: no number nor text, as kelvinc says it (#689)
-    if wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0) && !(c_tag && (number_lit || text_lit)) && !tagged_lit { return true }   // C's, a plain enum, an enum with values
+    let tagged_typed = wk == Y_STRUCT && tagged_of(want) >= 0 && value_case(want) < 0 && !number_lit && !text_lit && k != N_BOOL   // var f:fig = d of an f64 variable: 'f' is a fig, and this is f64, as kelvinc says it (#887), which was C's error
+    if wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0) && !(c_tag && (number_lit || text_lit)) && !tagged_lit && !tagged_typed { return true }   // C's, a plain enum, an enum with values
     var y:int64 = 0 - 1
     let null = k == N_NULL && tok_is(nodes[v].t, "nowhere") && wk != Y_PTR && wk != Y_CSTR && wk != Y_FIXED && wk != Y_ARGV   // nowhere where no pointer goes is an any^, as kelvinc says it (#764)
     if null { y = type_of_kind(Y_PTR, base_type(Y_VOID), 0 - 1) }
@@ -4817,7 +4906,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
 // error (#59, #612): a struct takes a value of its own type
 let record_differs(v:int64, want:int64):bool {
     if failed { return true }
-    if want < 0 || struct_of(want) < 0 { return false }
+    if want < 0 || (struct_of(want) < 0 && !(tagged_of(want) >= 0 && value_case(want) < 0)) { return false }   // an enum with values' too, var f:fig = p (#887)
     let k:nkind = nodes[v].kind
     if k != N_ID && k != N_FIELD && k != N_CALL && k != N_INDEX && k != N_DEREF { return false }
     if k == N_ID && (is_case_word(v) || var_type(nodes[v].t) < 0) { return false }
@@ -4828,7 +4917,7 @@ let record_differs(v:int64, want:int64):bool {
     m += " is not "
     let w:String = kelvin_type_text(want)
     m += &w
-    m += nodes[struct_of(want)].flag == 1 ? ": a union takes a value of its own type" : ": a struct takes a value of its own type"
+    m += struct_of(want) >= 0 && nodes[struct_of(want)].flag == 1 ? ": a union takes a value of its own type" : ": a struct takes a value of its own type"
     if anon_decls.has(tok_text(types[y].name)) || anon_decls.has(tok_text(types[want].name)) {
         m += ", and two structs with no tag are one type only when their members are written alike"
     }
@@ -10719,7 +10808,7 @@ let gen_converter(n:int64) {
     let v:int64 = nodes[n].b
     let base:int64 = v >= 0 ? nodes[v].next : 0 - 1
     let k = types[y].kind
-    if base >= 0 && nodes[base].next < 0 && k == Y_BOOL {   // as kelvinc says it
+    if base >= 0 && nodes[base].next < 0 && k == Y_BOOL && nodes[v].kind != N_STR && nodes[v].kind != N_TPL {   // as kelvinc says it; bool("1", 2) is of the text first, as kelvinc's (#887)
         gen_error(base, "a base is for reading an integer from text; bool(...) takes one value")
         return
     }
@@ -12745,6 +12834,7 @@ let gen_method_of(n:int64) {
             }
             gen_error(w, m.cstr)
         }
+    } else if text_bool_said(n) {                        // "1".bool() (#887)
     } else if ((number_word(t) >= 0 || tok_is(t, "bool")) && (nodes[n].b >= 0 || !(is_int_kind(yk) || is_float_kind(yk) || yk == Y_BOOL))) || (tok_is(t, "f128") && (yk == Y_CSTR || yk == Y_STRING)) {   // s.i64(16), and "1.5".f64() of text or a String (#850), as kelvinc says it; "1".f128() so (#886)
         let w:String = short_number(t)
         var m = $"'."
@@ -14361,7 +14451,6 @@ let unfit_literal(n:int64, y:int64):bool {
     if y < 0 || failed { return false }
     let k = types[y].kind
     if !is_int_kind(k) { return false }
-    let wide = k == Y_I128 || k == Y_U128                // an i128's and a u128's fraction, as an i64's, as kelvinc says it (#885)
     var lit:int64 = n
     var neg = false
     if nodes[n].kind == N_UNARY && (tok_is(nodes[n].t, "-") || tok_is(nodes[n].t, "+")) && nodes[n].a >= 0 {
@@ -14380,6 +14469,8 @@ let unfit_literal(n:int64, y:int64):bool {
     if k == Y_U16 { hi = $"65535" }
     if k == Y_U32 { hi = $"4294967295" }
     if k == Y_U64 { hi = $"18446744073709551615" }
+    if k == Y_I128 { lo = $"170141183460469231731687303715884105728"; hi = $"170141183460469231731687303715884105727" }   // an i128's and a u128's range, as an i64's, as kelvinc says it (#887)
+    if k == Y_U128 { hi = $"340282366920938463463374607431768211455" }
     let sign_kind = is_signed_kind(k)
     var shown = $""
     if neg { shown += "-" }
@@ -14437,7 +14528,6 @@ let unfit_literal(n:int64, y:int64):bool {
             gen_error(n, m.cstr)
             return true
         }
-        if wide { return false }
         var whole = $""
         var lead = true
         for i in 0..<(keep < 0 ? 0 : keep) {
@@ -14451,7 +14541,6 @@ let unfit_literal(n:int64, y:int64):bool {
         }
         mag = whole.copy()
     } else {
-        if wide { return false }
         mag = literal_digits(nodes[lit].t)
     }
     let past = mag.count == 0 || (neg && mag != $"0" && (!sign_kind || digits_above(&mag, &lo))) || (!neg && digits_above(&mag, &hi))
@@ -18507,7 +18596,7 @@ let gen_float_set(n:int64) {
         return
     }
     let wide = types[xy].kind == Y_F64
-    if sign && power_int_literal(v) && power_magnitude(v) != 1 {   // as kelvinc says it (#597)
+    if sign && !compound && power_int_literal(v) && power_magnitude(v) != 1 {   // as kelvinc says it (#597); x.sign += 2 is known when it runs, -1 + 2 is 1, and ends the program there where it is neither, as kelvinc's (#887)
         var m = wide ? $"'.sign' of an f64 is -1 or 1, and this is " : $"'.sign' of an f32 is -1 or 1, and this is "
         if nodes[v].kind == N_UNARY {
             m += "-"
@@ -18611,6 +18700,14 @@ let attr_assign(n:int64):bool {
         return true
     }
     var v:int64 = nodes[n].b
+    if tok_is(t, "=") && tok_is(x, "sign") && is_f128(type_of(a)) {   // x.sign = true, = 1.0 of an f128, as an f64's, as kelvinc says it (#887)
+        let sy:int64 = type_of(v)
+        if failed { return true }
+        if sy >= 0 && !power_int(sy) {
+            gen_error(v, "'.sign' of a floating-point number is set with -1 or 1, an integer: -1 for negative, 1 for positive (#597)")
+            return true
+        }
+    }
     if tok_is(t, "=") && tok_is(x, "sign") && is_f128(type_of(a)) && power_int_literal(v) && power_magnitude(v) != 1 {   // x.sign = 2 of an f128, as an f64's, before it is built, as kelvinc says it (#885)
         var m = $"'.sign' of an f128 is -1 or 1, and this is "
         if nodes[v].kind == N_UNARY {
@@ -18980,6 +19077,17 @@ let gen_assign(n:int64) {
             m += "= 1'"
             gen_error(n, m.cstr)
             return
+        }
+        if nodes[lhs].kind == N_COMMA {                  // (a, p)++ of a pointer p: what ',' gives, as of (a, p) += 1 (#887), as kelvinc says it
+            let value:String = no_place(lhs)
+            if value.count > 0 {
+                var m = value.copy()
+                m += " is a value, and no place to set: '"
+                m += tok_text(t)
+                m += "' sets a variable, a member, an element or 'p^'"
+                callee_error(lhs, m.cstr)
+                return
+            }
         }
         gen_expr(lhs)
         put_tok(t)

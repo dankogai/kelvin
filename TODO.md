@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #886.
+What is left, checked against the code after #887.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -13,10 +13,6 @@ What is left, checked against the code after #886.
   made, not ordered:
   - A `cf64` of a `cf128` and back need `#import <BigNum>`, the
     prelude's module being built without math.
-  - `x.sign = true` and `x.sign = 1.0` of an f128 are built, where an
-    f64's are refused by #597's sentence (#885 found).
-  - `x.sign += 2` ends the program of an f128 in both, and of an f64
-    in kelvinc, where kc's is an error before it is built (#885 found).
 - `f128`, what is left of it, each found as it was made (#811 to
   #815):
   - `lgamma` by its zeros below -2 keeps some 21 bits past the
@@ -46,49 +42,41 @@ What is left, checked against the code after #886.
     right, and slow (#830).
   - A `CBI` has no `abs` and no `arg`, a `CBR`'s: `abs(CBR(z))`; and
     there is no `CBI` of a `CBR`, a `CBF` or a `cf64`.
-- kc, where it differs from kelvinc, each of any number type (#810
-  found):
-  - `(Nope){1.0, 2.0}`, a compound literal of a name that is no type:
-    C's `unknown type name` of kelvinc's C, and kc's `expected ';' or a
-    new line before '{'` (#822 found).
+- kc, where it differs from kelvinc (#810 found):
   - A C struct's member it has not, `d.nosuch()` of a `div_t` and
     `d.nosuch` read: C's error of each, `no member named 'nosuch' in
-    'div_t'`, at another column, kc's C writing a body deeper (#854
-    found, #886); a designator of
-    one, `{.nosuch = 1}`, the same (#873 found); and a value C refuses
-    in a designator of its member, `{.d.quot = "a"}`, kelvinc's C
-    writing `const struct H` where kc's writes `struct H` (#877 found).
-  - `(p)++` of a struct `p`: kelvinc's `'++' is for pointers, and this
-    is struct pt`, with `struct`, kc's `C casts are not Kelvin` (#884
+    'div_t'`, at another column, kc's C writing `main`'s body in a
+    block of its own, four spaces deeper (#854 found, #886, #887); a
+    designator of one, `{.nosuch = 1}`, the same (#873 found); and a
+    value C refuses in a designator of its member, `{.d.quot = "a"}`,
+    kelvinc's C writing `const struct H` where kc's writes `struct H`
+    (#877 found).
+  - `x.sign += 2.0` of an f64: kelvinc's error at the `+=`, kc's at
+    the value (#887 found).
+  - `var f:fig = d + 1` of an enum with values: kelvinc's `this is a
+    number`, C's error of kc's C (#887 found).
+  - `print(r.nosuch)`, a field read through a `color^`: kelvinc's
+    `color^ has no member 'nosuch'`, kc's pointer sentence (#887
     found).
-  - `return p.align` and `return a.size` of a `[f64](2)` where a cstr
-    is returned: kelvinc's `this is a number`, kc's `this is i64` (#884
-    found).
-  - `(String)(1)`, `(Bytes)(1)`, `(Array)(1)`, `(Set)(1)`,
-    `(Dictionary)(1)`, `(Iterator)(1)`, `(cstr)(1)`, `(any)(1)`,
-    `(RegExp)(1)` and `(BigInt)(1)`: each compiler's own sentence, where
-    `(Task)(1)` is the same of both (#884 found).
-  - `var f:fig = d` of an f64 variable where an enum with values goes:
-    kelvinc's `this is f64`, C's error of kc's C (#884 found).
-- Both: `(a, p)++` of a pointer `p`, C's error of each at another
-  column; and `struct P p`, a C declaration, `as in 'var p:struct P'`,
-  with `struct`, in both (#884 found).
-- Both: a literal past an `i128`, `let x:i128 = 1e40` and `ci128(1, 2)
-  + 1e40`, is taken: the check of a literal knows an `i128`'s fraction,
-  not its range; kelvinc's `x` is `i128.max` and kc's another (#885
-  found).
-- kc, where it differs from kelvinc, found by #886:
-  - `r.nosuch()` and `r.len()` of an `i64^`: kelvinc's `i64^ has no
-    member 'nosuch'`, kc's `this method is not known`; of a `color^`,
-    a pointer to a C enum, kc's `'.nosuch' of color^, a pointer: its
-    member is 'r^.nosuch'`, the sentence of a `P^`'s.
-  - `bool("1", 2)`: kelvinc's `bool(...) reads no text`, kc's `a base
-    is for reading an integer from text; bool(...) takes one value`.
-- Both: `"1".bool()` says `read text in a base with bool(text, base)`,
-  which `bool` has not (#886 found).
-- Both: `color.nosuch`, `color.typename` and `color.size` of a C enum,
-  and `q.size` of a struct defined in a block, are C's error of each,
-  at another column; `color.green` names its sentence (#886 found).
+  - `let s:cstr := a.count` of an array: kelvinc's `this is a number`,
+    kc's `this is i64`, a column apart (#887 found).
+  - `let b = "1".i64()` and `let b = s.bool()` of a cstr: kc's `'b'
+    needs a type` before the converter's sentence (#887 found).
+  - `let s = (String)`, a type in parentheses not called: kelvinc's `C
+    casts are not Kelvin`, kc's `'s' needs a type` (#887 found).
+  - `print(fig.circle)`, a case of an enum with values without its
+    value: C's error of kc's C (#887 found).
+  - `(Nope){1.0}` where a C header is imported, left to C by #797:
+    kelvinc's C's `unknown type name 'Nope'`, kc's C's `use of
+    undeclared identifier` (#887 found).
+- Both: `if (Nope) {...}`, a name that is nothing in a condition: C's
+  error of each, at another column (#887 found).
+- Both: `P.cstr`, `fig.case` and `P.i64`, a member that is a keyword,
+  read of a type's name: C's error, where `P.size` has #887's sentence
+  (#887 found).
+- Both: a float literal whose digits fit an `i128` but whose double
+  does not, `let x:i128 = 1.7014118346046923e38`, rounded to 2^127:
+  built, each printing another number (#887 found).
 
 ## Not ordered
 
@@ -148,14 +136,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #886 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #887 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 to P891, the details of #877 to #886, until reviewed; the
+- P882 to P892, the details of #877 to #887, until reviewed; the
   reviews confirmed every row to P881, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -163,9 +151,9 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 618 programs of tests/run and examples, and
+- kc builds each of the 619 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1412 programs of tests/error in kelvinc's words
+- kc says each of the 1427 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -319,7 +307,16 @@ The numbers:
   nothing`, `q(1)` and `shape.inner(1)` #859's sentences at the first
   name, the user's answer, `c.oct()` the attribute's sentence,
   `1.floor()` and `r.norm()` kc's sentences in kelvinc, a program
-  named math.k built, and `d.nosuch()` C's error of both (#886).
+  named math.k built, and `d.nosuch()` C's error of both (#886); the
+  faults left after #886, each the same of both: `(Nope){1.0, 2.0}`
+  `'Nope' names no type` and `P.size` `'P' is a type: '.size' is read
+  of a value of it, as 'p.size'`, the user's answers, `(p)++` of a
+  struct, `return p.align` of a cstr `this is i64`, `(String)(1)` and
+  its kin `C casts are not Kelvin`, `var f:fig = d`, `(a, p)++`, `as
+  in 'var p:P'`, a literal past an `i128` or a `u128` refused,
+  `r.nosuch()` of an `i64^`, `bool("1", 2)`, `"1".bool()`, an f128's
+  `x.sign = true` refused and an f64's `x.sign += 2` checked as it runs
+  (#887).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

@@ -866,12 +866,20 @@ let value_type_end():int64    // a prototype: (x.type){...} is a compound litera
 // whether (T){ starts here, its { on the line of the (T) (#418), or
 // (x.type){ of a variable's type (#422)
 let compound_ahead():bool    // a prototype: (T){ at the cursor, written so (#715)
+let literal_goes_on():bool   // a prototype
 
 // whether (T){ starts a compound literal here: in a condition only where
 // the expression goes on after its }, as kelvinc's brace_is_compound, so
 // that 'if n > sizeof(int64) {' opens the body (#715)
 let literal_ahead():bool {
     if !compound_ahead() { return false }
+    return literal_goes_on()
+}
+
+// whether (T){...} at the cursor, its { on the line of the (T), goes on as
+// a compound literal, were T a type: outside a condition, or where the
+// expression goes on after its }, as literal_ahead has it
+let literal_goes_on():bool {
     if !brace_ends { return true }
     var k:int64 = pos
     var depth:int64 = 0
@@ -900,6 +908,18 @@ let literal_ahead():bool {
     let p:int64 = binding_power()                        // a binary operator after it goes on too
     pos = back
     return p > 0
+}
+
+// whether (T){ at the cursor names in T no type (#887), as kelvinc's
+// no_type_named: no type, variable or function of the program's, and no
+// C header imported nor C of the program's own written before it, where a
+// name kc does not know is C's (#207)
+let no_type_literal():bool {
+    if !at_word("(") || toks[pos + 1].kind != T_ID || !tok_is(pos + 2, ")") || !tok_is(pos + 3, "{") || c_headers { return false }
+    let t:int64 = pos + 1
+    if tok_is(t, "Self") || kept_word(t) || number_word(t) >= 0 || dollar_named(t) || local_named(t) || anon_param(t) || written_type(t) != 0 - 2 { return false }
+    if literal_type(t) || record_word(t) || program_named(t) || local_fn_named(t) >= 0 || fn_aliases.has(tok_text(t)) { return false }
+    return literal_goes_on()
 }
 
 let compound_ahead():bool {
@@ -3178,6 +3198,13 @@ let parse_primary():int64 {
         set_ty(n, y)
         return n
     }
+    if no_type_literal() {                               // (Nope){...} (#887), as kelvinc says it
+        var m = $"'"
+        m += tok_text(pos + 1)
+        m += "' names no type"
+        parse_error_at(pos + 1, m.cstr)
+        return make_node(N_NULL, t)
+    }
     if literal_ahead() {                                 // (T){...}, C's compound literal (#418)
         advance()
         let y:int64 = parse_type()
@@ -4026,6 +4053,11 @@ let c_cast_ahead(t:int64):bool {
         parse_error_at(t, m.cstr)
         return true
     }
+    let built_in:bool = tok_is(word, "String") || tok_is(word, "Bytes") || tok_is(word, "Array") || tok_is(word, "Set") || tok_is(word, "Dictionary") || tok_is(word, "Iterator") || tok_is(word, "cstr") || tok_is(word, "any") || tok_is(word, "Optional") || tok_is(word, "Result") || tok_is(word, "IO") || tok_is(word, "Range")
+    if !marks && tok_is(word + 1, ")") && tok_is(word + 2, "(") && toks[word + 2].line == toks[word + 1].line && built_in {   // (String)(1), (Array)(1): a built-in type's name, as kelvinc says it (#887)
+        parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type")
+        return true
+    }
     if !marks && tok_is(word + 1, ")") && (record_word(word) || tok_is(word, "Task")) && !local_named(word) {   // (P)(1.0), (E)(1): a program's type in parentheses, which no '{' follows, as kelvinc's paren_type_ahead (#880); (Task)(1) too (#884)
         parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type")
         return true
@@ -4060,7 +4092,8 @@ let c_cast_ahead(t:int64):bool {
         }
         return false
     }
-    let operand = (toks[after].kind == T_ID && !tok_is(after, "as")) || toks[after].kind == T_NUM || toks[after].kind == T_STR || tok_is(after, "!") || tok_is(after, "++") || tok_is(after, "--") || tok_is(after, "sizeof")
+    let stepped = toks[after + 1].line == toks[after].line && (toks[after + 1].kind == T_NUM || toks[after + 1].kind == T_CHAR || (toks[after + 1].kind == T_ID && !kept_word(after + 1)))   // (T)++x, as kelvinc's: (p)++ before a new line or a word is p's step (#887)
+    let operand = (toks[after].kind == T_ID && !tok_is(after, "as")) || toks[after].kind == T_NUM || toks[after].kind == T_STR || tok_is(after, "!") || ((tok_is(after, "++") || tok_is(after, "--")) && stepped) || tok_is(after, "sizeof")
     let maybe = tok_is(after, "(") || tok_is(after, "*") || tok_is(after, "&") || tok_is(after, "-") || tok_is(after, "~")
     if tok_is(word, "void") && !marks && (operand || maybe || toks[after].kind == T_NL || tok_is(after, ";")) {
         parse_error_at(t, "C casts are not Kelvin: to discard a value, write it as a statement of its own")
@@ -5060,7 +5093,11 @@ let reject_c_declaration() {
         m += "'"
     } else {
         var spelled:String = quals.copy()
-        spelled += &type
+        if spaced {                                      // struct P is P, Kelvin's spelling, as kelvinc's (#887)
+            spelled += tok_text(type_at + 1)
+        } else {
+            spelled += &type
+        }
         spelled += &suffix
         var k:int64 = dims.count as int64 - 1
         while k >= 0 {                                   // int a[2][3] is [[i32](3)](2) (#49)
