@@ -4884,12 +4884,13 @@ let member_unknown(n:int64, y:int64) {
         return
     }
     let sd0:int64 = k == Y_STRUCT && !enum_int(y) ? decl_named(types[y].name, D_STRUCT) : 0 - 1
-    if sd0 >= 0 && number_word(t) >= 0 {                 // p.i64 of a struct, as kelvinc says it
+    if sd0 >= 0 && (number_word(t) >= 0 || tok_is(t, "bool")) {   // p.i64 and p.bool of a struct, as kelvinc says it (#872)
         let w:String = short_number(t)
         var e = $"'."
         e += &w
         e += "' converts a number or reads text, and "
-        e += tok_text(types[y].name)
+        let sn:String = kelvin_name(types[y].name)       // shape.size, not shape__size, as kelvinc's (#872)
+        e += &sn
         e += nodes[sd0].flag == 1 ? " is a union with no field '" : " is a struct with no field '"
         e += &w
         e += "'"
@@ -13299,7 +13300,8 @@ let gen_init(n:int64, s:int64) {
                 var e = $"'"
                 e += tok_text(nodes[a].t)
                 e += "' is no member of "
-                e += tok_text(nodes[s].t)
+                let sn:String = kelvin_name(nodes[s].t)  // shape.size, as kelvinc's (#872)
+                e += &sn
                 gen_error(a, e.cstr)
                 return
             }

@@ -11971,6 +11971,7 @@ static Expr *parse_initializer_for(Type *t) {
             Expr *x = new_expr(is_p(tok, ".") ? E_FIELD : E_INDEX, tok->pos);
             x->a = d;
             if (x->kind == E_FIELD) {
+                Pos name_pos = peek()->pos;
                 /* cstr and the converters' names are keywords, but may be a
                    C struct's fields (#36) */
                 x->text = is_kw(peek(), "cstr") || is_converter(peek()) ? advance()->text : expect_ident("a member name");
@@ -11985,6 +11986,10 @@ static Expr *parse_initializer_for(Type *t) {
                                 next = i;
                         }
                     }
+                    /* a name no field has, {.y = 1.0} and {.bool = 1.0}, as
+                       kc says it, where C's error came (#872) */
+                    if (!member)
+                        error_at(name_pos, "'%s' is no member of %s", x->text, record_spelling(r));
                 }
                 dt = member;
             } else {

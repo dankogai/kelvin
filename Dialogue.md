@@ -16452,3 +16452,14 @@ own row, confirmed by #871.
 Details are P876, confirmed by #871 itself.
 
 There are 1970 tests, and all pass with clang and with gcc 15.
+
+### 919. a designator of a name no field has, .bool of a struct
+
+**Claude** made #872, the faults review #871 found: a designator of a
+name no field has is kc's 'y' is no member of P in both, and p.bool
+of a struct kelvinc's sentence of a converter in kc too, as the user
+answered.
+
+Details are provisional P877.
+
+There are 1976 tests, and all pass with clang and with gcc 15.

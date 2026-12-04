@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #871.
+What is left, checked against the code after #872.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -140,6 +140,16 @@ What is left, checked against the code after #871.
     kelvinc's `'.test' of struct RegExp takes no such arguments: it has
     2 overloads, and these fit none`, kc's `no method 'test' of RegExp
     takes these arguments` (#870 found).
+  - A designator of a member's member, `{.p.x = 1.0}` of a struct
+    whose `p` is a struct: kelvinc builds it, and kc says `assignment
+    is a statement in Kelvin, not a value` (#872 found).
+  - A nested struct's member it has not, `s.d` of a `shape.size`:
+    kelvinc's `shape.size has no member 'd'`, kc's `shape__size`
+    (#872 found).
+  - `let pp = &p` of a let `p`: kelvinc's `'pp' is a reference (const
+    struct P^)`, kc's `(struct const P^)` (#872 found).
+  - `let a = [P]({.x = 1.0})`: kelvinc's `a list is not a value here`,
+    kc's `'a' is a let of a count computed at run time` (#872 found).
   - `(a, b) = (b, a)` is kelvinc's `what ',' gives is a value, and no
     place to set`, and built by kc.
   - `enum e { v(i64), w }`, a case written as a call: kelvinc's
@@ -184,16 +194,6 @@ What is left, checked against the code after #871.
   type 'struct kv_no_such_method'`; kc says `i64 has no method 'floor':
   it is a method of 'f64', 'f32'` and the pointer's sentence (#854
   found).
-- kelvinc: a designator of a member's word no field has, `{.f64 =
-  1.0}` and `{.cstr = 1.0}` of a struct P, is C's error of kelvinc's C,
-  `field designator 'f64' does not refer to any field`; kc's `'f64' is
-  no member of P` (#869 found).
-- Both: `.bool` of a struct with no such field, `p.bool` and a
-  method's own `.bool`, is kelvinc's `'.bool' converts a number or
-  reads text, and P is a struct with no field 'bool'`, as of `.f64` in
-  both, and kc's `P has no member 'bool': its field is x`; `{.bool =
-  1.0}` kelvinc's `expected a field designator, such as '.field = 4'`
-  and kc's `'bool' is no member of P` (#871 found).
 
 ## Not ordered
 
@@ -249,15 +249,16 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #871 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #872 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- None: the reviews confirmed every row to P876, and a review's own
-  detail row is confirmed by that review (#675).
+- P877, the details of #872, until reviewed; the reviews confirmed
+  every row to P876, and a review's own detail row is confirmed by that
+  review (#675).
 
 ## Resolved
 
@@ -265,7 +266,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 606 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1336 programs of tests/error in kelvinc's words
+- kc says each of the 1342 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -368,7 +369,10 @@ The numbers:
   found, a keyword after a method's own '.' and a designator's, `.int`
   and `{.int = 1.0}`, that sentence at the word in both (#869); a
   character no token starts, `\` and `@`, kelvinc's `unexpected
-  character` in kc too (#870).
+  character` in kc too (#870); the faults review #871 found, a
+  designator of a name no field has, `{.y = 1.0}`, `{.bool = 1.0}`
+  and `{.f64 = 1.0}`, kc's `is no member` in both, and `p.bool` of a
+  struct, kelvinc's sentence of a converter in kc too (#872).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).
