@@ -1,4 +1,4 @@
-// error: this target is a reference (struct node^): assign it with ':=', not '='
+// error: this target is a reference (node^): assign it with ':=', not '='
 #import <stdlib.h> as C
 struct node { value:int32; next:struct node^; };
 let f(x:int32, p:int32^, n:struct node^) {

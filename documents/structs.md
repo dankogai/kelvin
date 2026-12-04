@@ -188,6 +188,12 @@ A struct is initialized with `{...}`, as in C, with C's designators:
   - An array member takes `[...]`, its zeros, or text where its
     elements are bytes: a number there is `'name' of bag is a [u8](8),
     and this is a number`, where C went on inside the array with it.
+  - A `true` where a struct goes is `'b' is a pt, and this is a bool`
+    (#879), and so of a `cf64`, an element, an Optional's case and an
+    argument, where it was C's error in kc.
+- A struct's type in a sentence is spelled as Kelvin writes it (#879):
+  `not box`, `(const P^)`, `of fig^`, `shape.size`, with no `struct`
+  and no C name.
 - `return {3, 4}` in a function that returns the struct takes its type
   too (#77), as does a `return {.y = 7}`.
 - Fewer values than members leave the rest zero, as in C.

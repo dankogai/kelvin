@@ -16551,3 +16551,13 @@ write i64(d) to cut it.
 Details are provisional P883.
 
 There are 1993 tests, and all pass with clang and with gcc 15.
+
+### 926. Kelvin's spelling of a type in both
+
+**Claude** made #879, as the user answered: a type in both compilers'
+sentences is spelled as Kelvin writes it, with no struct and no C
+name, and a true where a struct or a cf64 goes is a bool.
+
+Details are provisional P884.
+
+There are 1999 tests, and all pass with clang and with gcc 15.

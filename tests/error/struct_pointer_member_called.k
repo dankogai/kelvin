@@ -7,4 +7,4 @@ let main():int32 {
     println(r.radius())
     return 0
 }
-// error: '.radius' of struct point^, a pointer: its member is 'r^.radius'
+// error: '.radius' of point^, a pointer: its member is 'r^.radius'

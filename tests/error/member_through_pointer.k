@@ -7,4 +7,4 @@ let main():int32 {
     println(q.x)
     return 0
 }
-// error: '.x' of struct Pt^, a pointer: its member is 'q^.x'
+// error: '.x' of Pt^, a pointer: its member is 'q^.x'

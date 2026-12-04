@@ -7416,7 +7416,9 @@ static void require_bool(Expr *e) {
         Type *t = value_type(e);
         if (!t)
             return; /* the C compiler checks it */
+        bare_tags = true; /* box, union U's U and fig^, by Kelvin's names, as kc says them (#879), where kelvinc said struct box */
         what = kelvin_type(t);
+        bare_tags = false;
         Decl *record;
         char c = type_class(t, &record);
         if (t->kind == T_BASE && !strcmp(t->name, "bool")) {
@@ -7492,7 +7494,9 @@ static void reject_unknown_member(Expr *e, Token *name, const char *member) {
     }
     if (!t)
         return;
+    bare_tags = t->kind == T_PTR; /* '.y' of P^ and of fig^, an enum's with values, by Kelvin's names (#879), where kelvinc said struct P^ */
     const char *what = kelvin_type(t);
+    bare_tags = false;
     if (t->kind == T_PTR || t->kind == T_ARRAY) {
         Type *el = t->elem && t->elem->kind == T_TYPEOF ? t->elem->elem : t->elem;
         Decl *r;
@@ -8675,7 +8679,8 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
     if (!ok) {
         bare_tags = true;
         char *w = kelvin_type(want);
-        char *got = vt ? kelvin_type(vt) : text ? "text" : "a number";
+        bool truth = !vt && v->kind == E_LITERAL && (!strcmp(v->text, "true") || !strcmp(v->text, "false"));
+        char *got = vt ? kelvin_type(vt) : text ? "text" : truth && want->kind == T_BASE && type_class(want, &rec) == 's' ? "a bool" : "a number"; /* true where a struct, a union or a cf64 goes is a bool (#879), the user's answer, where kelvinc said a number */
         bare_tags = false;
         bare_tags = true;
         bool lend = want->kind == T_PTR && want->elem && want->elem->kind != T_ARRAY && vt &&
@@ -11060,8 +11065,12 @@ static Expr *property(Expr *e, Token *name, char *member) {
    target's type is known) */
 static void check_assign_op(const char *op, Type *t, const char *what, Pos pos, Expr *init) {
     int k = ref_kind(t);
-    if (!strcmp(op, "=") && k == 1)
-        error_at(pos, "%s is a reference (%s): assign it with ':=', not '='", what, kelvin_type(t));
+    if (!strcmp(op, "=") && k == 1) {
+        bare_tags = t->kind == T_PTR; /* a pointer by Kelvin's names, const P^ (#879), where kelvinc said const struct P^ and kc struct const P^ */
+        char *tt = kelvin_type(t);
+        bare_tags = false;
+        error_at(pos, "%s is a reference (%s): assign it with ':=', not '='", what, tt);
+    }
     if (!strcmp(op, ":=") && k == 0) {
         /* `buffer := malloc(n):i64` most likely meant :i64^ */
         if (init && init->kind == E_CAST && !init->op)

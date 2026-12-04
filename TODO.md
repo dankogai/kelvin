@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #878.
+What is left, checked against the code after #879.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -66,9 +66,6 @@ What is left, checked against the code after #878.
   - `(Nope){1.0, 2.0}`, a compound literal of a name that is no type:
     C's `unknown type name` of kelvinc's C, and kc's `expected ';' or a
     new line before '{'` (#822 found).
-  - `true` where a `cf64` or a `cf128` goes, `let z:cf64 = true`:
-    kelvinc's `'z' is a cf64, and this is a number`, and kc's C error,
-    `initializing 'struct cf64' with ... 'bool'` (#846 found).
   - `a[i] = v` of a fixed array, `[f64]`, `[f128]`, `[cf64]`, where v
     is not an element: kelvinc's `an element is an f64, and this is
     text`, and C's error of kc, `assigning to 'double' from
@@ -109,9 +106,6 @@ What is left, checked against the code after #878.
     `println(s.map { ... })` is the same of both (#854 found).
   - `1.pretty(2)`: kelvinc's `this is a value kelvinc cannot see`, kc's
     `this is i64` (#854 found).
-  - A pointer to an enum with values, its member read or called,
-    `r.nosuch`: kelvinc's `'.nosuch' of struct shape^, a pointer: ...`,
-    kc's `of shape^`, with no `struct` (#855 found).
   - A case of an enum with values called, `s.circle()`: C's error of
     kelvinc's C, `no member named 'circle' in 'struct shape'`, and kc's
     `this method is not known` (#855 found).
@@ -137,19 +131,10 @@ What is left, checked against the code after #878.
     kelvinc's `'.test' of struct RegExp takes no such arguments: it has
     2 overloads, and these fit none`, kc's `no method 'test' of RegExp
     takes these arguments` (#870 found).
-  - A nested struct's member it has not, `s.d` of a `shape.size`:
-    kelvinc's `shape.size has no member 'd'`, kc's `shape__size`
-    (#872 found).
-  - `let pp = &p` of a let `p`: kelvinc's `'pp' is a reference (const
-    struct P^)`, kc's `(struct const P^)` (#872 found); `let b = a` of a
-    let array of structs, kelvinc's `(const struct P^)`, kc's `(const
-    P^)` (#875 found).
   - `let a = [P]({.x = 1.0})`: kelvinc's `a list is not a value here`,
     kc's `'a' is a let of a count computed at run time` (#872 found).
   - `enum e { v(i64), w }`, a case written as a call: kelvinc's
     `expected '}', found '('`, kc's words another sentence.
-  - A struct where a condition goes, `if b {`: kelvinc's `a condition
-    must be a bool, not struct box`, kc's `not box` (#811 found).
   - `let y = i32.bits`, an attribute an integer type has not:
     kelvinc's `'i32' is a type; convert a value with i32(v)`, kc's `'y'
     needs a type` (#877 found).
@@ -157,8 +142,18 @@ What is left, checked against the code after #878.
     C, `expression is not assignable`, and kc's `'++' is for pointers,
     and this is i64`; `(a, b)++`, C's error of each at another column
     (#877 found).
-  - A bool where a struct goes, `var b:pt = true`: kelvinc's `'b' is a
-    pt, and this is a number`, C's error of kc's C (#813 found).
+  - A union's article, `var u:U = true`: kelvinc's `'u' is an U, and
+    this is a bool`, kc's `a U` (#879 found).
+  - `p.count` and `s.isEmpty` of a struct: kelvinc's `'.count' is a
+    property of arrays, and this is struct P`, with `struct`, kc's `P
+    has no member 'count': its field is x` (#879 found).
+  - `a[0] = true` and `a[0] = 1.0` of an array of structs, and a `true`
+    or `1.0` where an enum with values goes: kelvinc's `an element is
+    a pt, and this is a bool`, C's error of kc's C (#879 found).
+  - `var s:String = true`: kelvinc's `this is a number`, C's error of
+    kc's C (#879 found).
+  - `let x = b ? 1 : 2` of a struct `b`: kelvinc's `a condition must
+    be a bool, not box`, kc's `'x' needs a type` (#879 found).
 - Both: a literal with a fraction beside a `ci128`'s operator, `ci128(1,
   2) + 1.5`, is cut to 1, as C converts it, where a variable is refused
   and a `ci64`'s literal too: the check of a literal knows no `i128`
@@ -241,14 +236,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #878 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #879 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 and P883, the details of #877 and #878, until reviewed; the
+- P882 to P884, the details of #877 to #879, until reviewed; the
   reviews confirmed every row to P881, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -258,7 +253,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 612 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1353 programs of tests/error in kelvinc's words
+- kc says each of the 1359 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -375,7 +370,10 @@ The numbers:
   `(a, b) = (b, a)` kelvinc's error in kc, where it wrote nothing
   (#877); an f64 beside an operator's overload that takes an i64,
   `1.over(3) + 1.5` and `+ d`, refused in both, the user's answer
-  (#878).
+  (#878); a type in both compilers' sentences spelled as Kelvin writes
+  it, `not box`, `(const P^)`, `of fig^`, `shape.size`, and a `true`
+  where a struct or a `cf64` goes `this is a bool`, the user's answer
+  (#879).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

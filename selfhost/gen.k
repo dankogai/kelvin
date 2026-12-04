@@ -2503,8 +2503,9 @@ let call_member_said(n:int64, y:int64):bool {
     if (tok_is(t, "map") || tok_is(t, "filter") || tok_is(t, "reduce")) && has_method_named(y, "makeIterator") { return false }   // a Sequence's
     if tok_is(t, "copy") && is_owner(y) { return false }
     if enum_int(y) {
-        var e = $"enum "
-        e += tok_text(types[y].name)
+        var e = is_nested(types[y].name) ? $"" : $"enum "   // a nested one by its path, point.kind, as kelvinc spells it (#879), where kc said enum point__kind
+        let en:String = kelvin_name(types[y].name)
+        e += &en
         e += " has no member '"
         e += tok_text(t)
         e += "'"
@@ -2524,7 +2525,8 @@ let call_member_said(n:int64, y:int64):bool {
         let w:String = kelvin_type_text(y)
         e += &w
     } else {
-        e += tok_text(types[y].name)
+        let sn:String = kelvin_name(types[y].name)       // shape.size, not shape__size, as kelvinc's (#879)
+        e += &sn
     }
     e += " has no member '"
     e += tok_text(t)
@@ -4533,6 +4535,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
     let k:nkind = nodes[v].kind
     let number_lit = k == N_NUM || k == N_CHAR || (k == N_UNARY && tok_is(nodes[v].t, "-") && nodes[nodes[v].a].kind == N_NUM) || (k == N_BOOL && wk == Y_PTR)   // true where a pointer goes is a number to kelvinc (#760)
     let text_lit = k == N_STR
+    let truth = k == N_BOOL && wk == Y_STRUCT && struct_of(want) >= 0 && tagged_of(want) < 0   // true where a struct, a union or a cf64 goes: 'b' is a pt, and this is a bool, as kelvinc says it (#879), the user's answer, which was C's error
     var arith = false                                    // x + 1, -x, x > 0 and a choice of numbers: a number, as kelvinc names what it sees no type of (#787), which kc left to C
     if !number_lit && untyped_arith(v) && !is_number_kind(wk) && wk != Y_BOOL && wk != Y_FIXED && wk != Y_ARGV && !(wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0)) {   // where a struct or an owner goes too (#788)
         let ay:int64 = type_of(v)
@@ -4544,12 +4547,12 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
     var y:int64 = 0 - 1
     let null = k == N_NULL && tok_is(nodes[v].t, "nowhere") && wk != Y_PTR && wk != Y_CSTR && wk != Y_FIXED && wk != Y_ARGV   // nowhere where no pointer goes is an any^, as kelvinc says it (#764)
     if null { y = type_of_kind(Y_PTR, base_type(Y_VOID), 0 - 1) }
-    let psum:int64 = number_lit || text_lit || null ? 0 - 1 : pointer_sum_of(v)   // p + 1 is checked as a pointer of its type is, and p - q as a number (#795), which kc left to C
+    let psum:int64 = number_lit || text_lit || null || truth ? 0 - 1 : pointer_sum_of(v)   // p + 1 is checked as a pointer of its type is, and p - q as a number (#795), which kc left to C
     if failed { return false }
     if psum == 0 - 2 { arith = true }
     if psum >= 0 {
         y = psum
-    } else if !number_lit && !text_lit && !null && !arith {
+    } else if !number_lit && !text_lit && !null && !arith && !truth {
         let row = k == N_INDEX && !is_slice(v) && type_of(nodes[v].a) >= 0 && types[type_of(nodes[v].a)].kind == Y_FIXED && types[types[type_of(nodes[v].a)].elem].kind == Y_FIXED   // a[1] of an array of arrays, an array (#736)
         if k != N_ID && k != N_FIELD && k != N_CAST && k != N_DSTR && k != N_CALL && !(k == N_COND && choice_typed(v)) && !row && !(k == N_TPL && wk == Y_STRING && nodes[v].flag != 1) && !(k == N_ADDR && (wk == Y_PTR || is_number_kind(wk) || wk == Y_BOOL || wk == Y_STRING || wk == Y_STRUCT || wk == Y_CSTR)) { return true }   // a template that is a cstr where a String goes, as a cstr variable (#749); &x where a pointer goes, a let's borrow told (#784)
         if k == N_ID && (is_case_word(v) || (var_type(nodes[v].t) < 0 && fn_named(nodes[v].t) < 0)) { return true }
@@ -4561,7 +4564,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
         if k0 == Y_STRUCT && (tagged_of(y) >= 0 || (struct_of(y) < 0 && !enum_int(y))) { return true }
     }
     let yk:ykind = y >= 0 ? types[y].kind : Y_C
-    let number = number_lit || arith || (y >= 0 && (is_number_kind(yk) || yk == Y_BOOL || enum_int(y)))
+    let number = number_lit || truth || arith || (y >= 0 && (is_number_kind(yk) || yk == Y_BOOL || enum_int(y)))
     let text = text_lit || yk == Y_CSTR
     var ok = true
     var lend = false
@@ -4621,7 +4624,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
         let got:String = kelvin_type_text(y)
         m += &got
     } else {
-        m += text_lit ? "text" : "a number"
+        m += text_lit ? "text" : truth ? "a bool" : "a number"   // (#879)
     }
     if lend {
         m += ": give a borrow, '&"
@@ -4716,10 +4719,10 @@ let gen_arg_to(a:int64, p:int64, d:int64):bool {
     if d >= 0 && !is_operator(d) && shown >= 0 && shown < eof_pos && nodes[p].t < eof_pos {
         let py0:int64 = nodes[p].ty                      // each argument of its parameter's type, in Kelvin's words (#257, #612)
         let name:String = tok_text(shown)
-        let lit0 = nodes[a].kind == N_NUM || nodes[a].kind == N_CHAR || (nodes[a].kind == N_UNARY && tok_is(nodes[a].t, "-") && nodes[nodes[a].a].kind == N_NUM)
+        let lit0 = nodes[a].kind == N_NUM || nodes[a].kind == N_CHAR || nodes[a].kind == N_BOOL || (nodes[a].kind == N_UNARY && tok_is(nodes[a].t, "-") && nodes[nodes[a].a].kind == N_NUM)
         let ay0:int64 = lit0 || (nodes[a].kind == N_ID && var_type(nodes[a].t) >= 0) ? type_of(a) : 0 - 1
         let cld_f128 = py0 >= 0 && ay0 >= 0 && is_f128(py0) && types[ay0].kind == Y_CLD   // a clongdouble to an f128: they do not mix, said below as kelvinc's (#847)
-        if nodes[d].c < 0 && overloads_of(nodes[d].t) < 2 && py0 >= 0 && struct_of(py0) >= 0 && ay0 >= 0 && is_number_kind(types[ay0].kind) && !cld_f128 {
+        if nodes[d].c < 0 && overloads_of(nodes[d].t) < 2 && py0 >= 0 && struct_of(py0) >= 0 && ay0 >= 0 && (is_number_kind(types[ay0].kind) || types[ay0].kind == Y_BOOL) && !cld_f128 {   // takept(true) too, takes pt here, and this is bool, as kelvinc says it (#879)
             var m = name.copy()                          // C's function of the name, hidden (#223)
             m += " takes "
             let w:String = kelvin_type_text(py0)
@@ -4932,8 +4935,7 @@ let member_unknown(n:int64, y:int64) {
             let w:String = kelvin_type_text(y)
             m += tok_text(t)
             m += "' of "
-            if ek == Y_STRUCT && struct_of(types[y].elem) >= 0 && !enum_int(types[y].elem) { m += "struct " }   // as kelvinc spells it
-            m += &w
+            m += &w                                      // P^ and const P^ by Kelvin's names, as kelvinc spells it now (#879), where kc said struct const P^
             m += ", a pointer: its member is '"
             let a:int64 = nodes[n].a
             if nodes[a].kind == N_ID { m += tok_text(nodes[a].t) } else { m += "p" }
@@ -4989,8 +4991,9 @@ let member_unknown(n:int64, y:int64) {
         return
     }
     if enum_int(y) {                                     // c.nosuch of a plain enum's value (#854), as kelvinc says it
-        var e = $"enum "
-        e += tok_text(types[y].name)
+        var e = is_nested(types[y].name) ? $"" : $"enum "   // a nested one by its path, point.kind, as kelvinc spells it (#879), where kc said enum point__kind
+        let en:String = kelvin_name(types[y].name)
+        e += &en
         e += " has no member '"
         e += tok_text(t)
         e += "'"
@@ -4998,7 +5001,7 @@ let member_unknown(n:int64, y:int64) {
         return
     }
     if sd >= 0 {
-        var e = tok_text(types[y].name)
+        var e = kelvin_name(types[y].name)               // shape.size, not shape__size, as kelvinc's (#879)
         e += " has no member '"
         e += tok_text(t)
         var f:int64 = nodes[sd].a
@@ -16929,14 +16932,10 @@ let assigns_as(n:int64, t:int64, y:int64, colon:bool):bool {
     if k == Y_STRUCT && struct_of(y) < 0 && tagged_of(y) < 0 && !enum_int(y) { return true }   // a C header's type, jmp_buf, as kelvinc (#696)
     let reference = types[y].kind == Y_CSTR || types[y].kind == Y_PTR || types[y].kind == Y_FN || (k == Y_FIXED && (types[y].name == 0 - 2 || types[y].name == 0 - 4))   // a function's, a pointer in C (#428); a parameter's array (#524)
     if reference == colon { return true }
-    var ty_text = k == Y_ARRAY ? kelvin_type_text(y) : type_text(y)   // as kelvinc spells it: a parameter's array its pointer, struct node^; an Array as Array<T> (#755)
+    var ty_text = k == Y_ARRAY ? kelvin_type_text(y) : type_text(y)   // as kelvinc spells it: a parameter's array its pointer; an Array as Array<T> (#755); a pointer by Kelvin's names, const P^, no struct word, as kelvinc spells it now (#879), where kc said struct const P^
     if k == Y_FIXED && (types[y].name == 0 - 2 || types[y].name == 0 - 4) {
         ty_text = type_text(types[y].elem)
         ty_text += "^"
-    } else if k == Y_PTR && types[y].elem >= 0 && tag_word(types[y].elem).count > 0 {   // struct node^, union u2^, as kelvinc spells them here (#764)
-        var st = tag_word(types[y].elem)
-        st += &ty_text
-        ty_text = st.copy()
     } else if k == Y_FN {                                // 'f' is a reference ((struct pt):i64), a struct's and a pointer to one by their words in a function's type too, as kelvinc spells them here (#789)
         var st = $"("
         var p:int64 = types[y].name
@@ -23442,6 +23441,7 @@ let value_mismatch_text(v:int64, vy:int64):String {
     if k == N_STR && vk == Y_PTR && types[vy].elem >= 0 && (types[types[vy].elem].kind == Y_U8 || types[types[vy].elem].kind == Y_I8) { return $"" }   // text where a u8^ goes, as kelvinc's fit (#694, #730)
     if k == N_STR { return vk == Y_STRING || vk == Y_CSTR ? $"" : $"text" }
     if number && vk == Y_PTR && !no_pointer_number(v) { return $"" }   // 0, C's null, where a pointer goes (#760)
+    if number && k == N_BOOL && vk == Y_STRUCT && !enum_int(vy) && (struct_of(vy) >= 0 || tagged_of(vy) >= 0) { return $"a bool" }   // true where a struct, a union, an enum with values or a cf64 goes: a bool, as kelvinc says it (#879), the user's answer
     if number { return is_number_kind(vk) ? $"" : $"a number" }
     let psv:int64 = pointer_sum_of(v)                   // p + 1, 1 + p: the pointer's type; p - q a number (#795)
     if psv == 0 - 2 { return is_number_kind(vk) || vk == Y_BOOL ? $"" : $"a number" }
