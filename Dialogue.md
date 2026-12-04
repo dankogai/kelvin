@@ -16407,3 +16407,20 @@ review #868: P872 confirmed, as later numbers amend it, and P873,
 Details are P873, confirmed by #868 itself.
 
 There are 1964 tests, and all pass with clang and with gcc 15.
+
+### 916. a keyword after a method's own '.' and a designator's
+
+**User:** fix the faults the review found
+
+**Claude** asked which sentence a keyword after a method's own '.'
+or a designator's, .int and {.int = 1.0}, should be.
+
+**User** chose #867's, at the word, in both.
+
+**Claude** made #869: kelvinc and kc say expected a member or method
+name, found 'int' there, where kelvinc said expected an expression,
+found '.', and kc that the type has no member.
+
+Details are provisional P874.
+
+There are 1966 tests, and all pass with clang and with gcc 15.

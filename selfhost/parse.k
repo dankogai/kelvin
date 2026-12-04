@@ -482,6 +482,14 @@ let member_keyword(t:int64):bool {
     return number_word(t) < 0
 }
 
+// the sentence of a keyword where a member's name goes, at it (#867, #869)
+let member_keyword_error(t:int64) {
+    var m = $"expected a member or method name, found '"
+    m += tok_text(t)
+    m += "'"
+    parse_error_at(t, m.cstr)
+}
+
 // a name declared at token t that starts with _kv_ is kelvinc's own, in
 // the C it writes, and one with kv_ or KV_ its runtime's, as kelvinc's
 // reject_kv_name says them (#611); the prelude's files name the runtime's
@@ -3248,6 +3256,10 @@ let parse_primary():int64 {
                 parse_error(m.cstr)
                 return n
             }
+            if at_word(".") && member_keyword(pos + 1) {   // {.int = v}: a keyword is no member's name, as kelvinc says it (#869)
+                member_keyword_error(pos + 1)
+                return n
+            }
             if at_word(".") && toks[pos + 1].kind == T_ID && tok_is(pos + 2, "=") {   // .name = v, C's designator (#418)
                 advance()
                 e = make_node(N_DESIG, advance())
@@ -3357,6 +3369,10 @@ let parse_primary():int64 {
             return make_node(N_ID, nt)
         }
         return make_node(N_ID, t)
+    }
+    if at_word(".") && member_keyword(pos + 1) {          // .int, .if(): a keyword is no member's name, as kelvinc says it (#869)
+        member_keyword_error(pos + 1)
+        return make_node(N_SELF, t)
     }
     if at_word(".") && toks[pos + 1].kind == T_ID {        // .x, self's member x (#213)
         advance()
@@ -3548,10 +3564,7 @@ let parse_steps(first:int64):int64 {
             advance()
             let t:int64 = advance()
             if member_keyword(t) {                       // x.int, t.String(), x.if: a keyword is no member's name, as kelvinc says it (#867)
-                var m = $"expected a member or method name, found '"
-                m += tok_text(t)
-                m += "'"
-                parse_error_at(t, m.cstr)
+                member_keyword_error(t)
                 return e
             }
             if tok_is(t, "reduce") && at_word("{") {     // xs.reduce { ... }, as kelvinc says it

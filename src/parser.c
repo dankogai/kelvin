@@ -4464,6 +4464,9 @@ static Expr *parse_primary(void) {
         error_at(t->pos, "a $/.../ literal is the prelude's RegExp, which a type of this program named RegExp hides: "
                          "rename that type (#504)");
     self_word(t); /* Self.f(), Self.x, Self(v) (#140) */
+    if (is_p(t, ".") && peek2()->kind == TK_KEYWORD && !member_name_token(peek2())) /* .int, {.int = v}: the
+                                                    sentence of x.int, at the word, the user's answer (#869) */
+        error_at(peek2()->pos, "expected a member or method name, found '%s'", peek2()->text);
     if (self_member_ahead(cur)) {
         /* .x is self.x where self is (#139): self, and the postfix reads .x */
         int si = binding_index("self");
