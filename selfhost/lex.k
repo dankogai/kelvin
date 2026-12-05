@@ -1241,6 +1241,7 @@ let lex_range(from:int64, to:int64, file:int64) {
             } else {
                 check_number(b, f, s, i, line, file)                    // 10UL, 12ab (#612)
                 add_tok(T_NUM, b, f - b, line, file)
+                toks[toks.count as int64 - 1].src = s                   // 1_000.5 at its place in the file, its text kc's (#889)
             }
         } else if c == '`' || (c == '$' && code_at(i + 1) == '`') || (c == '}' && tpls.count > 0 && tpls[tpls.count as int64 - 1] == outer.count as int64 - 1) {
             let head = c != '}'                  // a template, `a${x}b`, or the } that ends its ${...} (#445)

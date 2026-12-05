@@ -415,7 +415,7 @@ let gen_error(n:int64, what:cstr) {
 // read's at its ., o.n, where kc said it at the member's name
 let value_error(v:int64, what:cstr) {
     let t:int64 = nodes[v].t
-    if nodes[v].kind == N_FIELD && nodes[v].a >= 0 && (tok_is(t, "cstr") || tok_is(t, "hex") || tok_is(t, "dec") || tok_is(t, "oct") || tok_is(t, "bin") || tok_is(t, "size") || tok_is(t, "align") || tok_is(t, "addr") || tok_is(t, "isNull") || tok_is(t, "count")) {   // a.count at its name too (#888)
+    if nodes[v].kind == N_FIELD && nodes[v].a >= 0 && (tok_is(t, "cstr") || tok_is(t, "hex") || tok_is(t, "dec") || tok_is(t, "oct") || tok_is(t, "bin") || tok_is(t, "size") || tok_is(t, "align") || tok_is(t, "addr") || tok_is(t, "isNull") || tok_is(t, "count") || tok_is(t, "abs") || tok_is(t, "bits") || tok_is(t, "sign") || tok_is(t, "isEmpty") || tok_is(t, "exponent") || tok_is(t, "significand") || tok_is(t, "isNaN") || tok_is(t, "isInfinite") || tok_is(t, "isFinite")) {   // a.count at its name too (#888); x.abs, x.bits, x.sign, xs.isEmpty and a float's other properties so (#889)
         let ry:int64 = type_of(nodes[v].a)               // x.cstr, .cstr, x.hex: a property, kelvinc's at its name (#881); a struct's field of the name at its .
         if !(ry >= 0 && types[ry].kind == Y_STRUCT && struct_of(ry) >= 0 && field_type(ry, t) >= 0) {
             gen_error(v, what)
@@ -5257,7 +5257,7 @@ let member_unknown(n:int64, y:int64) {
         }
     }
     let kind = k == Y_STRING ? $"a String" : k == Y_BYTES ? $"a Bytes" : k == Y_ARRAY ? $"an Array" : k == Y_DICT ? $"a Dictionary" : k == Y_SET ? $"a Set" : k == Y_IO ? $"an IO" : k == Y_TASK ? $"a Task" : k == Y_ITER ? $"an Iterator" : $""   // a Task's and an Iterator's, as kelvinc's (#862)
-    if (k == Y_TASK || k == Y_ITER) && tok_is(t, "count") && nodes[n].kind == N_FIELD {   // read, as kelvinc says it (#862); t.count() the member's sentence
+    if (k == Y_TASK || k == Y_ITER || (is_number_kind(k) && !enum_int(y))) && tok_is(t, "count") && nodes[n].kind == N_FIELD {   // read, as kelvinc says it (#862); t.count() the member's sentence; q^.count of an i64^ and a.count of a number or a bool so (#889)
         var e = $"'.count' is a property of arrays, and this is "
         let w:String = kelvin_type_text(y)
         e += &w
@@ -18639,7 +18639,7 @@ let gen_float_set(n:int64) {
         m += "' is set with an integer, and this is "
         let w:String = power_float(vy) ? $"a floating-point number" : types[vy].kind == Y_BOOL ? $"a bool" : nodes[v].kind == N_STR || types[vy].kind == Y_CSTR ? $"text" : kelvin_type_text(vy)
         m += &w
-        gen_error(v, m.cstr)
+        if compound { tok_error(t, m.cstr) } else { gen_error(v, m.cstr) }   // x.exponent += 2.0 at its +=, as kelvinc's (#889)
         return
     }
     let wide = types[xy].kind == Y_F64

@@ -5770,6 +5770,16 @@ static Expr *parse_primary(void) {
              (w->kind == TK_IDENT && (binding_index(w->text) < 0 || function_named(w->text)) && record_spelled(w->text) &&
               record_spelled(w->text)->has_body)))
             error_at(t->pos, CAST_HINT);
+        /* (Array), (Set), (RegExp), (BigInt): a type's name in parentheses
+           not called is C's cast too, as kc says it, where kelvinc named its
+           missing parameter or said 's' needs a type (#889); (IO) of no
+           import is a module's, and (T){...} a compound literal, or its '{' on
+           the next line #35's sentence */
+        if (is_p(peek_at(2), ")") && !is_p(peek_at(3), "{") &&
+            ((is_base_word(w) && !is_kw(w, "IO")) ||
+             (w->kind == TK_IDENT && (binding_index(w->text) < 0 || function_named(w->text)) && record_spelled(w->text) &&
+              record_spelled(w->text)->has_body)))
+            error_at(t->pos, CAST_HINT);
         /* `(...)` followed by `{` is a compound literal; its type may be a C
            typedef with suffixes, e.g. (size_t[2]){1, 2}, because an
            expression is never followed by `{` */

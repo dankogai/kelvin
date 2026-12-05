@@ -4058,7 +4058,7 @@ let c_cast_ahead(t:int64):bool {
         parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type")
         return true
     }
-    if !marks && tok_is(word + 1, ")") && (tok_is(word, "String") || tok_is(word, "Bytes") || tok_is(word, "cstr") || tok_is(word, "Range") || tok_is(word, "bool") || number_word(word) >= 0) {   // let s = (String), (i64): a built-in type in parentheses, called or not, as kelvinc says it (#888)
+    if !marks && tok_is(word + 1, ")") && ((built_in && !tok_is(word, "IO")) || tok_is(word, "bool") || number_word(word) >= 0) {   // let s = (String), (i64): a built-in type in parentheses, called or not, as kelvinc says it (#888); (Array), (Set), (any) and the rest so (#889)
         parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type")
         return true
     }

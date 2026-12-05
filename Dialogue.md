@@ -16662,3 +16662,12 @@ both; kc's C writes main's body at kelvinc's depth.
 Details are provisional P893.
 
 There are 2084 tests, and all pass with clang and with gcc 15.
+
+### 936. the differences #888 found
+
+**Claude** made #889: the differences #888 found, each the same of
+both; a type in parentheses not called is C casts are not Kelvin.
+
+Details are provisional P894.
+
+There are 2090 tests, and all pass with clang and with gcc 15.
