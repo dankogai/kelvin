@@ -5908,6 +5908,11 @@ static Expr *parse_primary(void) {
                                   (is_p(peek2(), "[") || (is_p(after - 2, "]") && peek2()->kind != TK_IDENT))) ||
                                  (typeof_paren && chain && chain->kind == T_ARRAY)));
         Token *inner = peek2();
+        /* (x){1} of a variable or a function, which names no type (#899): a value in parentheses, its '{' what
+           follows, as kc reads it, where C's error came */
+        if (compound && inner->kind == TK_IDENT && after == &toks[cur + 3] && !record_spelled(inner->text) &&
+            (binding_index(inner->text) >= 0 || function_named(inner->text)))
+            compound = false;
         bool converter_call = is_maker(inner) && is_p(peek_at(2), "(");
         if (!compound && is_kw(inner, "void") && is_p(peek_at(2), ")"))
             error_at(t->pos, "C casts are not Kelvin: to discard a value, write it as a statement of its own");
@@ -14421,6 +14426,17 @@ static Var *parse_param(int k) {
    scope after its declarator. A let is C's const, so it needs a value,
    except in an extern declaration. */
 static void parse_var_one(List *out, bool is_let, const char *storage) {
+    Token *nm = peek(), *nx = peek2();
+    if (nm->kind == TK_IDENT && !(storage && !strcmp(storage, "extern")) &&
+        (is_p(nx, ";") || is_p(nx, ",") || is_p(nx, "}") || is_p(nx, ")") || nx->kind == TK_EOF ||
+         nx->kind == TK_FILE_END || line_break(nm, nx))) {
+        /* let g or var g, no type and no value (#899): kc's sentences at the name, where it said expected ':' */
+        reject_kv_name(nm);
+        if (is_let)
+            error_at(nm->pos, "a let needs a value: write 'let %s = ...', or 'var %s:T' if it changes later", nm->text,
+                     nm->text);
+        error_at(nm->pos, "a variable without a type has a value to infer it from: write name:T");
+    }
     Var *v = parse_var(true, is_let ? LET_VALUE : LET_NONE); /* declares it */
     v->is_let = is_let;
     if (is_let && !v->init && !(storage && !strcmp(storage, "extern")))

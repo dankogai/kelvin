@@ -545,6 +545,41 @@ let let_needs_value(n:int64) {
     parse_error_at(nodes[n].t, m.cstr)
 }
 
+// let g or var g, no type and no value (#899): kc's sentences at the name,
+// kelvinc's too; let g 3 kelvinc's expected ':' of what follows
+let bare_declared(n:int64, is_let:bool) {
+    if failed || nodes[n].ty >= 0 || nodes[n].a >= 0 { return }
+    if at_kind(T_NL) || at_kind(T_EOF) || at_word(";") || at_word(",") || at_word("}") || at_word(")") {
+        if !is_let {
+            parse_error_at(nodes[n].t, "a variable without a type has a value to infer it from: write name:T")
+            return
+        }
+        var m = $"a let needs a value: write 'let "
+        m += tok_text(nodes[n].t)
+        m += " = ...', or 'var "
+        m += tok_text(nodes[n].t)
+        m += ":T' if it changes later"
+        parse_error_at(nodes[n].t, m.cstr)
+        return
+    }
+    var m = $"expected ':', found "
+    let d:String = lexed_desc(pos)
+    m += &d
+    parse_error(m.cstr)
+}
+
+// token t described as kelvinc's lexer reads it (#899): a '.' a number
+// touches is one number to it, '.5' of let g.5
+let lexed_desc(t:int64):String {
+    if tok_is(t, ".") && toks[t + 1].kind == T_NUM && adjacent(t, t + 1) {
+        var m = $"'."
+        m += tok_text(t + 1)
+        m += "'"
+        return m
+    }
+    return tok_desc(t)
+}
+
 // an error at token t, not at the cursor (#611)
 let parse_error_at(t:int64, what:cstr) {
     if held_ref_first(t) { return }                     // let s = "a"; (char *)s: the let's first, as kelvinc's (#895)
@@ -797,17 +832,59 @@ let record_tagged(t:int64, tag:int64):bool {
 // declared so far where the program writes (cf64){...} or sizeof(cf64), as
 // it is to kelvinc, which reads an imported file where its #import stands
 var far_records:Dictionary<String, int64>
+var far_nested:Dictionary<String, int64>     // the types nested in those, by kc's name, Late__inner: the token of each one's name (#899)
+var far_made:Dictionary<String, int64>       // the token made of such a name where it is written before it is read (#899)
+var far_fns:Dictionary<String, int64>        // the functions at the top of every file, let f(...), by name: the token of each one's name (#899)
 
 let scan_records() {
     var depth = 0
+    var paths:$[String]                                  // by depth, the path of the type whose body it is, else "" (#899)
+    paths += $""
+    var head = $""                                       // the path a type's '{' next opens (#899)
     for k in 0..<eof_pos {
         if toks[k].kind == T_PUNCT {
-            if tok_is(k, "{") || tok_is(k, "${") { depth += 1 }
-            if tok_is(k, "}") { depth -= 1 }
-        } else if toks[k].kind == T_ID && depth == 0 && toks[k + 1].kind == T_ID && tok_is(k + 2, "{") && (tok_is(k, "struct") || tok_is(k, "union") || tok_is(k, "enum")) {
-            if k == 0 || toks[k - 1].kind == T_NL || tok_is(k - 1, ";") || toks[k - 1].file != toks[k].file { far_records[tok_text(k + 1)] = k }
+            if tok_is(k, "{") || tok_is(k, "${") {
+                depth += 1
+                while paths.count as int64 <= depth { paths += $"" }
+                paths[depth] = head.copy()
+                head = $""
+            }
+            if tok_is(k, "}") && depth > 0 { depth -= 1 }
+        } else if depth == 0 && tok_is(k, "let") && toks[k + 1].kind == T_ID && tok_is(k + 2, "(") {
+            far_fns[tok_text(k + 1)] = k + 1             // (#899)
+        } else if toks[k].kind == T_ID && toks[k + 1].kind == T_ID && tok_is(k + 2, "{") && (tok_is(k, "struct") || tok_is(k, "union") || tok_is(k, "enum")) {
+            if depth == 0 {
+                if k == 0 || toks[k - 1].kind == T_NL || tok_is(k - 1, ";") || toks[k - 1].file != toks[k].file {
+                    far_records[tok_text(k + 1)] = k
+                    head = tok_text(k + 1)
+                }
+            } else if paths[depth].count > 0 {          // struct Late { struct inner { } }: Late__inner (#899)
+                head = paths[depth].copy()
+                head += "__"
+                head += tok_text(k + 1)
+                far_nested[head] = k + 1
+            }
         }
     }
+}
+
+// the token of the type nested in the one of token o, as token w's text
+// names it, written later or in another file, Late.inner read in a
+// function before struct Late (#899), as kelvinc reads it; else -1
+let far_nested_tok(o:int64, w:int64):int64 {
+    var name:String = tok_text(o)
+    name += "__"
+    let own:String = tok_text(w)
+    name += &own
+    let at:int64 = far_nested.get(name, 0 - 1)
+    if at < 0 || (toks[at].file == toks[w].file && at < w) { return 0 - 1 }
+    let made:int64 = far_made.get(name, 0 - 1)
+    if made >= 0 { return made }
+    let u:int64 = made_token(&name)
+    toks[u].line = toks[w].line
+    toks[u].file = toks[w].file
+    far_made[name] = u
+    return u
 }
 
 // whether token t names a struct or a union, or an enum where enums is,
@@ -994,6 +1071,7 @@ let no_type_literal():bool {
     let t:int64 = pos + 1
     if tok_is(t, "Self") || kept_word(t) || number_word(t) >= 0 || dollar_named(t) || local_named(t) || anon_param(t) || written_type(t) != 0 - 2 { return false }
     if literal_type(t) || record_word(t) || program_named(t) || local_fn_named(t) >= 0 || fn_aliases.has(tok_text(t)) || prelude_c_type(t) { return false }   // (size_t){1} a type (#894)
+    if far_fns.has(tok_text(t)) { return false }         // (Late){1.0} of a function written after it, as one before (#899)
     return literal_goes_on()
 }
 
@@ -1220,7 +1298,8 @@ let type_path(i:int64):int64 {
     var t:int64 = scoped_type(i)
     var k:int64 = i + 1
     while tok_is(k, ".") && toks[k + 1].kind == T_ID {
-        let n:int64 = nested_tok(t, k + 1)
+        var n:int64 = nested_tok(t, k + 1)
+        if n < 0 { n = far_nested_tok(t, k + 1) }        // one written later (#899)
         if n < 0 { break }
         t = n
         k += 2
@@ -4990,12 +5069,14 @@ let parse_vars():int64 {
     let is_let = at_word("let")
     advance()
     let first:int64 = parse_var(0)
+    bare_declared(first, is_let)                         // (#899)
     if is_let { nodes[first].flag = 1 }
     if is_let && nodes[first].a < 0 && !failed { let_needs_value(first) }   // (#611)
     var last:int64 = first
     while at_word(",") && !failed {
         advance()
         let m:int64 = parse_var(0)
+        bare_declared(m, is_let)                         // (#899)
         if is_let { nodes[m].flag = 1 }
         if is_let && nodes[m].a < 0 && !failed { let_needs_value(m) }
         nodes[last].next = m
@@ -7011,12 +7092,13 @@ let parse_program() {
             while more && !failed {                      // var a = 1, b = 2: each a global, as kelvinc's (#715)
                 if at_kind(T_ID) && tok_is(pos + 1, ".") {   // let V.%(a:V, b:V):V, no method's name: a let of V, as kelvinc's expect_p(":") (#894)
                     var m = $"expected ':', found "
-                    let d:String = tok_desc(pos + 1)
+                    let d:String = lexed_desc(pos + 1)   // let g.5(...): '.5' (#899)
                     m += &d
                     parse_error_at(pos + 1, m.cstr)
                     break
                 }
                 let n:int64 = parse_var(0)
+                if storage != 2 { bare_declared(n, is_let) }   // but an extern's, as kelvinc's (#899)
                 nodes[n].kind = D_GLOBAL
                 if is_let { nodes[n].flag = 1 }
                 if thread { thread_decls += n }          // (#641)

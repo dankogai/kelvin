@@ -16782,3 +16782,16 @@ and .bool of a choice of text built where it may be nowhere.
 Details are provisional P903.
 
 There are 2164 tests, and all pass with clang and with gcc 15.
+
+### 946. the declarations and places #894 and #895 found
+
+**User** answered: let g and var g with no type and no value say
+kc's sentences at the name in both.
+
+**Claude** made #899, the declarations and places: a name in
+parentheses before braces expected ')' at the '{', and an
+anonymous function's body's error first in kc.
+
+Details are provisional P904.
+
+There are 2173 tests, and all pass with clang and with gcc 15.

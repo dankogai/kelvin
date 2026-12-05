@@ -4964,9 +4964,9 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
     let text_lit = k == N_STR
     let tagged_lit = wk == Y_STRUCT && tagged_of(want) >= 0 && value_case(want) < 0 && (number_lit || text_lit || k == N_BOOL)   // var f:fig = true, = 1.0 of an enum with values, no Optional nor Result: 'f' is a fig, and this is a bool, as kelvinc says it (#884), which was C's error
     let truth = k == N_BOOL && ((wk == Y_STRUCT && ((struct_of(want) >= 0 && tagged_of(want) < 0) || tagged_lit)) || wk == Y_STRING)   // true where a struct, a union or a cf64 goes: 'b' is a pt, and this is a bool, as kelvinc says it (#879), the user's answer, which was C's error; a String's and an enum with values' too (#884)
-    var arith = false                                    // x + 1, -x, x > 0 and a choice of numbers: a number, as kelvinc names what it sees no type of (#787), which kc left to C
+    var arith = false                                    // x + 1, -x, x > 0 and a choice of numbers: a number, as kelvinc names what it sees no type of (#787), which kc left to C; sizeof(P) too, return sizeof(P) where a cstr goes (#899)
     let tagged_plain = wk == Y_STRUCT && tagged_of(want) >= 0 && value_case(want) < 0   // var f:fig = d + 1 of an enum with values: 'f' is a fig, and this is a number, as kelvinc says it (#888), which was C's error
-    if !number_lit && untyped_arith(v) && !is_number_kind(wk) && wk != Y_BOOL && wk != Y_FIXED && wk != Y_ARGV && !(wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0) && !tagged_plain) {   // where a struct or an owner goes too (#788)
+    if !number_lit && (untyped_arith(v) || k == N_SIZEOF) && !is_number_kind(wk) && wk != Y_BOOL && wk != Y_FIXED && wk != Y_ARGV && !(wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0) && !tagged_plain) {   // where a struct or an owner goes too (#788)
         let ay:int64 = type_of(v)
         if failed { return false }
         arith = ay >= 0 && (is_number_kind(types[ay].kind) || types[ay].kind == Y_BOOL || (k == N_COND && enum_int(ay)))   // c ? red : 1 of a plain enum's enumerator, a number, as kelvinc says it (#897), where C's error came
@@ -17593,8 +17593,30 @@ let assigns_as(n:int64, t:int64, y:int64, colon:bool):bool {
         what += &ty_text
         what += reference ? "): assign it with ':=', not '='" : "): assign it with '=', not ':='"
     }
+    anon_body_first(n, y)                                // the value's errors first, as kelvinc reads them (#899)
+    if failed { return false }
     tok_error(decl_ops.get(n, nodes[n].t), what.cstr)   // at a declaration's = or :=, as kelvinc's (#683)
     return false
+}
+
+// let q = {(a:i64):i64 in ... } of '=' where ':=' goes (#899): its body
+// read before the binding is said, as kelvinc reads the value first; kc
+// writes an anonymous function after the others, so it is made and read
+// here, the C written of it no matter, as the program fails either way
+let anon_body_first(n:int64, y:int64) {
+    if failed || (nodes[n].kind != S_VAR && nodes[n].kind != D_GLOBAL) || tok_is(nodes[n].t + 1, ":") || nodes[n].a < 0 || nodes[nodes[n].a].kind != N_ANON || y < 0 || types[y].kind != Y_FN { return }   // let q:(i64):i64 = {...}: the binding first, as kelvinc reads a type before the value
+    let outer:int64 = current
+    let before:int64 = anon_fns.count as int64
+    gen_fn_value(nodes[n].a, y)
+    var held:$[sym] = $[]                                // the variables around it, none of its own, as at the end it is written (#612)
+    while locals.count > 0 { held += locals.pop() }
+    var k:int64 = before
+    while k < anon_fns.count as int64 && !failed {
+        gen_function(anon_fns[k])
+        k += 1
+    }
+    while held.count > 0 { locals += held.pop() }
+    current = outer
 }
 
 // whether y holds a fixed array where kc does not take one: behind a
@@ -18290,6 +18312,23 @@ let gen_fixed_var(n:int64) {
             m += &ew
             m += "^): assign it with ':=', not '='"
             tok_error(nodes[n].t + 1, m.cstr)
+            return
+        }
+        if nodes[v].kind == N_EMPTY && tok_is(nodes[v].t, "$[") {   // var xs:[i64] = $[]: kelvinc's sentence of an Array of no element type (#899)
+            empty_error(v)
+            return
+        }
+        if nodes[v].kind == N_ARRAY && type_of(v) >= 0 {  // var xs:[i64] = $[1, 2]: an Array is no array, as kelvinc says it (#899)
+            let w:String = type_text(y)
+            let vw:String = kelvin_type_text(type_of(v))
+            var m = lead.copy()
+            m += " "
+            m += article_of(&w)
+            m += " "
+            m += &w
+            m += ", and this is "
+            m += &vw
+            value_error(v, m.cstr)
             return
         }
         value_error(v, "an array is not assigned: assign its elements, a[i]")   // the sentence of a = b, as kelvinc's (#767), where kc said an array is not copied by '='

@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #898.
+What is left, checked against the code after #899.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -59,23 +59,6 @@ What is left, checked against the code after #898.
   - `P{x:1.0}` as a statement: kelvinc's `declarations are written 'var
     name:type'` at 5:5, kc's `expected ';'` at 5:6.
 
-- kc, where it differs from kelvinc, found by #894:
-  - A global `var xs:[i64] = $[]` or `= $[1, 2]`: each compiler's own
-    sentence.
-  - Written after main: `sizeof(Late.inner)` of a nested type, kelvinc's
-    8, kc's `expected ')'`; `(Late){1.0}` of a function, kelvinc's
-    `expected ')'`, kc's `names no type`.
-  - A top-level `let g` at a line's end, `let g 3` and `var g, h`:
-    kelvinc's `expected ':'`, kc's others; `let g.5(...)` kelvinc's
-    `'.5'`, kc's `'.'`.
-  - `let size_t = 3; (size_t){1}`: `expected ')'` in both, at another
-    column.
-- kc, where it differs from kelvinc, found by #895:
-  - `return sizeof(P)` and `{ sizeof(P) }` where a `cstr` goes:
-    kelvinc's `this is a number`, C's error of kc's C.
-  - An anonymous function with two errors, `let q = {(a:i64):i64 in
-    var a = 2; return a }`: each compiler says another first, as of any
-    error in such a body.
 - kc, where it differs from kelvinc, found by #897:
   - `h(c ? q : p)` of an `f64` q and a struct p where an `f128` goes:
     C's error of kelvinc's C, kc's `'x' of 'h' is an f128, and this is a
@@ -97,6 +80,15 @@ What is left, checked against the code after #898.
     sentence, kc's `expected ')', found '{'`.
   - `(P.zero){...}`, a type's own static attribute in parentheses before
     braces: kc's `expected ')', found '{'`, kelvinc's not compared.
+- kc, where it differs from kelvinc, found by #899:
+  - `extern var g` with no type: kelvinc's `expected ':'` at the next
+    line, kc's the var's sentence.
+  - `for var i = 0; ...`: each compiler's own sentence.
+  - `sizeof(Late.nosuch)`: kelvinc's `'Late' is a type, and has no
+    member 'nosuch'`, kc's `expected ')'` of a type written after main
+    and `Late has no type 'nosuch' defined in it` of one before.
+  - `let v = (Late){1.0}` of a function: kelvinc's `'v' is a reference
+    ((f64):f64)`, kc's `expected ';' or a new line before '{'`.
 
 ## Not ordered
 
@@ -171,14 +163,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #898 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #899 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P896 and P898 to P903, the details of #891 and #893 to #898, until
+- P896 and P898 to P904, the details of #891 and #893 to #899, until
   reviewed; the reviews confirmed every row to P895 and P897, a review's
   own detail row being confirmed by that review (#675).
 
@@ -186,9 +178,9 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 632 programs of tests/run and examples, and
+- kc builds each of the 633 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1504 programs of tests/error in kelvinc's words
+- kc says each of the 1512 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -414,7 +406,14 @@ The numbers:
   sentence, a let's pointer `P^ const` in kc, a `Bytes`'s `.i64`, `.f64`
   and `.u8` built and its `.bool()` `never nowhere`, `.bool` of a choice
   of text built where it may be nowhere and `never nowhere` where it is
-  never, and `(shape.nosuch){1.0}` kelvinc's member sentence (#898).
+  never, and `(shape.nosuch){1.0}` kelvinc's member sentence (#898); the
+  declarations and places #894 and #895 found, each the same of both:
+  `let g` and `var g` with no type and no value kc's sentences at the
+  name, the user's answer, `let g.5` `'.5'`, `var xs:[i64] = $[1, 2]`
+  kelvinc's, `sizeof(Late.inner)` of a type written after main built by
+  kc, `(x){1}` of a value or a function `expected ')', found '{'` at the
+  `{`, `return sizeof(P)` where a `cstr` goes kelvinc's, and an
+  anonymous function's body's error before its binding's in kc (#899).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).
