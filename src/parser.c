@@ -95,6 +95,8 @@ static bool declaring_fn; /* a function's name is being declared: its prototype'
 static int case_floor = -1; /* where the names of the case being read begin, of a switch's block (#628) */
 static int block_depth, case_depth = -1;
 
+static int params_start, params_end, body_scopes; /* defined below: a function's parameters and its body's top block (#895) */
+
 static void declare_binding(const char *name, Type *type, int let) {
     int here = scope_marks.len ? (int)(intptr_t)scope_marks.data[scope_marks.len - 1] : 0;
     if (case_floor > here && case_depth == block_depth) /* each case is a block of its own in C (#63) */
@@ -102,8 +104,13 @@ static void declare_binding(const char *name, Type *type, int let) {
     bool wide = false;
     for (const char *q = name; *q; q++)
         wide = wide || (unsigned char)*q >= 0x80;
-    for (int i = scope_names.len - 1; (wide || scope_marks.len) && !(declaring_fn && function_named(name)) && i >= here; i--)
-        if (!strcmp(scope_names.data[i], name)) {
+    /* a local of a function's top block named as a parameter, which C
+       would call a redefinition: declared already, the user's answer (#895) */
+    int floor = scope_marks.len && scope_marks.len == body_scopes && params_start < params_end && params_end <= here
+                    ? params_start
+                    : here;
+    for (int i = scope_names.len - 1; (wide || scope_marks.len) && !(declaring_fn && function_named(name)) && i >= floor; i--)
+        if ((i >= here || i < params_end) && !strcmp(scope_names.data[i], name)) {
             /* a name declared twice in a block, which C would say in the
                name it gives it, past ASCII (#385), and in its words of any
                (#628) */
@@ -2907,6 +2914,7 @@ static Expr *parse_postfix_steps(Expr *e) {
                                             "%s, whose text is '.cstr'",
                                  vt                ? kelvin_type(vt)
                                  : literal_type(e) ? literal_type(e) /* 1.pretty(2): a literal's i64, as kc says it (#884) */
+                                 : seen_bool(e)    ? "bool" /* true.pretty(2): a bool by its shape, as kc says it (#895) */
                                                    : "a value kelvinc cannot see");
                     if (is_owner(vt) && !owner_place(e)) /* held (#187) */
                         e = make_temp(e, "'.pretty' of an owner that an expression gives: bind it to a variable first");
@@ -7784,7 +7792,7 @@ static void reject_unknown_member(Expr *e, Token *name, const char *member) {
         Type *el = t->elem && t->elem->kind == T_TYPEOF ? t->elem->elem : t->elem;
         Decl *r;
         bool record = t->kind == T_PTR && !t->cstr && el && el->kind == T_BASE && !is_text_type(t) &&
-                      (strchr("sc", type_class(el, &r)) || is_string(el) || is_bytes(el) || is_array_owner(el) ||
+                      (strchr("scu", type_class(el, &r)) /* a C typedef's, div_t^, as kc says it (#895) */ || is_string(el) || is_bytes(el) || is_array_owner(el) ||
                        is_dict_owner(el) || is_set_owner(el) || is_io(el));
         if (record)
             error_at(name->pos, "'.%s' of %s, a pointer: its member is '%s^.%s'", member, what,
@@ -11733,6 +11741,8 @@ static Expr *assign_to(Expr *lhs, bool ok) {
             tt = value_type(last);
         if (!tt && (last->kind == E_BINARY || last->kind == E_PREFIX || last != lhs))
             tt = seen_number_type(last); /* (a + 1)++, (-a)++: a number's, as kc says it (#884), where C's error came */
+        if (!tt && seen_bool(last))
+            tt = base_type("bool", last->pos); /* (!t)++: a bool, as kc says it (#895), where C's error came */
         if (is_cstr(tt))
             error_at(t->pos, "a cstr is text, not a cursor (#52): walk it with 'for c in s', index it, or step a "
                              "'var p:u8^ := s'");
@@ -15556,6 +15566,8 @@ static void implicit_return_of(Decl *d) {
         last->expr = optional_of(string_of_ranged(last->expr, d->ret), d->ret, last->expr->pos); /* a T, or none, of a T? result, as return wraps it (#114) */
         reject_record_mismatch(last->expr, d->ret, last->expr->pos); /* a T? where a T goes (#218) */
         require_bool_return(last->expr, d);                            /* a bool of a bool function (#240) */
+        if (d->ret->kind != T_FUNC && !is_optional_type(d->ret) && !variant_record(d->ret)) /* { p.size } of a cstr's function: as return's, as kc says it (#895), where C's error came */
+            check_typed_value(last->expr, d->ret, strfmt("%s returns", fn_shown(d)), last->expr->pos);
         if (!d->text_method) /* T.cstr() returns its template to the caller's buffer (#53) */
             reject_returned_text(last->expr, d->anon);
         return_owner(last->expr);

@@ -14,6 +14,7 @@ var locals:$[sym]          // the variables in scope, the innermost last
 var marks:$[int64]         // where each block's variables begin
 var serial:int64           // for the names kc makes
 var current:int64          // the function being written
+var bare_node:int64 = 0 - 1    // a let's choice or arithmetic, or print's arithmetic, written with no parentheses of its own, as kelvinc writes it, so that C's column of what it judges is kelvinc's (#895)
 var first_use:Dictionary<String, int64>   // the globals C cannot initialize, by name: their declarations (#493, #700)
 var param_arrays:Dictionary<int64, int64>    // a parameter's [T](N) as declared, its count with it, by the parameter (#524)
 var uses_io:bool           // #import <IO>, whose kOS.h has kv_sys_init
@@ -676,10 +677,18 @@ let close_scope() {
     while locals.count as int64 > m { locals.pop() }
 }
 
+var params_marks:int64 = 0 - 1    // the marks with a function's parameters' scope, whose top block is one past it (#895)
+
 let declare_as(t:int64, y:int64, how:int64) {
     if marks.count > 0 {                                 // as kelvinc says it, past ASCII (#385) and of any name (#628)
         var i:int64 = locals.count as int64 - 1
-        while i >= marks[marks.count - 1] {
+        let top = marks.count as int64 >= 2 && marks.count as int64 == params_marks + 1   // a local of a function's top block named as a parameter, which C calls a redefinition: declared already, the user's answer, as kelvinc says it (#895)
+        let floor:int64 = top ? marks[marks.count - 2] : marks[marks.count - 1]
+        if top && tok_is(t, "self") && current >= 0 && nodes[current].kind == D_FN && nodes[current].c >= 0 && nodes[current].flag != 1 {   // var self in a method's top block, its parameter so (#895)
+            tok_error(t, "'self' is declared already in this block")
+            return
+        }
+        while i >= floor {
             if same_text(locals[i].t, t) {
                 var m = $"'"
                 m += tok_text(t)
@@ -2652,7 +2661,7 @@ let call_member_said(n:int64, y:int64):bool {
     let k = types[y].kind
     if k == Y_PTR && types[y].elem >= 0 {
         let ek = types[types[y].elem].kind
-        if is_number_kind(ek) || ek == Y_BOOL || enum_int(types[y].elem) {   // r.len() of an i64^ or a color^, a pointer to no record: i64^ has no member 'len', as kelvinc says it (#887)
+        if is_number_kind(ek) || ek == Y_BOOL || enum_int(types[y].elem) || ek == Y_PTR {   // r.len() of an i64^ or a color^, a pointer to no record: i64^ has no member 'len', as kelvinc says it (#887); rr.nosuch() of a P^^ so (#895)
             var e:String = kelvin_type_text(y)
             e += " has no member '"
             e += tok_text(t)
@@ -6131,7 +6140,7 @@ let count_overloads() {
                 var m = $"'"
                 m += tok_text(nodes[d].t)
                 m += "' is declared with these parameter types already, with another result: overloads differ in their parameter types"
-                gen_error(d, m.cstr)
+                gen_error(toks[nodes[e].t].file == 0 && toks[nodes[d].t].file != 0 ? e : d, m.cstr)   // an own prime_u64 with <Prime>: the program's said, the module's read first at its #import, as kelvinc's (#895)
                 return
             }
         }
@@ -7008,7 +7017,7 @@ let resolve_op(n:int64) {
             m += "("
             if nodes[x].kind == N_ID { m += tok_text(nodes[x].t) } else { m += "x" }
             m += ") to cut it"
-            gen_error(x, m.cstr)
+            value_error(x, m.cstr)                       // s.r + s.d at the member's '.', as kelvinc's (#895)
             return
         }
         p = nodes[p].next
@@ -8502,7 +8511,9 @@ let gen_print_args_to(first:int64, sink:cstr) {
             put(sink)
             put(", .width = 2}, &_kv_sv, -1); (const uint8_t *)\"\"; })")
         } else {
+            if nodes[a].kind == N_BIN { bare_node = a }  // println(d.nosuch + 1) with no parentheses of its own, as kelvinc's (#895)
             gen_macro_arg(a)
+            bare_node = 0 - 1
         }
         a = nodes[a].next
     }
@@ -11795,6 +11806,10 @@ let gen_member(n:int64) {
         gen_expr(a)
         put(".")
         put_tok(t)
+    } else if nodes[a].kind == N_DEREF && nodes[nodes[a].a].kind == N_ID && var_type(nodes[nodes[a].a].t) >= 0 && (yk == Y_C || (yk == Y_STRUCT && struct_of(y) < 0 && tagged_of(y) < 0 && !enum_int(y))) {   // p^.quot of a C struct's pointer variable, p->quot as kelvinc writes it, so that C's column of what it judges is kelvinc's (#895)
+        gen_expr(nodes[a].a)
+        put("->")
+        put_tok(t)
     } else {
         put("(")
         gen_expr(a)
@@ -12100,9 +12115,18 @@ let bytes_method_type(n:int64, y:int64):int64 {
     if tok_is(t, "string") { return result_of(base_type(Y_STRING), base_type(Y_I64)) }
     if tok_is(t, "append") || tok_is(t, "insert") || tok_is(t, "remove") || tok_is(t, "clear") || tok_is(t, "reserve") || tok_is(t, "compact") || tok_is(t, "isEmpty") { return base_type(Y_VOID) }
     if tok_is(t, "escape") { return base_type(Y_STRING) }   // its bytes not printable ASCII as \xHH (#166, #515)
-    if tok_is(t, "toBase64") && nodes[n].b >= 0 && !(tok_is(nodes[nodes[n].b].t, "url") || tok_is(nodes[nodes[n].b].t, "nopad")) {   // as kelvinc says it
-        gen_error(nodes[n].b, "'.toBase64' takes the words url and nopad, in either order, or nothing")
+    if tok_is(t, "toBase64") && count_args(nodes[n].b) > 2 {   // as kelvinc says it, at the name (#895)
+        gen_error(n, "'.toBase64' takes the words url and nopad, in either order, or nothing")
         return -1
+    }
+    var w:int64 = tok_is(t, "toBase64") ? nodes[n].b : 0 - 1
+    while w >= 0 {                                       // each a word, url or nopad, the second not the first, in kelvinc's words with what each does (#895)
+        let first:int64 = nodes[n].b
+        if nodes[w].kind != N_ID || !(tok_is(nodes[w].t, "url") || tok_is(nodes[w].t, "nopad")) || (w != first && same_text(nodes[w].t, nodes[first].t)) {
+            gen_error(w, "'.toBase64' takes the words url and nopad, in either order, or nothing: url for the URL-safe alphabet, nopad for no '=' at the end")
+            return -1
+        }
+        w = nodes[w].next
     }
     if tok_is(t, "toBase64") { return base_type(Y_STRING) }   // its text in Base64, a new String, as kelvinc's #155 (#713)
     var m = $"a Bytes has no method '"
@@ -13206,7 +13230,7 @@ let require_bool(n:int64):int64 {
         m += &hint
         m += "'"
     }
-    gen_error(n, m.cstr)
+    value_error(n, m.cstr)                               // if b.p at the member's '.', as kelvinc's (#895)
     return 0 - 1
 }
 
@@ -14794,13 +14818,15 @@ let gen_value_of(n:int64, y:int64) {
             owner_assign_error(n)
             return
         }
-        put("(")
+        let bare = bare_node == n && out.ends(" = ")    // let x:f64 = c ? "a" : 0.5 with no parentheses of its own, as kelvinc's (#895)
+        if bare_node == n { bare_node = 0 - 1 }
+        if !bare { put("(") }
         gen_bool(nodes[n].a)                             // (#611)
         put(" ? ")
         gen_value(nodes[n].b, y)
         put(" : ")
         gen_value(nodes[n].c, y)
-        put(")")
+        if !bare { put(")") }
         return
     }
     if bare_init(n) && y >= 0 && types[y].kind == Y_STRUCT && decl_named(types[y].name, D_STRUCT) >= 0 {
@@ -15324,13 +15350,15 @@ let gen_choice(n:int64) {
     if !owner_choice(n) { return }
     let y:int64 = type_of(n)
     let boolean = y >= 0 && types[y].kind == Y_BOOL
-    put(boolean ? "((bool)(" : "(")                    // a choice of bools is one, as kelvinc casts it: C's ?: of them an int (#706)
+    let bare = bare_node == n && !boolean && out.ends(" = ")   // let x:f64 = c ? "a" : 0.5 (#895)
+    if bare_node == n { bare_node = 0 - 1 }
+    put(boolean ? "((bool)(" : bare ? "" : "(")        // a choice of bools is one, as kelvinc casts it: C's ?: of them an int (#706)
     gen_bool(nodes[n].a)                                 // (#611)
     put(" ? ")
     gen_expr(nodes[n].b)
     put(" : ")
     gen_expr(nodes[n].c)
-    put(boolean ? "))" : ")")
+    put(boolean ? "))" : bare ? "" : ")")
 }
 
 // what return moves out of c ? a : b (#232): a local owner by _take,
@@ -16897,7 +16925,9 @@ let gen_expr_of(n:int64) {
         } else {
             if (tok_is(t, "<<") || tok_is(t, ">>")) && wide_shift_error(nodes[n].a, nodes[n].b, t) { return }   // (#665)
             if is_comparison(t) { put("(bool)") }    // C's comparisons give an int
-            put("(")
+            let bare = bare_node == n && !is_comparison(t) && (out.ends(" = ") || out.ends("(") || out.ends(", "))   // println(d.nosuch + 1) (#895)
+            if bare_node == n { bare_node = 0 - 1 }
+            if !bare { put("(") }
             gen_expr(nodes[n].a)
             put(" ")
             if tok_is(t, "~") { put("^") } else { put_tok(t) }   // Kelvin's XOR is ~ (#276)
@@ -16908,7 +16938,7 @@ let gen_expr_of(n:int64) {
             } else {
                 gen_expr(b)
             }
-            put(")")
+            if !bare { put(")") }
         }
     } else if k == N_CAST {
         put("((")
@@ -18406,7 +18436,10 @@ let gen_var_of(n:int64) {
     } else if nodes[n].a < 0 {
         put_zero_of(y)                                   // {} of an empty record (#498)
     } else {
+        let vk:nkind = nodes[nodes[n].a].kind
+        if vk == N_COND || vk == N_BIN { bare_node = nodes[n].a }   // its parentheses none, as kelvinc's (#895)
         gen_written(nodes[n].a, y)                       // (#217); ${:} (#348)
+        bare_node = 0 - 1
     }
     put(";\n")
 }
@@ -26396,6 +26429,8 @@ let gen_function(d:int64) {
         return
     }
     open_scope()
+    let around_params:int64 = params_marks
+    params_marks = marks.count as int64                  // its parameters' scope, whose top block is one past it (#895)
     var pk:int64 = 0                                     // which parameter (#611)
     var p:int64 = nodes[d].a
     while p >= 0 {
@@ -26536,6 +26571,7 @@ let gen_function(d:int64) {
         }
         rp = nodes[rp].next
     }
+    params_marks = around_params
     close_scope()
     put("\n")
 }
@@ -27412,6 +27448,10 @@ let reject_duplicates() {
                 first = i
                 later = j
             }
+            if toks[word_toks[j]].file == 0 && toks[word_toks[i]].file != 0 {   // own struct BigFloat with <BigNum>: the module's first, read at its #import, the program's said, as kelvinc's (#895)
+                first = i
+                later = j
+            }
             var m = $"'"
             m += &word_names[later]
             m += "' is "
@@ -27638,6 +27678,7 @@ let gen_program() {
             if nodes[d].ty < 0 { set_ty(d, inferred(d)) }       // (#214)
             if failed { return }
             if written && nodes[d].a >= 0 && !lazy_externs.contains(d) {   // let gx:f64 = "a": its value of its type, in Kelvin's words, as a local's, as kelvinc says it (#884), where C's error came; an f128's literal made one there
+                if types[nodes[d].ty].kind != Y_FIXED && !assigns_as(d, nodes[d].t, nodes[d].ty, nodes[d].c == 1) { return }   // let gx:cstr = 1.5: = or := first, as a local's and kelvinc's (#895)
                 if record_differs(nodes[d].a, nodes[d].ty) { return }
                 var lead = $"'"
                 lead += tok_text(nodes[d].t)

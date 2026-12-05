@@ -441,7 +441,28 @@ let found_text(t:int64, from:int64):String {
     return s
 }
 
+// an untyped let s = "a" the parser read: its name and its '=', whose
+// error kelvinc says where it reads it, before an error found after it
+// (#895); gen says it where no such error comes
+var held_ref_name:int64 = 0 - 1
+var held_ref_at:int64 = 0 - 1
+
+// whether the held let's error comes before an error at token t, said
+let held_ref_first(t:int64):bool {
+    if held_ref_at < 0 || held_ref_at >= t || failed { return false }
+    var m = $"'"
+    m += tok_text(held_ref_name)
+    m += "' is a reference (cstr): assign it with ':=', not '='"
+    let said:String = as_shown(m.cstr)
+    let at:String = error_at_text(held_ref_at)
+    println(at, ": error: ", said)
+    failed = true
+    pos = eof_pos
+    return true
+}
+
 let parse_error(what:cstr) {
+    if held_ref_first(pos) { return }                   // (#895)
     if !failed {
         let said:String = as_shown(what)                    // (#600)
         let at:String = error_at_text(pos)                  // file:line:col, as kelvinc's (#652)
@@ -515,7 +536,7 @@ let reject_kv_name(t:int64) {
 // a let needs a value, as kelvinc says it (#27, #611): n is one declared
 // with none
 let let_needs_value(n:int64) {
-    if !at_kind(T_NL) && !at_kind(T_EOF) && !at_word(";") && !at_word(",") && !at_word("}") && !at_word(")") { return }   // what kc does not read is its own error
+    if !at_kind(T_NL) && !at_kind(T_EOF) && !at_word(";") && !at_word(",") && !at_word("}") && !at_word(")") && !at_word(".") { return }   // what kc does not read is its own error; let d:C.div_t = ... kelvinc's type C and this sentence (#895)
     var m = $"a let needs a value: write 'let "
     m += tok_text(nodes[n].t)
     m += " = ...', or 'var "
@@ -526,6 +547,7 @@ let let_needs_value(n:int64) {
 
 // an error at token t, not at the cursor (#611)
 let parse_error_at(t:int64, what:cstr) {
+    if held_ref_first(t) { return }                     // let s = "a"; (char *)s: the let's first, as kelvinc's (#895)
     if !failed {
         let said:String = as_shown(what)
         let at:String = error_at_text(t)                    // file:line:col, as kelvinc's (#652)
@@ -4084,9 +4106,21 @@ let c_cast_ahead(t:int64):bool {
     }
     if toks[i].kind != T_ID { return false }
     let word:int64 = i
-    if !marks && c_word_hint(word)[0] != 0 && !tok_is(word, "void") {   // (unsigned long)d, (long long)d, (int + 1): C's word first, kelvinc's sentence of it whatever follows (#880)
+    if marks && c_word_hint(word)[0] != 0 {             // (const char *)s, (const void *)s: C's word in the type kelvinc reads, its sentence at the word (#895)
+        var m = $"'"
+        m += tok_text(word)
+        m += "' is not a Kelvin type; use "
+        m += c_word_hint(word)
+        parse_error_at(word, m.cstr)
+        return true
+    }
+    if !marks && c_word_hint(word)[0] != 0 && !(tok_is(word, "void") && tok_is(word + 1, ")")) {   // (unsigned long)d, (long long)d, (int + 1): C's word first, kelvinc's sentence of it whatever follows (#880); (void *)s so, (void)x a discard (#895)
         let e:int64 = group_end(t)
-        if tok_is(e, "{") && toks[e].line == toks[e - 1].line {   // (unsigned long){1}, a compound literal's
+        var starred = false                              // (char *){0}: a pointer's, no compound literal kelvinc reads (#895)
+        for q in word..<e {
+            if tok_is(q, "*") { starred = true }
+        }
+        if tok_is(e, "{") && toks[e].line == toks[e - 1].line && !starred {   // (unsigned long){1}, a compound literal's
             var m = $"'"
             m += tok_text(word)
             m += "' is not a Kelvin type; use "
@@ -4113,6 +4147,25 @@ let c_cast_ahead(t:int64):bool {
     if !marks && tok_is(word + 1, ")") && (record_word(word) || tok_is(word, "Task")) && !local_named(word) {   // (P)(1.0), (E)(1): a program's type in parentheses, which no '{' follows, as kelvinc's paren_type_ahead (#880); (Task)(1) too (#884)
         parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type")
         return true
+    }
+    if !marks && tok_is(word + 1, ".") && record_word(word) && !local_named(word) && type_path(word) >= 0 && path_end > word + 1 && tok_is(path_end, ")") {   // (shape.size){1.0}, (shape.size): a nested type's path in parentheses, C's cast, as kelvinc says it (#895)
+        parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type")
+        return true
+    }
+    if !marks && built_in && tok_is(word + 1, "<") {    // (Array<i64>), (Set<i64>)(3): a type with parameters in parentheses, before no '{', C's cast, as kelvinc says it (#895)
+        var q:int64 = word + 1
+        var depth:int64 = 0
+        while q < eof_pos {
+            if tok_is(q, "<") { depth += 1 }
+            if tok_is(q, ">") { depth -= 1 }
+            if tok_is(q, ">>") { depth -= 2 }
+            q += 1
+            if depth <= 0 { break }
+        }
+        if depth == 0 && tok_is(q, ")") && !tok_is(q + 1, "{") {
+            parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type")
+            return true
+        }
     }
     if tok_is(i, "long") && tok_is(i + 1, "double") && tok_is(i + 2, ")") {   // (long double)d
         parse_error_at(t, "C casts are not Kelvin: write 'v as T', or 'T(v)' for a built-in type; 'long' is not a Kelvin type, use clongdouble")   // kelvinc's whole sentence (#810)
@@ -4259,6 +4312,10 @@ let parse_var(is_let:int64):int64 {
         if at_word("{") && nodes[n].ty >= 0 && types[nodes[n].ty].kind == Y_STRUCT { literal_brace = true }   // a struct's braces are its values, {$[1]} of one Array too, no anonymous function, as kelvinc, which knows the type, reads them (#764)
         set_a(n, parse_expr())
         let v:int64 = nodes[n].a
+        if held_ref_at < 0 && nodes[n].ty < 0 && nodes[n].c != 1 && v >= 0 && (nodes[v].kind == N_STR || (nodes[v].kind == N_TPL && nodes[v].flag == 0)) {   // let s = "a", held for an error after it (#895)
+            held_ref_name = t
+            held_ref_at = decl_ops.get(n, nodes[n].t)
+        }
         if nodes[n].ty < 0 && v >= 0 && nodes[v].kind == N_ID && at_word("{") && record_word(nodes[v].t) && !local_named(nodes[v].t) && !failed {   // let p = P{1.0}: a type's name is no value whose type kelvinc sees, which it says before the '{' (#880)
             var m = $"'"
             m += tok_text(t)

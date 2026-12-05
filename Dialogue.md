@@ -16737,3 +16737,15 @@ Bytes's bool the String's sentence.
 Details are provisional P899.
 
 There are 2128 tests, and all pass with clang and with gcc 15.
+
+### 942. the sentences and places #892 found
+
+**User** answered: a local named as its function's parameter says
+'a' is declared already in this block in both.
+
+**Claude** made #895, the sentences and places: each the same of
+both, an error at a field in a condition at the '.'.
+
+Details are provisional P900.
+
+There are 2146 tests, and all pass with clang and with gcc 15.
