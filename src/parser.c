@@ -6940,6 +6940,7 @@ static Type *param_type(Type *t) {
     p->kind = T_PTR;
     p->pos = t->pos;
     p->elem = t->elem;
+    p->decayed = true; /* (#893) */
     return p;
 }
 
@@ -8855,6 +8856,20 @@ static bool array_ptr_alike(Type *vt, Type *want) {
     return la == lb; /* a count written against one C computes is none of it */
 }
 
+/* the plain enum of an enumerator, green, or of a choice of two of one enum's, c ? red : green, which kc names
+   where its value goes (#893) */
+static Decl *enumerator_enum(Expr *v) {
+    if (v->kind == E_IDENT) {
+        Decl *en = enum_of(v->text);
+        return en && en->name ? en : NULL;
+    }
+    if (v->kind == E_TERNARY && !(v->op && !strcmp(v->op, "coalesce"))) {
+        Decl *b = enumerator_enum(v->b), *c = enumerator_enum(v->c);
+        return b && b == c ? b : NULL;
+    }
+    return NULL;
+}
+
 /* v where a value of want goes, in Kelvin's words: "<lead> an i64, and
    this is text" (#246, #248) */
 static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
@@ -8944,6 +8959,11 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos) {
         char *w = kelvin_type(want);
         bool truth = !vt && v->kind == E_LITERAL && (!strcmp(v->text, "true") || !strcmp(v->text, "false"));
         char *got = vt ? kelvin_type(vt) : text ? "text" : truth && want->kind == T_BASE && (type_class(want, &rec) == 's' || is_string(want)) ? "a bool" : "a number"; /* true where a struct, a union or a cf64 goes is a bool (#879), the user's answer, where kelvinc said a number; a String's too (#884) */
+        if (!vt && !text && v->kind == E_TERNARY && seen_bool(v))
+            got = "bool"; /* c ? true : false, a choice of bools, as kc says it (#893), where kelvinc said a number */
+        Decl *en = !vt && !text ? enumerator_enum(v) : NULL;
+        if (en)
+            got = en->name; /* green of a plain enum color where a fig goes: color, as kc says it (#893), where kelvinc said a number */
         bool measure = !vt && v->kind == E_PROPERTY && v->text &&
                        (!strcmp(v->text, "size") || !strcmp(v->text, "align") || !strcmp(v->text, "count")); /* a.count kc's i64 too (#888) */
         Type *sized = measure && v->a ? value_type(v->a) : NULL;
@@ -9828,6 +9848,14 @@ static Expr *resolve_operator(Expr *e, const char *op, Expr *a, Expr *b) {
         Expr *x = call->items.data[k];
         Type *pt = unqualified(param_type(((Var *)d->params.data[k])->type));
         Type *xt = f128_literal_form(x) ? NULL : seen_number_type(x); /* d and d * 2 */
+        if (!xt && x->kind == E_TERNARY && !(x->op && !strcmp(x->op, "coalesce"))) {
+            /* c ? 1.5 : 2.5, C's arithmetic type of its arms, an f64, as kc says it (#893), where C cut it */
+            Type *tb = seen_number_type(x->b), *tc = seen_number_type(x->c);
+            const char *r = tb && tc && tb->kind == T_BASE && tc->kind == T_BASE ? arith_result(unqualified(tb)->name,
+                                                                                                unqualified(tc)->name)
+                                                                                   : NULL;
+            xt = r ? base_type(r, x->pos) : NULL;
+        }
         xt = xt ? unqualified(xt) : NULL;
         if (!pt || pt->kind != T_BASE || !xt || xt->kind != T_BASE ||
             (!number_rank(pt->name) && strcmp(pt->name, "i8") && strcmp(pt->name, "i16") && strcmp(pt->name, "u8") &&
@@ -11194,11 +11222,11 @@ static Expr *property(Expr *e, Token *name, char *member) {
             return x;
         }
         if (!t || t->kind != T_ARRAY) {
+            bare_tags = true; /* P^ of a:[P](2), Kelvin's spelling, as kc says it (#893) */
             if (t && t->kind == T_PTR)
                 error_at(name->pos, "'.count' is a property of arrays, and this is %s, a pointer: an array passed to "
                                     "a function is one, so its count is passed beside it",
-                         kelvin_type(t));
-            bare_tags = true; /* P, not struct P: Kelvin's spelling, as kc says it (#884) */
+                         kelvin_type(t)); /* P, not struct P: Kelvin's spelling, as kc says it (#884) */
             /* 3.count and 2.5.count: the literal's i64 or f64, as a let infers it
                and kc says it, where kelvinc named no type (#891) */
             const char *what = t ? kelvin_type(t) : literal_type(e) ? literal_type(e) : "";
@@ -11314,6 +11342,16 @@ static Expr *property(Expr *e, Token *name, char *member) {
         return NULL;
     if (is_size && c == 'u' && !number_expr(e)) /* (n + 1).size is a number's, no field (#297) */
         return NULL;
+    if (!strcmp(member, "size")) { /* a.size of an array parameter, the pointer's 8: refused, as a.count is, as kc
+                                      says it (#893), the user's answer */
+        Type *t = value_type(e);
+        bare_tags = true; /* P^, Kelvin's spelling */
+        if (t && t->kind == T_PTR && t->decayed)
+            error_at(name->pos, "'.size' is a property of arrays, and this is %s, a pointer: an array passed to a "
+                                "function is one, so its count is passed beside it",
+                     kelvin_type(t));
+        bare_tags = false;
+    }
     if (is_cstr) {
         /* the receiver's type, when kelvinc can see it, sizes the buffer */
         Type *t = value_type(e);
@@ -13993,6 +14031,24 @@ static const char *literal_arithmetic(Expr *e) {
     return !strcmp(a, "f64") || !strcmp(b, "f64") ? "f64" : "i64";
 }
 
+/* arithmetic, -, +, ~ and the binary operators, of numbers kelvinc sees, none a bool, a character or a
+   sizeof, whose type C's arithmetic gives, as kc sees it (#893) */
+static bool seen_arithmetic(Expr *e) {
+    if (e->kind == E_PREFIX)
+        return (!strcmp(e->op, "-") || !strcmp(e->op, "+") || !strcmp(e->op, "~")) && seen_arithmetic(e->a);
+    if (e->kind == E_BINARY) {
+        static const char *ops[] = {"+", "-", "*", "/", "%", "<<", ">>", "&", "|", "~", NULL};
+        bool op = false;
+        for (int i = 0; ops[i]; i++)
+            op = op || !strcmp(e->op, ops[i]);
+        return op && seen_arithmetic(e->a) && seen_arithmetic(e->b);
+    }
+    if ((e->kind == E_LITERAL && e->text[0] == '\'') || e->kind == E_SIZEOF_TYPE || e->kind == E_SIZEOF_EXPR)
+        return false;
+    Type *t = arg_type(e);
+    return t && t->kind == T_BASE && strcmp(t->name, "bool");
+}
+
 /* the integer literals of arithmetic of literals, each made an i64, so
    that C reckons 65536 * 65536 in 64 bits, as the i64 it infers (#385) */
 static void widen_literals(Expr *e) {
@@ -14035,8 +14091,9 @@ static Type *inferred_type(Expr *e, Pos pos) {
     const char *lit = literal_type(e);
     if (lit)
         return base_type(lit, pos);
-    if (e->kind == E_BINARY && (lit = literal_arithmetic(e))) { /* 1.0 / 0.0, 60 * 60 (#385) */
-        if (!strcmp(lit, "i64"))
+    /* 1.0 / 0.0, 60 * 60 (#385); -(1 + 2) an i64 too, its arithmetic C's int's, as kc infers it (#893) */
+    if ((e->kind == E_BINARY || e->kind == E_PREFIX) && (lit = literal_arithmetic(e))) {
+        if (!strcmp(lit, "i64") && e->kind == E_BINARY)
             widen_literals(e);
         return base_type(lit, pos);
     }
@@ -14046,6 +14103,10 @@ static Type *inferred_type(Expr *e, Pos pos) {
     if (e->kind == E_PREFIX && (!strcmp(e->op, "-") || !strcmp(e->op, "+") || !strcmp(e->op, "~"))) {
         static const char *kept[] = {"i32", "u32", "i64", "u64", "i128", "u128", "f32", "f64", "clongdouble", NULL};
         Type *t = value_type(e->a);
+        /* of a unary or arithmetic in parentheses, -(-n), -(d * 2), the type C's arithmetic gives it, as kc
+           infers it (#893) */
+        if (!t && (e->a->kind == E_BINARY || e->a->kind == E_PREFIX) && seen_arithmetic(e->a))
+            t = arg_type(e->a);
         t = t ? unqualified(t) : NULL;
         for (int i = 0; t && t->kind == T_BASE && kept[i]; i++)
             if (!strcmp(t->name, kept[i]) && (e->op[0] != '~' || i < 6))

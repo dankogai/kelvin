@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #892.
+What is left, checked against the code after #893.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -60,25 +60,7 @@ What is left, checked against the code after #892.
     name:type'` at 5:5, kc's `expected ';'` at 5:6.
 
 - kc, where it differs from kelvinc, found by #892:
-  - A type given or inferred:
-    - `let y = -(-n)`, `~(~n)`, `-(d * 2)`: kelvinc's `'y' needs a
-      type`; kc infers it.
-    - `let q:pt = c ? true : false`: kelvinc's `this is a number`, kc's
-      `this is bool`.
-    - `var f:fig = green`, a plain enum's enumerator where an enum with
-      values goes: kelvinc's `this is a number`, kc's `this is color`.
-    - `q^.count` of `let q := &p`: kelvinc's `const P`, kc's `P`.
-    - `h(c ? 1.0 : q)` of a `clongdouble` q where an `f128` goes:
-      kelvinc's `h takes f128 here`, kc's `this is a number`.
-    - `return a.size` of an array parameter where a `cstr` goes:
-      kelvinc's `u64`, kc's `i64`.
   - Built by kelvinc, refused by kc:
-    - `x += 1.5` of an `i64`, `i32`, `i128` or `u128`: kelvinc cuts it
-      to 1; kc's `1.5 has a fraction`.
-    - `rat64(1, 3) + (c ? 1.5 : 2.5)`: kelvinc cuts 1.5 and prints
-      (4/3); kc's `'+' of rat64 takes an i64 here`.
-    - `a.size` of a parameter `a:[f64](2)`: kelvinc prints the
-      pointer's 8; kc's sentence of a pointer.
     - `(Nope){1.0}` and `sizeof(Late)` of a struct written after main:
       kc's `'Nope' names no type` and C's error.
     - `bool(s)` of a `String`: kc's C's error.
@@ -117,6 +99,25 @@ What is left, checked against the code after #892.
       the place said differs.
     - `b.toBase64(nope)`: kc's sentence without kelvinc's `url` and
       `nopad`.
+- kc, where it differs from kelvinc, found by #893:
+  - A unary of a character or of `sizeof`, `-(-'a')`, `-('a' + 1)`,
+    `-(sizeof(n))`: kelvinc's `needs a type`; kc infers `i64`, where
+    C's is `int` or `size_t`.
+  - `let q:i64? = c ? true : false`: C's error of kelvinc's C; kc
+    builds it.
+  - `var c:color = fig.circle(1.0)` and `var f:fig = c ? red : 1`:
+    kelvinc's sentence, C's error of kc's C.
+  - `q.count` of a `const P^`: kelvinc's arrays' sentence, kc's `its
+    member is 'q^.count'`.
+  - `q.size` of a `[f64](2)^`: kelvinc prints 8, kc refuses with the
+    array parameter's sentence.
+  - `n += 1e30` of an `i64` and `n += 300` of an `i8`: kelvinc builds
+    them, kc refuses them.
+  - `h(c ? q : p)` of a `clongdouble` q and a struct p where an `f128`
+    goes: C's error of kelvinc's C, kc's #223 sentence.
+- Both, found by #893: `h(c ? 1.0 : q)` and `h(c ? q : 1.0)` of an
+  `f64` q, and `h(c ? 1 : q)` of an `i64` q, where an `f128` goes, are
+  refused, each in its own words, where `h(q)` builds.
 - Both, a sentence that misleads, found by #892:
   - `s.bool()` of a `String` or a `cstr` variable, `$"1".bool()` and
     `c.bool()` of a plain enum: `read text in a base with bool(text,
@@ -201,24 +202,24 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #892 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #893 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P896, the detail of #891, until reviewed; the reviews confirmed every
-  row to P895 and P897, a review's own detail row being confirmed by
-  that review (#675).
+- P896 and P898, the details of #891 and #893, until reviewed; the
+  reviews confirmed every row to P895 and P897, a review's own detail
+  row being confirmed by that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 623 programs of tests/run and examples, and
+- kc builds each of the 625 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1460 programs of tests/error in kelvinc's words
+- kc says each of the 1467 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -402,7 +403,14 @@ The numbers:
   of a function and `3.count` `this is i64`, `(String){1}` and its kin
   `C casts are not Kelvin`, and an argument followed by neither `,` nor
   `)` kelvinc's `expected ')'` in kc, which had built `println(1 2)`
-  (#891).
+  (#891); the types #892 found, each the same of both: `let y =
+  -(-n)` inferred, a choice of bools `this is bool` and a plain enum's
+  enumerator `this is color` where another type goes, `q^.count` of a
+  let's reference `const P`, `h(c ? 1.0 : q)` of a `clongdouble`
+  kelvinc's #223 sentence, `n += 1.5` of an integer built, as `n = n +
+  1.5` is, `rat64(1, 3) + (c ? 1.5 : 2.5)` refused as #878 has it, and
+  `a.size` of an array parameter refused as `a.count` is, the user's
+  answer (#893).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

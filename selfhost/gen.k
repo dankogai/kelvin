@@ -1289,6 +1289,7 @@ let member_unknown(n:int64, y:int64)    // a prototype: kelvinc's error of a mem
 let field_called_said(n:int64, y:int64):bool   // a prototype: a field or a case called (#882)
 let call_member_said(n:int64, y:int64):bool   // a prototype: kelvinc's error of a member called not known (#854)
 let record_count_said(n:int64, y:int64):bool   // a prototype: p.count of a struct (#884)
+let param_count_said(n:int64):bool   // a prototype: a.size of an array parameter (#893)
 let require_bool(n:int64):int64                       // a prototype: said_before_type asks it of a choice's condition (#884)
 let bytes_field_type(n:int64):int64    // prototypes: a Bytes's (#439)
 let bytes_method_type(n:int64, y:int64):int64
@@ -3309,6 +3310,7 @@ let said_before_type(v:int64):bool {
     let k:nkind = nodes[v].kind
     if k == N_BIN { return said_before_type(nodes[v].a) || said_before_type(nodes[v].b) }
     if k == N_UNARY { return said_before_type(nodes[v].a) }
+    if k == N_FIELD && param_count_said(v) { return true }   // let b = a.size + 1 of an array parameter: its sentence first, as kelvinc's (#893)
     if k == N_COND && require_bool(nodes[v].a) < 0 { return true }   // let x = b ? 1 : 2 of a struct b: the condition's sentence, as kelvinc says it first (#884)
     if k == N_COND { return said_before_type(nodes[v].a) || said_before_type(nodes[v].b) || said_before_type(nodes[v].c) }
     if k == N_FIELD && nodes[nodes[v].a].kind == N_ID && number_named(nodes[v].a) >= 0 {   // let y = i32.bits, an attribute the type has not: 'i32' is a type, as kelvinc says it (#884)
@@ -4269,6 +4271,7 @@ let type_of(n:int64):int64 {
         }
         if tok_is(t, "count") && (yk == Y_STRING || yk == Y_ARRAY || yk == Y_DICT || yk == Y_SET) { return base_type(Y_I64) }
         if tok_is(t, "capacity") && yk == Y_ARRAY { return base_type(Y_I64) }        // its room, an i64, as kelvinc's (#716)
+        if (tok_is(t, "count") || tok_is(t, "size")) && yk == Y_FIXED && param_count_said(n) { return -1 }   // an array parameter's, refused where it is read, as kelvinc says it (#893)
         if (tok_is(t, "count") || tok_is(t, "size")) && yk == Y_FIXED { return base_type(Y_I64) }   // (#354)
         if (tok_is(t, "count") || tok_is(t, "size")) && yk == Y_PTR && types[types[y].elem].kind == Y_FIXED { return base_type(Y_I64) }   // gen_field's error (#362)
         if yk == Y_ARRAY && (tok_is(t, "join") || tok_is(t, "joined")) {   // as kelvinc says it (#461)
@@ -5085,9 +5088,12 @@ let gen_arg_to(a:int64, p:int64, d:int64):bool {
         let cld_f128 = py0 >= 0 && ay0 >= 0 && is_f128(py0) && types[ay0].kind == Y_CLD   // a clongdouble to an f128: they do not mix, said below as kelvinc's (#847)
         var cy:int64 = 0 - 1                             // h(c ? q : 1.0) of an f128's parameter and a clongdouble q: the choice a clongdouble, h takes f128 here, as kelvinc says it (#884), where kc said this is a number
         if nodes[d].c < 0 && overloads_of(nodes[d].t) < 2 && nodes[a].kind == N_COND && py0 >= 0 && is_f128(py0) {
-            cy = type_of(a)
+            let yb:int64 = c_number_type(nodes[a].b)    // C's type of the two arms, a clongdouble where either is one and they differ, c ? 1.0 : q too, as kelvinc's (#893)
+            let yc:int64 = c_number_type(nodes[a].c)
             if failed { return false }
-            if cy >= 0 && types[cy].kind != Y_CLD { cy = 0 - 1 }
+            let cb = yb >= 0 && types[yb].kind == Y_CLD
+            let cc = yc >= 0 && types[yc].kind == Y_CLD
+            if (cb || cc) && !(cb && cc) { cy = base_type(Y_CLD) }
         }
         if cy >= 0 || (nodes[d].c < 0 && overloads_of(nodes[d].t) < 2 && py0 >= 0 && struct_of(py0) >= 0 && ay0 >= 0 && (is_number_kind(types[ay0].kind) || types[ay0].kind == Y_BOOL) && !cld_f128) {   // takept(true) too, takes pt here, and this is bool, as kelvinc says it (#879)
             var m = name.copy()                          // C's function of the name, hidden (#223)
@@ -5240,6 +5246,32 @@ let tok_is_prefixed_zero(text:const String^):bool {
     return false
 }
 
+// whether member read n reads through a pointer to const, q^.count of
+// let q := &p of a let p, whose type kelvinc says const P (#893)
+let read_through_const(n:int64):bool {
+    let a:int64 = nodes[n].a
+    if a < 0 || nodes[a].kind != N_DEREF || nodes[a].a < 0 { return false }
+    let py:int64 = type_of(nodes[a].a)
+    return py >= 0 && types[py].kind == Y_PTR && ptr_const(py)
+}
+
+// a.count and a.size of an array parameter, the pointer C makes of it:
+// kelvinc's sentence, which it says where it reads them, before what
+// they go into is asked (#893); whether n is one
+let param_count_said(n:int64):bool {
+    if nodes[n].kind != N_FIELD || nodes[n].a < 0 || !(tok_is(nodes[n].t, "count") || tok_is(nodes[n].t, "size")) { return false }
+    let y:int64 = type_of(nodes[n].a)
+    if failed || y < 0 || types[y].kind != Y_FIXED || !(types[y].name == 0 - 2 || types[y].name == 0 - 4) { return failed }
+    var m = $"'."
+    m += tok_text(nodes[n].t)
+    m += "' is a property of arrays, and this is "
+    let w:String = type_text(y)
+    m += &w
+    m += ", a pointer: an array passed to a function is one, so its count is passed beside it"
+    gen_error(n, m.cstr)
+    return true
+}
+
 // p.count and p.isEmpty read of a struct, a union or an enum that has no
 // such member: kelvinc's sentence, P by Kelvin's name (#884), where kc
 // said P has no member 'count'; whether n is one
@@ -5247,6 +5279,7 @@ let record_count_said(n:int64, y:int64):bool {
     let t:int64 = nodes[n].t
     if nodes[n].kind != N_FIELD || !(tok_is(t, "count") || tok_is(t, "isEmpty")) { return false }
     var e = tok_is(t, "count") ? $"'.count' is a property of arrays, and this is " : $"'.isEmpty' is a property of collections and iterators, and this is "
+    if read_through_const(n) { e += "const " }           // q^.count of a const P^, kelvinc's const P (#893)
     let w:String = kelvin_type_text(y)
     e += &w
     gen_error(n, e.cstr)
@@ -5329,6 +5362,7 @@ let member_unknown(n:int64, y:int64) {
     let kind = k == Y_STRING ? $"a String" : k == Y_BYTES ? $"a Bytes" : k == Y_ARRAY ? $"an Array" : k == Y_DICT ? $"a Dictionary" : k == Y_SET ? $"a Set" : k == Y_IO ? $"an IO" : k == Y_TASK ? $"a Task" : k == Y_ITER ? $"an Iterator" : $""   // a Task's and an Iterator's, as kelvinc's (#862)
     if (k == Y_TASK || k == Y_ITER || k == Y_FN || (is_number_kind(k) && !enum_int(y))) && tok_is(t, "count") && nodes[n].kind == N_FIELD {   // read, as kelvinc says it (#862); t.count() the member's sentence; q^.count of an i64^ and a.count of a number or a bool so (#889); f.count of a function so (#891)
         var e = $"'.count' is a property of arrays, and this is "
+        if read_through_const(n) { e += "const " }       // q^.count of a const i64^, kelvinc's const i64 (#893)
         let w:String = kelvin_type_text(y)
         e += &w
         gen_error(n, e.cstr)
@@ -14547,6 +14581,8 @@ let digits_above(a:String^, b:String^):bool {
     return a^ > b^
 }
 
+var cut_fraction = false               // x op= 1.5 of an integer x: C's arithmetic cuts what it gives, as kelvinc builds it (#893)
+
 // a literal that does not fit the integer type it goes into, as kelvinc
 // says it: an integer out of the type's range, and a float with a
 // fraction, or out of the range, where an integer goes (#663)
@@ -14623,7 +14659,7 @@ let unfit_literal(n:int64, y:int64):bool {
                 i += 1
             }
         }
-        if fraction {
+        if fraction && !cut_fraction {
             var m = shown.copy()
             m += " has a fraction, and "
             m += &name
@@ -19522,7 +19558,9 @@ let gen_assign(n:int64) {
         put(" ")
         put_op(t)
         put(" ")
+        cut_fraction = compound_tok(t)                 // n += 1.5 of an i64, as kelvinc builds it (#893)
         gen_value(nodes[n].b, y)                       // (#217)
+        cut_fraction = false
         put(";\n")
     }
 }
@@ -19765,6 +19803,7 @@ let gen_is_empty(n:int64) {
     let y:int64 = type_of(a)
     if e < 0 {
         var m = $"'.isEmpty' is a property of collections and iterators, and this is "
+        if read_through_const(n) { m += "const " }       // q^.isEmpty of a const i64^, kelvinc's const i64 (#893)
         let w:String = kelvin_type_text(y)
         m += &w
         if e == 0 - 2 { m += ", a pointer: write 'p^.isEmpty' of what it points to" }

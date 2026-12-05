@@ -16712,3 +16712,16 @@ P882 to P895 confirmed, as later numbers amend them, and P897,
 Details are P897, confirmed by #892 itself.
 
 There are 2111 tests, and all pass with clang and with gcc 15.
+
+### 940. the types #892 found
+
+**User** ordered the faults #892 found in TODO.md fixed, and
+answered: a.size of an array parameter refused in both, as .count
+is.
+
+**Claude** made #893, the types: each the same of both, n += 1.5 of
+an integer built as n = n + 1.5 is.
+
+Details are provisional P898.
+
+There are 2120 tests, and all pass with clang and with gcc 15.

@@ -113,6 +113,7 @@ struct Type {
     bool is_const, is_volatile;
     bool is_atomic;    /* atomic T (#642): C's _Atomic, of a number, a bool or a pointer */
     bool is_restrict; /* T_PTR: u8^ restrict (#393), C's restrict, the pointer's own */
+    bool decayed;     /* T_PTR: an array parameter's, as C adjusts it, whose .size is the pointer's (#893) */
     bool cstr;        /* T_PTR: a cstr, immutable text (#52): const u8 behind it */
     char *cname;      /* T_BASE Array<T> (#57): its C name, _kv_array_<T>; elem is T;
                          Dictionary<K, V> (#65): _kv_dict_<K>_<V>; key is K, elem is V;
