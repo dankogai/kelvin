@@ -789,11 +789,12 @@ let scan_records() {
 }
 
 // whether token t names a struct or a union, or an enum where enums is,
-// at the top of another file than its own
+// at the top of another file than its own, or of its own after it, as
+// kelvinc sees a type written later (#894)
 let far_record(t:int64, enums:bool):bool {
     if far_records.count == 0 { return false }
     let w:int64 = far_records.get(tok_text(t), 0 - 1)
-    if w < 0 || toks[w].file == toks[t].file { return false }
+    if w < 0 || (toks[w].file == toks[t].file && w < t) { return false }
     return enums || !tok_is(w, "enum")
 }
 
@@ -805,9 +806,9 @@ let literal_type(t:int64):bool {
     if tok_is(t, "Self") { return self_name >= 0 }
     let u:int64 = scoped_type(t)
     for d in nodes {
-        if (d.kind == D_STRUCT || (d.kind == D_ENUM && d.flag == 1)) && same_text(d.t, u) { return true }   // an enum with values' too, (shape){.rect = ...} (#714)
+        if (d.kind == D_STRUCT || d.kind == D_ENUM) && same_text(d.t, u) { return true }   // an enum with values' too, (shape){.rect = ...} (#714), and C's enum, (color){1}, as kelvinc's (#894)
     }
-    return far_record(t, false)                          // one of a file imported (#550)
+    return far_record(t, true)                           // one of a file imported (#550), or written later (#894)
 }
 
 // whether token t names a struct, a union or an enum of the program, a
@@ -925,6 +926,32 @@ let own_c(t:int64, of_inline:bool) {
     if !prelude_file(f) && (own_c_at < 0 || at < own_c_at) { own_c_at = at }
 }
 
+// whether token t names a type of the C headers kelvin_prelude.h
+// includes, stddef.h's, stdint.h's and stdlib.h's, as kelvinc's
+// prelude_c_type (#894): (size_t){1} is a type in braces, as 'let
+// q:size_t' takes it
+var prelude_c_types:Dictionary<String, bool>
+
+let prelude_c_type(t:int64):bool {
+    if toks[t].kind != T_ID { return false }
+    if prelude_c_types.count == 0 {
+        let all:cstr := "size_t ptrdiff_t wchar_t max_align_t intptr_t uintptr_t intmax_t uintmax_t div_t ldiv_t lldiv_t int8_t int16_t int32_t int64_t int_least8_t int_least16_t int_least32_t int_least64_t int_fast8_t int_fast16_t int_fast32_t int_fast64_t uint8_t uint16_t uint32_t uint64_t uint_least8_t uint_least16_t uint_least32_t uint_least64_t uint_fast8_t uint_fast16_t uint_fast32_t uint_fast64_t"
+        var w = $""
+        var i = 0
+        while all[i] != 0 {
+            if all[i] as uint32 == ' ' {
+                prelude_c_types[w] = true
+                w = $""
+            } else {
+                w += all[i] as uint32
+            }
+            i += 1
+        }
+        prelude_c_types[w] = true
+    }
+    return prelude_c_types.has(tok_text(t))
+}
+
 // whether (T){ at the cursor names in T no type (#887), as kelvinc's
 // no_type_named: no type, variable or function of the program's, and no
 // C header imported nor C of the program's own written before it, where a
@@ -933,7 +960,7 @@ let no_type_literal():bool {
     if !at_word("(") || toks[pos + 1].kind != T_ID || !tok_is(pos + 2, ")") || !tok_is(pos + 3, "{") || c_headers { return false }
     let t:int64 = pos + 1
     if tok_is(t, "Self") || kept_word(t) || number_word(t) >= 0 || dollar_named(t) || local_named(t) || anon_param(t) || written_type(t) != 0 - 2 { return false }
-    if literal_type(t) || record_word(t) || program_named(t) || local_fn_named(t) >= 0 || fn_aliases.has(tok_text(t)) { return false }
+    if literal_type(t) || record_word(t) || program_named(t) || local_fn_named(t) >= 0 || fn_aliases.has(tok_text(t)) || prelude_c_type(t) { return false }   // (size_t){1} a type (#894)
     return literal_goes_on()
 }
 
@@ -952,7 +979,7 @@ let compound_ahead():bool {
         return false
     }
     if at_word("(") && toks[pos + 1].kind == T_ID && tok_is(pos + 2, ")") && tok_is(pos + 3, "{") && literal_type(pos + 1) { return true }
-    if at_word("(") && toks[pos + 1].kind == T_ID && tok_is(pos + 2, ")") && tok_is(pos + 3, "{") && c_headers && !local_named(pos + 1) && written_type(pos + 1) == 0 - 2 { return true }   // (div_t){...}, a C header's type, as kelvinc reads any name there (#729)
+    if at_word("(") && toks[pos + 1].kind == T_ID && tok_is(pos + 2, ")") && tok_is(pos + 3, "{") && (c_headers || prelude_c_type(pos + 1)) && !local_named(pos + 1) && written_type(pos + 1) == 0 - 2 { return true }   // (div_t){...}, a C header's type, as kelvinc reads any name there (#729); (size_t){1} of the prelude's headers' with none (#894)
     if at_word("(") && toks[pos + 1].kind == T_ID && (tok_is(pos + 2, "const") || tok_is(pos + 2, "volatile")) && tok_is(pos + 3, ")") && tok_is(pos + 4, "{") { return true }   // (size_t const){3}, its qualifier after it (#729)
     if at_word("(") && (number_word(pos + 1) >= 0 || tok_is(pos + 1, "bool")) && tok_is(pos + 2, ")") && tok_is(pos + 3, "{") { return true }   // (int64){1}, a number's, as kelvinc's (#524)
     if at_word("(") && tagged_word(pos + 1) && tok_is(pos + 3, ")") && tok_is(pos + 4, "{") { return true }   // (struct T){...} (#453)
@@ -5227,7 +5254,7 @@ let compound_tok(t:int64):bool {
 // whether a method's head is at token i, T.m( or point.kind.m( (#389)
 let head_method(i:int64):bool {
     type_path(i)
-    return tok_is(path_end, ".") && tok_is(path_end + 2, "(")
+    return tok_is(path_end, ".") && toks[path_end + 1].kind == T_ID && tok_is(path_end + 2, "(")   // a name: let V.%(...) is no method, kelvinc's expected ':' (#894)
 }
 
 // a function's names begin anew at its head
@@ -6904,6 +6931,13 @@ let parse_program() {
             advance()
             var more = true
             while more && !failed {                      // var a = 1, b = 2: each a global, as kelvinc's (#715)
+                if at_kind(T_ID) && tok_is(pos + 1, ".") {   // let V.%(a:V, b:V):V, no method's name: a let of V, as kelvinc's expect_p(":") (#894)
+                    var m = $"expected ':', found "
+                    let d:String = tok_desc(pos + 1)
+                    m += &d
+                    parse_error_at(pos + 1, m.cstr)
+                    break
+                }
                 let n:int64 = parse_var(0)
                 nodes[n].kind = D_GLOBAL
                 if is_let { nodes[n].flag = 1 }

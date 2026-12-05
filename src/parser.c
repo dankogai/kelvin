@@ -4543,11 +4543,29 @@ static void ns_mark(Expr *e, const char *text);
    C's, as kc's #207 has it */
 static bool c_before(Token *t);
 static bool prelude_token(Token *t);
+static bool prelude_c_type(const char *name);
 static bool no_type_named(Token *t) {
     if (t->kind != TK_IDENT || !strcmp(t->text, "Self") || record_spelled(t->text) || binding_index(t->text) >= 0 ||
-        function_named(t->text) || fn_alias(t->text))
+        function_named(t->text) || fn_alias(t->text) || prelude_c_type(t->text))
         return false;
     return !c_before(t);
+}
+
+/* whether name is a type of the C headers kelvin_prelude.h includes,
+   stddef.h's, stdint.h's and stdlib.h's (#894): (size_t){1} is a type in
+   braces, as 'let q:size_t' takes it */
+static bool prelude_c_type(const char *name) {
+    static const char *names[] = {"size_t", "ptrdiff_t", "wchar_t", "max_align_t", "intptr_t", "uintptr_t",
+                                  "intmax_t", "uintmax_t", "div_t", "ldiv_t", "lldiv_t", NULL};
+    for (int i = 0; names[i]; i++)
+        if (!strcmp(name, names[i]))
+            return true;
+    const char *p = name + (name[0] == 'u'); /* [u]int[_least|_fast]N_t */
+    if (strncmp(p, "int", 3))
+        return false;
+    p += 3;
+    p += !strncmp(p, "_least", 6) ? 6 : !strncmp(p, "_fast", 5) ? 5 : 0;
+    return !strcmp(p, "8_t") || !strcmp(p, "16_t") || !strcmp(p, "32_t") || !strcmp(p, "64_t");
 }
 
 /* whether a C header is imported, or C of the program's own written,
@@ -4573,6 +4591,7 @@ static bool declared_nowhere(Token *t) {
         is_p(&t[1], "(") || is_p(&t[1], "=") || (is_p(&t[1], ":") && (is_p(&t[-1], "(") || is_p(&t[-1], ","))) ||
         (is_p(&t[-1], "(") && is_p(&t[1], ")") && (t[2].kind == TK_IDENT || t[2].kind == TK_NUMBER)) ||
         (is_p(&t[-1], "(") && t[-2].kind == TK_IDENT && !strcmp(t[-2].text, "toBase64")) || name_known(t->text) ||
+        (is_p(&t[-1], "(") && is_kw(&t[-2], "sizeof") && is_p(&t[1], ")") && prelude_c_type(t->text)) || /* (#894) */
         record_spelled(t->text) || fn_alias(t->text) || c_before(t))
         return false; /* C's own __FILE__, a call, which may be of C's function, a place set, an argument's
                          label, (size_t)n, C's cast, b.toBase64(w)'s word and a for's binding, each as before */
@@ -8026,6 +8045,9 @@ static Expr *convert(Token *t, const char *name, Expr *v, Expr *base) {
     e->b = base;
     if (strcmp(name, "bool")) /* i64(&s) reads s's text, as i64(s) does; bool(&s) is the pointer's (#495) */
         e->a = v = owner_text_of_ref(v);
+    else if (is_string(value_type(v)) || is_bytes(value_type(v))) /* bool(s) of a String or a Bytes, never nowhere,
+                                                                       as a literal's (#894) */
+        error_at(t->pos, "bool(...) reads no text, and this text is never nowhere, so it would always be true");
     if (is_string(value_type(v)) || is_bytes(value_type(v))) {
         /* i64(line) of a String or a Bytes reads its text (#88), of one
            in a variable, as the text of one an expression gives would

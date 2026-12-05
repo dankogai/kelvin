@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #893.
+What is left, checked against the code after #894.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -60,14 +60,6 @@ What is left, checked against the code after #893.
     name:type'` at 5:5, kc's `expected ';'` at 5:6.
 
 - kc, where it differs from kelvinc, found by #892:
-  - Built by kelvinc, refused by kc:
-    - `(Nope){1.0}` and `sizeof(Late)` of a struct written after main:
-      kc's `'Nope' names no type` and C's error.
-    - `bool(s)` of a `String`: kc's C's error.
-    - A global `var gs:String = "abc"`, `let j = $"abc"` or `let
-      gx:f128 = true`: kc's C fails.
-  - Read by kc, refused by kelvinc: a method named by an operator, `let
-    V.%(a:V, b:V):V {...}`, kelvinc's `expected ':'`; kc's C fails.
   - Another sentence or place:
     - An error at a member, `if b.p {}`, `s.r + s.d`: kelvinc's at the
       `.`, kc's at the name.
@@ -115,6 +107,22 @@ What is left, checked against the code after #893.
     them, kc refuses them.
   - `h(c ? q : p)` of a `clongdouble` q and a struct p where an `f128`
     goes: C's error of kelvinc's C, kc's #223 sentence.
+- kc, where it differs from kelvinc, found by #894:
+  - A `Bytes`: `b.bool()` kelvinc's `read text in a base`, kc's `a
+    Bytes has no method 'bool'`; `b.i64` and `b.f64` built by kelvinc,
+    kc's `a Bytes has no member 'i64'`.
+  - `let gx:f128 = 'a'`, local or global: kelvinc's `'gx' is an f128,
+    and this is a number`; kc builds it, 97.0.
+  - A global `var xs:[i64] = $[]` or `= $[1, 2]`: each compiler's own
+    sentence.
+  - Written after main: `sizeof(Late.inner)` of a nested type, kelvinc's
+    8, kc's `expected ')'`; `(Late){1.0}` of a function, kelvinc's
+    `expected ')'`, kc's `names no type`.
+  - A top-level `let g` at a line's end, `let g 3` and `var g, h`:
+    kelvinc's `expected ':'`, kc's others; `let g.5(...)` kelvinc's
+    `'.5'`, kc's `'.'`.
+  - `let size_t = 3; (size_t){1}`: `expected ')'` in both, at another
+    column.
 - Both, found by #893: `h(c ? 1.0 : q)` and `h(c ? q : 1.0)` of an
   `f64` q, and `h(c ? 1 : q)` of an `i64` q, where an `f128` goes, are
   refused, each in its own words, where `h(q)` builds.
@@ -126,8 +134,6 @@ What is left, checked against the code after #893.
     works.
   - `rr^.norm()` of a `P^^`: `its member is 'p^.norm'`, a name the
     program has not.
-  - `(size_t){1}` with no header: `'size_t' names no type`, where `let
-    q:size_t` takes it as a type.
 
 ## Not ordered
 
@@ -202,24 +208,24 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #893 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #894 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P896 and P898, the details of #891 and #893, until reviewed; the
-  reviews confirmed every row to P895 and P897, a review's own detail
-  row being confirmed by that review (#675).
+- P896, P898 and P899, the details of #891, #893 and #894, until
+  reviewed; the reviews confirmed every row to P895 and P897, a review's
+  own detail row being confirmed by that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 625 programs of tests/run and examples, and
+- kc builds each of the 629 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1467 programs of tests/error in kelvinc's words
+- kc says each of the 1471 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -410,7 +416,14 @@ The numbers:
   kelvinc's #223 sentence, `n += 1.5` of an integer built, as `n = n +
   1.5` is, `rat64(1, 3) + (c ? 1.5 : 2.5)` refused as #878 has it, and
   `a.size` of an array parameter refused as `a.count` is, the user's
-  answer (#893).
+  answer (#893); what one compiler built and the other refused, #892
+  found, each the same of both: `(Nope){1.0}` and `sizeof(Late)` of a
+  struct written after main built by kc too; `bool(s)` and `s.bool` of a
+  `String` or a `Bytes` the literal's `never nowhere` sentence; a global
+  `String`, `$"..."` or `let gx:f128 = true` built by kc too; a method
+  named by an operator, `let V.%(...)`, kelvinc's `expected ':'`; and
+  `(size_t){1}` and `sizeof(size_t)`, a C type the prelude's headers
+  give, built, the user's answer (#894).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

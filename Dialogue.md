@@ -16725,3 +16725,15 @@ an integer built as n = n + 1.5 is.
 Details are provisional P898.
 
 There are 2120 tests, and all pass with clang and with gcc 15.
+
+### 941. what one compiler built and the other refused, #892 found
+
+**User** answered: (size_t){1} built, as let q:size_t takes it.
+
+**Claude** made #894, what one compiler built and the other
+refused: each the same of both; sizeof(size_t) built too, and a
+Bytes's bool the String's sentence.
+
+Details are provisional P899.
+
+There are 2128 tests, and all pass with clang and with gcc 15.

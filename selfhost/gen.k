@@ -1155,6 +1155,7 @@ let nowhere_name(t:int64):bool {
     if tok_is(t + 1, "(") || tok_is(t + 1, "=") || (tok_is(t + 1, ":") && (tok_is(t - 1, "(") || tok_is(t - 1, ","))) { return false }
     if tok_is(t - 1, "(") && tok_is(t + 1, ")") && (toks[t + 2].kind == T_ID || toks[t + 2].kind == T_NUM) { return false }
     if tok_is(t - 1, "(") && tok_is(t - 2, "toBase64") { return false }
+    if tok_is(t - 1, "(") && tok_is(t - 2, "sizeof") && tok_is(t + 1, ")") && prelude_c_type(t) { return false }   // sizeof(size_t), a type of the prelude's C headers, as kelvinc's (#894)
     var b:int64 = t - 1
     while b > 0 && ((toks[b].kind == T_ID && !tok_is(b, "in")) || tok_is(b, ",") || tok_is(b, "(")) { b -= 1 }
     if tok_is(b, "for") { return false }
@@ -7273,7 +7274,7 @@ let resolve_convert(n:int64) {
     let y:int64 = type_of(a)
     if failed || y < 0 { return }
     let k:ykind = types[y].kind
-    let text = k == Y_CSTR || k == Y_STRING || (k == Y_PTR && types[y].elem >= 0 && types[types[y].elem].kind == Y_STRING)
+    let text = k == Y_CSTR || k == Y_STRING || (k == Y_PTR && types[y].elem >= 0 && types[types[y].elem].kind == Y_STRING) || (k == Y_BYTES && tok_is(t, "bool"))   // b.bool of a Bytes, bool(b)'s sentence, as kelvinc's (#894)
     if !is_number_kind(k) && k != Y_BOOL && !enum_int(y) && !text && k != Y_PTR && k != Y_FIXED { return }
     nodes[n].kind = N_CALL
     nodes[n].a = make_node(N_ID, t)
@@ -11030,7 +11031,7 @@ let gen_converter(n:int64) {
         return
     }
     let text:bool = converter_text(v)
-    if k == Y_BOOL && text && (nodes[v].kind == N_STR || nodes[v].kind == N_TPL) {   // as kelvinc says it (#611)
+    if k == Y_BOOL && text && (nodes[v].kind == N_STR || nodes[v].kind == N_TPL || (vy >= 0 && (types[vy].kind == Y_STRING || types[vy].kind == Y_BYTES))) {   // as kelvinc says it (#611); a String's and a Bytes' too, never nowhere (#894)
         callee_error(n, "bool(...) reads no text, and this text is never nowhere, so it would always be true")
         return
     }
@@ -13655,6 +13656,7 @@ let const_init(e:int64):bool {
 // kelvinc's case_make (#725)
 let global_const(d:int64):bool {
     if nodes[d].ty >= 0 && types[nodes[d].ty].kind == Y_STRUCT && tagged_of(nodes[d].ty) >= 0 { return false }
+    if (nodes[d].ty >= 0 && types[nodes[d].ty].kind == Y_STRING) || (nodes[d].a >= 0 && nodes[nodes[d].a].kind == N_DSTR) { return false }   // a String's, whose KV_STRING_LIT is a call, as kelvinc's of an owner (#894)
     return const_init(nodes[d].a)
 }
 
@@ -16955,8 +16957,8 @@ let gen_expr_of(n:int64) {
         nodes[n].ty = 0 - 1
         gen_value(n, ty)
         nodes[n].ty = ty
-    } else if k == N_INIT && nodes[n].ty >= 0 && (types[nodes[n].ty].kind == Y_TYPEOF || types[nodes[n].ty].kind == Y_C || (types[nodes[n].ty].kind == Y_STRUCT && struct_of(nodes[n].ty) < 0 && tagged_of(nodes[n].ty) < 0 && !enum_int(nodes[n].ty))) {
-        put("((")                                        // (errno.type){7}, (const errno.type){6}, of what only C sees, as kelvinc writes it (#696)
+    } else if k == N_INIT && nodes[n].ty >= 0 && (types[nodes[n].ty].kind == Y_TYPEOF || types[nodes[n].ty].kind == Y_C || (types[nodes[n].ty].kind == Y_STRUCT && struct_of(nodes[n].ty) < 0 && tagged_of(nodes[n].ty) < 0)) {
+        put("((")                                        // (errno.type){7}, (const errno.type){6}, of what only C sees, as kelvinc writes it (#696); C's enum's, (color){1}, so (#894)
         put_ctype(nodes[n].ty)
         put("){")
         var x:int64 = nodes[n].b
@@ -27500,7 +27502,7 @@ let gen_program() {
     put("#ifndef _DARWIN_C_SOURCE\n#define _DARWIN_C_SOURCE\n#endif\n")
     put("#include <stdbool.h>\n#include <stdint.h>\n#include <string.h>\n#include <kelvin_prelude.h>\n")
     for d in decls {                                     // pthread_once of a first-use global's getter, as kelvinc includes it (#700)
-        if nodes[d].kind == D_GLOBAL && nodes[d].a >= 0 && !extern_decls.contains(d) && !thread_decls.contains(d) && !global_const(d) {
+        if nodes[d].kind == D_GLOBAL && nodes[d].a >= 0 && !extern_decls.contains(d) && !thread_decls.contains(d) && (!global_const(d) || (nodes[d].ty >= 0 && is_f128(nodes[d].ty))) {   // an f128's too, whose value of a bool is made a call later (#894)
             put("#include <pthread.h>\n")
             break
         }
