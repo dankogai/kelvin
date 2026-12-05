@@ -16749,3 +16749,13 @@ both, an error at a field in a condition at the '.'.
 Details are provisional P900.
 
 There are 2146 tests, and all pass with clang and with gcc 15.
+
+### 943. the sentences #892 found misleading in both
+
+**Claude** made #896, the sentences #892 found misleading in both:
+c.i64() of a plain enum the attribute's sentence, s.bool() of a
+cstr read it as '.bool', and rr^.norm() its member is 'rr^^.norm'.
+
+Details are provisional P901.
+
+There are 2150 tests, and all pass with clang and with gcc 15.

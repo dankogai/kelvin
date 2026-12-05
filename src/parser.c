@@ -2977,7 +2977,13 @@ static Expr *parse_postfix_steps(Expr *e) {
                                                                                   "1".bool says it (#887) */
                     error_at(name->pos, "bool(...) reads no text, and this text is never nowhere, so it would always be "
                                         "true");
-                if (is_float_name(member)) /* a float is read with no base: its attribute (#886) */
+                if (!strcmp(member, "bool") && is_string(value_type(e))) /* s.bool() of a String and $"1".bool(),
+                                                                              as "1".bool() (#896) */
+                    error_at(name->pos, "bool(...) reads no text, and this text is never nowhere, so it would always be "
+                                        "true");
+                if (is_float_name(member) || (!strcmp(member, "bool") && is_cstr(value_type(e)))) /* a float is read
+                                                                  with no base: its attribute (#886); s.bool() of a
+                                                                  cstr, whose s.bool is true where s is not nowhere (#896) */
                     error_at(name->pos, "'.%s' takes no arguments: read it as '.%s', with no parentheses", member,
                              member);
                 error_at(name->pos, "'.%s' takes no arguments: read text in a base with %s(text, base)", member,
@@ -7794,9 +7800,9 @@ static void reject_unknown_member(Expr *e, Token *name, const char *member) {
         bool record = t->kind == T_PTR && !t->cstr && el && el->kind == T_BASE && !is_text_type(t) &&
                       (strchr("scu", type_class(el, &r)) /* a C typedef's, div_t^, as kc says it (#895) */ || is_string(el) || is_bytes(el) || is_array_owner(el) ||
                        is_dict_owner(el) || is_set_owner(el) || is_io(el));
-        if (record)
+        if (record) /* rr^.norm() of a P^^ is rr^^.norm, the receiver as written (#896), where it said p^ */
             error_at(name->pos, "'.%s' of %s, a pointer: its member is '%s^.%s'", member, what,
-                     e->kind == E_IDENT ? e->text : "p", member);
+                     receiver_text(e) ? receiver_text(e) : "p", member);
         error_at(name->pos, "%s has no member '%s'", what, member);
     }
     if (t->kind == T_FUNC)
@@ -9163,9 +9169,9 @@ static bool number_attribute(Type *t, const char *member) {
     Decl *r;
     t = t ? unqualified(t) : NULL;
     if (t && t->kind == T_BASE && t->name && !strncmp(t->name, "enum ", 5)) { /* c.oct() of a plain enum (#886): an i32's
-                                                                                 but its conversions and .f128 */
-        if (!plain_enum_of(t) || is_converter(&(Token){.kind = TK_KEYWORD, .text = (char *)member}) ||
-            !strcmp(member, "f128"))
+                                                                                 but its .f128; c.i64() and c.bool() its
+                                                                                 conversions' too, as an i32's (#896) */
+        if (!plain_enum_of(t) || !strcmp(member, "f128"))
             return false;
         return number_attribute(base_type("i32", t->pos), member);
     }

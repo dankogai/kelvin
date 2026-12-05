@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #895.
+What is left, checked against the code after #896.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -103,14 +103,14 @@ What is left, checked against the code after #895.
 - Both, found by #893: `h(c ? 1.0 : q)` and `h(c ? q : 1.0)` of an
   `f64` q, and `h(c ? 1 : q)` of an `i64` q, where an `f128` goes, are
   refused, each in its own words, where `h(q)` builds.
-- Both, a sentence that misleads, found by #892:
-  - `s.bool()` of a `String` or a `cstr` variable, `$"1".bool()` and
-    `c.bool()` of a plain enum: `read text in a base with bool(text,
-    base)`.
-  - `c.i64()` of a plain enum names `i64(text, base)`, where `c.i64`
-    works.
-  - `rr^.norm()` of a `P^^`: `its member is 'p^.norm'`, a name the
-    program has not.
+- kc, where it differs from kelvinc, found by #896:
+  - `.bool` of a choice of text: kelvinc's `never nowhere` sentence of
+    `(c ? s : t).bool()` of cstr variables and of `(c ? "a" :
+    nowhere)`, which can be nowhere, and it refuses `(c ? "a" :
+    "b").bool`, which kc builds; kc's `.bool` sentence of the called
+    ones.
+  - A let's reference's type in a sentence, `let r := &p`: kelvinc's
+    `P^ const`, kc's `P^`.
 
 ## Not ordered
 
@@ -185,14 +185,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #895 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #896 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P896 and P898 to P900, the details of #891 and #893 to #895, until
+- P896 and P898 to P901, the details of #891 and #893 to #896, until
   reviewed; the reviews confirmed every row to P895 and P897, a review's
   own detail row being confirmed by that review (#675).
 
@@ -202,7 +202,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 629 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1489 programs of tests/error in kelvinc's words
+- kc says each of the 1493 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -411,7 +411,12 @@ The numbers:
   d:C.div_t = {...}` `a let needs a value`, C's error at one column, a
   local named as its parameter `'a' is declared already in this block`,
   the user's answer, an own name clashing with a module's at the
-  program's place, and `toBase64`'s whole sentence (#895).
+  program's place, and `toBase64`'s whole sentence (#895); the sentences
+  #892 found misleading in both, each true of both: `c.i64()` and
+  `c.bool()` of a plain enum #886's attribute sentence, `s.bool()` of a
+  `cstr` `read it as '.bool'`, of a `String` and `$"1"` the literal's
+  `never nowhere`, and `rr^.norm()` of a `P^^` `its member is
+  'rr^^.norm'` (#896).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

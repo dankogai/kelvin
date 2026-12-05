@@ -2526,8 +2526,8 @@ let f64_method_like(n:int64):bool {
 // .oct and .bin of an integer
 let number_attr(y:int64, t:int64):bool {
     if y < 0 { return false }
-    if enum_int(y) {                                     // c.oct() of a plain enum (#886): an i32's but its conversions and .f128, as kelvinc's
-        if number_word(t) >= 0 || tok_is(t, "bool") || tok_is(t, "f128") { return false }
+    if enum_int(y) {                                     // c.oct() of a plain enum (#886): an i32's but its .f128, as kelvinc's; c.i64() and c.bool() its conversions' too (#896)
+        if tok_is(t, "f128") { return false }
         return number_attr(base_type(Y_I32), t)
     }
     if is_f128(y) { return tok_is(t, "cstr") || tok_is(t, "typename") }   // x.cstr() of an f128, whose other attributes its module declares (#853)
@@ -3300,6 +3300,18 @@ let sequence_maker_error(n:int64, y:int64) {
 // #886); needs_type asks it first of text's (#888)
 let converter_called_error(n:int64) {
     let t:int64 = nodes[n].t
+    if tok_is(t, "bool") && nodes[n].a >= 0 {           // s.bool() of a String and $"1".bool(), as "1".bool(); of a cstr, whose s.bool is true where s is not nowhere, its attribute's (#896)
+        let ry:int64 = type_of(nodes[n].a)
+        if failed { return }
+        if ry >= 0 && types[ry].kind == Y_STRING {
+            gen_error(n, "bool(...) reads no text, and this text is never nowhere, so it would always be true")
+            return
+        }
+        if ry >= 0 && types[ry].kind == Y_CSTR {
+            gen_error(n, "'.bool' takes no arguments: read it as '.bool', with no parentheses")
+            return
+        }
+    }
     let w:String = short_number(t)
     var m = $"'."
     m += &w
@@ -5360,8 +5372,8 @@ let member_unknown(n:int64, y:int64) {
             m += "' of "
             m += &w                                      // P^ and const P^ by Kelvin's names, as kelvinc spells it now (#879), where kc said struct const P^
             m += ", a pointer: its member is '"
-            let a:int64 = nodes[n].a
-            if nodes[a].kind == N_ID { m += tok_text(nodes[a].t) } else { m += "p" }
+            let rt:String = receiver_text(nodes[n].a)      // rr^.norm() of a P^^ is rr^^.norm, the receiver as written, as kelvinc's (#896), where it said p^
+            if rt.count > 0 { m += &rt } else { m += "p" }
             m += "^."
             m += tok_text(t)
             m += "'"
