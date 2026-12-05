@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #891.
+What is left, checked against the code after #892.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -59,6 +59,75 @@ What is left, checked against the code after #891.
   - `P{x:1.0}` as a statement: kelvinc's `declarations are written 'var
     name:type'` at 5:5, kc's `expected ';'` at 5:6.
 
+- kc, where it differs from kelvinc, found by #892:
+  - A type given or inferred:
+    - `let y = -(-n)`, `~(~n)`, `-(d * 2)`: kelvinc's `'y' needs a
+      type`; kc infers it.
+    - `let q:pt = c ? true : false`: kelvinc's `this is a number`, kc's
+      `this is bool`.
+    - `var f:fig = green`, a plain enum's enumerator where an enum with
+      values goes: kelvinc's `this is a number`, kc's `this is color`.
+    - `q^.count` of `let q := &p`: kelvinc's `const P`, kc's `P`.
+    - `h(c ? 1.0 : q)` of a `clongdouble` q where an `f128` goes:
+      kelvinc's `h takes f128 here`, kc's `this is a number`.
+    - `return a.size` of an array parameter where a `cstr` goes:
+      kelvinc's `u64`, kc's `i64`.
+  - Built by kelvinc, refused by kc:
+    - `x += 1.5` of an `i64`, `i32`, `i128` or `u128`: kelvinc cuts it
+      to 1; kc's `1.5 has a fraction`.
+    - `rat64(1, 3) + (c ? 1.5 : 2.5)`: kelvinc cuts 1.5 and prints
+      (4/3); kc's `'+' of rat64 takes an i64 here`.
+    - `a.size` of a parameter `a:[f64](2)`: kelvinc prints the
+      pointer's 8; kc's sentence of a pointer.
+    - `(Nope){1.0}` and `sizeof(Late)` of a struct written after main:
+      kc's `'Nope' names no type` and C's error.
+    - `bool(s)` of a `String`: kc's C's error.
+    - A global `var gs:String = "abc"`, `let j = $"abc"` or `let
+      gx:f128 = true`: kc's C fails.
+  - Read by kc, refused by kelvinc: a method named by an operator, `let
+    V.%(a:V, b:V):V {...}`, kelvinc's `expected ':'`; kc's C fails.
+  - Another sentence or place:
+    - An error at a member, `if b.p {}`, `s.r + s.d`: kelvinc's at the
+      `.`, kc's at the name.
+    - A global `let gx:cstr = 1.5`: kelvinc's `assign it with ':='`,
+      kc's `this is a number`.
+    - `true.pretty(2)`: kelvinc's `a value kelvinc cannot see`, kc's
+      `whose text is '.cstr'`.
+    - `(!t)++`: C's `not assignable`, kc's `'++' is for pointers`.
+    - `let f(p:P):cstr { p.size }`: C's error, kc's `'f' returns a
+      cstr`.
+    - `(const char *)s` and `(void *)s`: kelvinc's `'char'` and
+      `'void'` sentences, kc's of a pointer type; `let s = "a"; (char
+      *)s` kelvinc's `assign it with ':='` before.
+    - `(shape.inner){1.0}`, `(Array<i64>)`, `(Set<i64>)` and
+      `(Array<i64>)(3)`: kelvinc's `C casts are not Kelvin`, kc's
+      others.
+    - `rr.nosuch()` and `rr.norm()` of a `P^^` or an `i64^^`: kelvinc's
+      `P^^ has no member`, kc's `this method is not known`.
+    - `p.quot` of a `div_t^`: kelvinc's `has no member 'quot'`, kc's
+      `its member is 'p^.quot'`.
+    - `let d:C.div_t = {.quot = 3}`: kelvinc's `a let needs a value`,
+      kc's `expected ';'`.
+    - C's error at another column: `c ? "a" : 0.5` where an `f128`
+      goes, `{.p.x = 1.0, "a"}`, `d.nosuch + 1` and `p^.nosuch` of a C
+      struct.
+    - A local named as its parameter: C's redefinition, `const
+      int32_t` in kelvinc's C, `int32_t` in kc's.
+    - An own `prime_u64` with `<Prime>`, or an own `struct BigFloat`:
+      the place said differs.
+    - `b.toBase64(nope)`: kc's sentence without kelvinc's `url` and
+      `nopad`.
+- Both, a sentence that misleads, found by #892:
+  - `s.bool()` of a `String` or a `cstr` variable, `$"1".bool()` and
+    `c.bool()` of a plain enum: `read text in a base with bool(text,
+    base)`.
+  - `c.i64()` of a plain enum names `i64(text, base)`, where `c.i64`
+    works.
+  - `rr^.norm()` of a `P^^`: `its member is 'p^.norm'`, a name the
+    program has not.
+  - `(size_t){1}` with no header: `'size_t' names no type`, where `let
+    q:size_t` takes it as a type.
+
 ## Not ordered
 
 Larger than a fix, each waiting for the user's word.
@@ -90,8 +159,9 @@ Looked at and decided, or the same in both compilers: no item to do.
   being sound; a name read before its own `let` in the function; and
   a name beginning `__`, C's `__LINE__` (#890).
 - `println(stdout)` and `println(EOF)` with no C header imported are
-  `'stdout' is declared nowhere`, where the prelude's own headers had
-  them built: a program names its C (#890).
+  `'stdout' is declared nowhere`, where an imported module's headers
+  had them built and C's error came otherwise: a program names its C
+  (#890).
 
 - A `BigFloat` has no -0.0, as a rational has no negative zero:
   `atan2` of a `y` of -0.0 is a `y` of 0, where C's keeps the sign
@@ -131,24 +201,24 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #891 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #892 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 to P896, the details of #877 to #891, until reviewed; the
-  reviews confirmed every row to P881, and a review's own detail row is
-  confirmed by that review (#675).
+- P896, the detail of #891, until reviewed; the reviews confirmed every
+  row to P895 and P897, a review's own detail row being confirmed by
+  that review (#675).
 
 ## Resolved
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 620 programs of tests/run and examples, and
+- kc builds each of the 623 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1452 programs of tests/error in kelvinc's words
+- kc says each of the 1460 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -391,8 +461,8 @@ The numbers:
   - found with them: braces as an arm of a choice, a list in both;
     braces given to an overloaded function; and a parameter that no
     `,` or `)` follows (#808).
-- The reviews of the detail rows, P662 to P881: #664, #666, #670, #673
+- The reviews of the detail rows, P662 to P895 and P897: #664, #666, #670, #673
   to #675, #679, #691, #709, #723, #731, #735, #739, #745, #751, #759,
   #765, #770, #775, #778, #782, #785, #788, #790, #793, #797, #802,
   #805, #809, #817, #822, #827, #845, #852, #855, #857, #860, #863,
-  #866, #868, #871, #873 and #876.
+  #866, #868, #871, #873, #876 and #892.

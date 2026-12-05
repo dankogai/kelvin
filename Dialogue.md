@@ -16694,3 +16694,21 @@ const where kelvinc's does.
 Details are provisional P896.
 
 There are 2100 tests, and all pass with clang and with gcc 15.
+
+### 939. The review, batch 53
+
+**User:** review P882 to P895
+
+**Claude** built both compilers at #876 and at each of #877 to
+#890 and gave them the rows' statements, each as they say, but
+for four rows of details and two rows whose words were wrong, which
+it amended. Where the runs left off it tried choices and unaries,
+rationals beside floats, members through pointers, C casts, a
+type's member and names declared nowhere and later. It listed the
+faults found in TODO.md, kept eleven tests and made the review #892:
+P882 to P895 confirmed, as later numbers amend them, and P897,
+#892's own row, confirmed by #892.
+
+Details are P897, confirmed by #892 itself.
+
+There are 2111 tests, and all pass with clang and with gcc 15.
