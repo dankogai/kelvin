@@ -812,6 +812,7 @@ static void check_typed_value(Expr *v, Type *want, const char *lead, Pos pos);
 static bool literal_to_f128(Expr *v, Type *want);
 static bool f128_converted(Expr *v, Type *want, const char *lead, Pos pos);
 static const char *number_beside_f128(Type *t);
+static bool cld_choice(Expr *x); /* (#897) */
 static void make_f128(Expr *x);
 static Expr *convert(Token *t, const char *name, Expr *v, Expr *base);
 static Decl *choose_among(List *cands, Expr **args, int nargs, List *maybe, Pos pos, const char *what);
@@ -9483,6 +9484,11 @@ static void resolve_call_of(Expr *call) {
             Type *t = ((Var *)only->params.data[k])->type;
             if (f128_converted(x, t, strfmt("'%s' of '%s' is", ((Var *)only->params.data[k])->name, callee->text), x->pos))
                 continue; /* h(n) of an f128's parameter (#844) */
+            if (is_f128(t) && !strchr(callee->text, '.') && cld_choice(x))
+                error_at(x->pos,
+                         "%s takes f128 here, and this is clongdouble: C's function of the name is not called where a "
+                         "Kelvin function has it (#223); declare C's beside it, as in 'let %s(x:f64):f64'",
+                         callee->text, callee->text); /* h(c ? q : p) of a clongdouble q and a P p, as kc says it (#897) */
             bare_tags = true;
             if (record_mismatch(x, t) && strchr(callee->text, '.'))
                 error_at(x->pos, "%s takes %s here, and this is %s", callee->text, kelvin_type(t), arg_text(x));
@@ -9733,6 +9739,17 @@ static void make_f128(Expr *x) {
     resolve_call(x);
 }
 
+/* whether x is a choice of which one arm only is a clongdouble, c ? q : p of a struct p, which kc names a
+   clongdouble where an f128 goes (#897); C's error before */
+static bool cld_choice(Expr *x) {
+    if (x->kind != E_TERNARY || (x->op && !strcmp(x->op, "coalesce")) || !x->b || !x->c)
+        return false;
+    Type *b = arg_type(x->b), *c = arg_type(x->c);
+    const char *nb = number_beside_f128(b), *nc = number_beside_f128(c);
+    bool cb = nb && !strcmp(nb, "clongdouble"), cc = nc && !strcmp(nc, "clongdouble");
+    return cb != cc;
+}
+
 /* x made a value of want in its place (#844), the user's answer, conversions as an f64's: the call T(x) of want's
    name, f128(n) of a number where an f128 goes and f64(x), i32(x), bool(x) of an f128 where a number goes */
 static void make_converted(Expr *x, Type *want) {
@@ -9758,6 +9775,16 @@ static bool f128_converted(Expr *v, Type *want, const char *lead, Pos pos) {
     want = want ? unqualified(want) : NULL;
     if (!vt && want && is_f128(want) && seen_bool(v)) /* true, a < b, !b (#846): a bool by its shape, f128(b) as a variable's */
         vt = base_type("bool", v->pos);
+    if (!vt && want && is_f128(want) && v->kind == E_LITERAL && v->text && v->text[0] == '\'')
+        vt = base_type("u8", v->pos); /* let x:f128 = 'a', a character a u8, f128('a'), as an f64's 97.0 (#897), as kc builds it */
+    if (!vt && want && is_f128(want) && v->kind == E_TERNARY && !(v->op && !strcmp(v->op, "coalesce"))) {
+        /* c ? 1.0 : q of an f64 q, c ? 1 : n of an i64: C's type of its arms, f128(c ? 1.0 : q), as h(q) (#897), where
+           both refused it; a clongdouble's arm as before */
+        Type *ct = arg_type(v);
+        const char *cn = number_beside_f128(ct), *bn = number_beside_f128(arg_type(v->b)),
+                   *nc = number_beside_f128(arg_type(v->c)); /* each arm a number, no bool, as kc's c_number_type */
+        vt = cn && bn && nc && strcmp(cn, "clongdouble") ? ct : NULL;
+    }
     if (!vt && want && is_f128(want) && !literal_arithmetic(v)) /* d * 2 of an f64, of the one type C would see; 0.1 + 0.2 of literals alone stays an error (#813) */
         vt = arithmetic_type(v);
     if (!vt || !want)
@@ -9812,6 +9839,7 @@ static void f128_beside(Expr *e, const char *op, Expr *a, Expr *b, Type **ta, Ty
 }
 
 static void reject_unfit_literal(Expr *x, Type *target);
+static bool unfit_cut; /* x op= 1.5 of an integer x: C cuts the fraction of what it reckons, as kc's cut_fraction (#897) */
 static bool f128_literal_form(Expr *v);
 static int number_rank(const char *n);
 static Type *seen_number_type(Expr *e);
@@ -12242,6 +12270,14 @@ static Expr *assign_to(Expr *lhs, bool ok) {
                 error_at(e->b->pos, "'%s 0' divides an integer by zero, which has no value: C leaves it undefined",
                          t->text);
             pick_overload(e->b, target_type(lhs));
+            /* n += 300 of an i8, n += 1e30 of an i64: refused as let x:i8 = 300 is (#663), the user's answer, as kc
+               says it (#897), where kelvinc built them; n += 1.5 still built, and a power's or a shift's count is no n */
+            if (strcmp(t->text, "=") && strcmp(t->text, ":=") && strcmp(t->text, "**=") && strcmp(t->text, "<<=") &&
+                strcmp(t->text, ">>=")) {
+                unfit_cut = true;
+                reject_unfit_literal(e->b, target_type(lhs));
+                unfit_cut = false;
+            }
             if (!strcmp(t->text, ":="))
                 e->b = drop_cstr(e->b, target_type(lhs));
             if (!strcmp(t->text, "="))
@@ -13390,7 +13426,7 @@ static void reject_unfit_literal(Expr *x, Type *target) {
     const char *lt = literal_type(lit);
     char *text = strfmt("%s%s", neg ? "-" : "", lit->text);
     if (wide) {
-        if (lt && !strcmp(lt, "f64") && strtold(lit->text, NULL) != floorl(strtold(lit->text, NULL)))
+        if (lt && !strcmp(lt, "f64") && strtold(lit->text, NULL) != floorl(strtold(lit->text, NULL)) && !unfit_cut)
             error_at(x->pos, "%s has a fraction, and %s has none: write an integer", text, t->name);
         /* and its range, as an i64's (#887): of the literal's digits, as kc reckons them */
         bool i = t->name[0] == 'i';
@@ -13415,7 +13451,7 @@ static void reject_unfit_literal(Expr *x, Type *target) {
     unsigned long long mag;
     if (lt && !strcmp(lt, "f64")) { /* 1.5 where an integer goes */
         long double v = strtold(lit->text, NULL);
-        if (v != floorl(v))
+        if (v != floorl(v) && !unfit_cut)
             error_at(x->pos, "%s has a fraction, and %s has none: write an integer", text, ints[k].name);
         if (v >= 18446744073709551616.0L)
             error_at(x->pos, "%s", range);
@@ -14087,6 +14123,17 @@ static bool seen_arithmetic(Expr *e) {
     return t && t->kind == T_BASE && strcmp(t->name, "bool");
 }
 
+/* a size C's size_t holds, sizeof(n), s.count, a size_t variable, or -, + or ~ of one: -(sizeof(n)) is a size_t, as
+   sizeof(n) is (#897), where kelvinc said it needs a type and kc inferred an i64 */
+static bool size_operand(Expr *e) {
+    if (e->kind == E_PREFIX)
+        return (!strcmp(e->op, "-") || !strcmp(e->op, "+") || !strcmp(e->op, "~")) && size_operand(e->a);
+    if (e->kind == E_BINARY || e->kind == E_TERNARY)
+        return false;
+    Type *t = arg_type(e);
+    return t && t->kind == T_BASE && !strcmp(t->name, "size_t");
+}
+
 /* the integer literals of arithmetic of literals, each made an i64, so
    that C reckons 65536 * 65536 in 64 bits, as the i64 it infers (#385) */
 static void widen_literals(Expr *e) {
@@ -14140,6 +14187,8 @@ static Type *inferred_type(Expr *e, Pos pos) {
        them (#877); of an i8, a u16 or a bool, C's int, they are not */
     if (e->kind == E_PREFIX && (!strcmp(e->op, "-") || !strcmp(e->op, "+") || !strcmp(e->op, "~"))) {
         static const char *kept[] = {"i32", "u32", "i64", "u64", "i128", "u128", "f32", "f64", "clongdouble", NULL};
+        if (size_operand(e->a))
+            return base_type("size_t", pos); /* -(sizeof(n)) (#897) */
         Type *t = value_type(e->a);
         /* of a unary or arithmetic in parentheses, -(-n), -(d * 2), the type C's arithmetic gives it, as kc
            infers it (#893) */
@@ -19643,6 +19692,7 @@ static Expr *optional_of(Expr *v, Type *target, Pos pos) {
            are what return and a declaration take */
         v->b = optional_of(v->b, target, v->b->pos);
         v->c = optional_of(v->c, target, v->c->pos);
+        v->is_bool = false; /* c ? true : false of an i64?: a T? now, no bool C promotes (#897), where C's error came */
         return v;
     }
     Expr *e = new_expr(E_CALL, pos);

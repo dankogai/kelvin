@@ -16759,3 +16759,16 @@ cstr read it as '.bool', and rr^.norm() its member is 'rr^^.norm'.
 Details are provisional P901.
 
 There are 2150 tests, and all pass with clang and with gcc 15.
+
+### 944. the types and values #893 and #894 found
+
+**User** answered: n += 300 of an i8 is refused in both, as let
+x:i8 = 300 is.
+
+**Claude** made #897, the types and values: a unary of a size a
+size_t, h(c ? 1.0 : q) built where an f128 goes, and let gx:f128 =
+'a' built.
+
+Details are provisional P902.
+
+There are 2157 tests, and all pass with clang and with gcc 15.

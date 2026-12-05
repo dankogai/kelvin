@@ -3264,6 +3264,34 @@ let unary_promoted(v:int64):bool {
     return tok_is(nodes[v].t, "~") && is_float_kind(k)
 }
 
+// a size C's size_t holds, sizeof(n), s.count, a size_t variable, or -,
+// + or ~ of one: -(sizeof(n)) is a size_t, as sizeof(n) is, as kelvinc
+// infers it (#897), where kc said an i64
+let size_t_value(v:int64):bool
+let size_unary(v:int64):bool {
+    let k:nkind = nodes[v].kind
+    if k == N_UNARY { return (tok_is(nodes[v].t, "-") || tok_is(nodes[v].t, "+") || tok_is(nodes[v].t, "~")) && size_unary(nodes[v].a) }
+    if k == N_BIN || k == N_COND { return false }
+    if size_t_value(v) { return true }
+    let y:int64 = type_of(v)
+    return !failed && y >= 0 && types[y].kind == Y_STRUCT && types[y].name >= 0 && tok_is(types[y].name, "size_t")
+}
+
+// arithmetic of a character, a bool or a sizeof, -('a' + 1), -(n + true),
+// whose unary kelvinc infers no type of, as of 'a' + 1 (#897)
+let unseen_arith(v:int64):bool {
+    let k:nkind = nodes[v].kind
+    if k == N_CHAR || k == N_SIZEOF { return true }
+    if k == N_UNARY { return (tok_is(nodes[v].t, "-") || tok_is(nodes[v].t, "+") || tok_is(nodes[v].t, "~")) && unseen_arith(nodes[v].a) }
+    if k == N_BIN {
+        let t:int64 = nodes[v].t
+        if !(tok_is(t, "+") || tok_is(t, "-") || tok_is(t, "*") || tok_is(t, "/") || tok_is(t, "%") || tok_is(t, "<<") || tok_is(t, ">>") || tok_is(t, "&") || tok_is(t, "|") || tok_is(t, "~")) { return false }
+        return unseen_arith(nodes[v].a) || unseen_arith(nodes[v].b)
+    }
+    let y:int64 = type_of(v)
+    return !failed && y >= 0 && types[y].kind == Y_BOOL
+}
+
 // v(1) of a variable v of no function type, kelvinc's sentence at the
 // name (#620, #683); and of a name that is a function's too
 let var_called_error(f:int64) {
@@ -4923,11 +4951,12 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
     if !number_lit && untyped_arith(v) && !is_number_kind(wk) && wk != Y_BOOL && wk != Y_FIXED && wk != Y_ARGV && !(wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0) && !tagged_plain) {   // where a struct or an owner goes too (#788)
         let ay:int64 = type_of(v)
         if failed { return false }
-        arith = ay >= 0 && (is_number_kind(types[ay].kind) || types[ay].kind == Y_BOOL)
+        arith = ay >= 0 && (is_number_kind(types[ay].kind) || types[ay].kind == Y_BOOL || (k == N_COND && enum_int(ay)))   // c ? red : 1 of a plain enum's enumerator, a number, as kelvinc says it (#897), where C's error came
     }
     let c_tag:bool = wk == Y_STRUCT && (types[want].elem == 0 - 2 || types[want].elem == 0 - 3)   // struct nope, union u written: no number nor text, as kelvinc says it (#689)
     let tagged_typed = wk == Y_STRUCT && tagged_of(want) >= 0 && value_case(want) < 0 && !number_lit && !text_lit && k != N_BOOL   // var f:fig = d of an f64 variable: 'f' is a fig, and this is f64, as kelvinc says it (#887), which was C's error
-    if wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0) && !(c_tag && (number_lit || text_lit)) && !tagged_lit && !tagged_typed { return true }   // C's, a plain enum, an enum with values
+    let plain_want = wk == Y_STRUCT && enum_int(want)   // var c:color = fig.circle(1.0), = p, = "a": a plain enum takes a number, as kelvinc says it (#897), where C's error came
+    if wk == Y_STRUCT && (struct_of(want) < 0 || tagged_of(want) >= 0) && !(c_tag && (number_lit || text_lit)) && !tagged_lit && !tagged_typed && !plain_want { return true }   // C's, an enum with values
     var y:int64 = 0 - 1
     let null = k == N_NULL && tok_is(nodes[v].t, "nowhere") && wk != Y_PTR && wk != Y_CSTR && wk != Y_FIXED && wk != Y_ARGV   // nowhere where no pointer goes is an any^, as kelvinc says it (#764)
     if null { y = type_of_kind(Y_PTR, base_type(Y_VOID), 0 - 1) }
@@ -4938,14 +4967,15 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
         y = psum
     } else if !number_lit && !text_lit && !null && !arith && !truth {
         let row = k == N_INDEX && !is_slice(v) && type_of(nodes[v].a) >= 0 && types[type_of(nodes[v].a)].kind == Y_FIXED && types[types[type_of(nodes[v].a)].elem].kind == Y_FIXED   // a[1] of an array of arrays, an array (#736)
-        if k != N_ID && k != N_FIELD && k != N_CAST && k != N_DSTR && k != N_CALL && !(k == N_COND && choice_typed(v)) && !row && !(k == N_TPL && wk == Y_STRING && nodes[v].flag != 1) && !(k == N_ADDR && (wk == Y_PTR || is_number_kind(wk) || wk == Y_BOOL || wk == Y_STRING || wk == Y_STRUCT || wk == Y_CSTR || wk == Y_TASK)) { return true }   // a template that is a cstr where a String goes, as a cstr variable (#749); &x where a pointer goes, a let's borrow told (#784)
+        if k != N_ID && k != N_FIELD && k != N_CAST && k != N_DSTR && k != N_CALL && !(k == N_COND && choice_typed(v)) && !row && !(k == N_TPL && wk == Y_STRING && nodes[v].flag != 1) && !(k == N_ADDR && (wk == Y_PTR || is_number_kind(wk) || wk == Y_BOOL || wk == Y_STRING || wk == Y_STRUCT || wk == Y_CSTR || wk == Y_TASK)) && !(k == N_TPL && plain_want) && !(k == N_METHOD && plain_want) { return true }   // a template that is a cstr where a String goes, as a cstr variable (#749); &x where a pointer goes, a let's borrow told (#784)
         if k == N_ID && (is_case_word(v) || (var_type(nodes[v].t) < 0 && fn_named(nodes[v].t) < 0)) { return true }
+        if k == N_FIELD && plain_want && tagged_named(nodes[v].a) >= 0 && (case_named(tagged_named(nodes[v].a), nodes[v].t) ?? 0 - 1) >= 0 && nodes[case_named(tagged_named(nodes[v].a), nodes[v].t) ?? 0].ty >= 0 { return true }   // fig.circle with no value: its own sentence, as kelvinc's (#888)
         y = type_of(v)                                   // a function's own name too, 'n' is an i64, and this is ((i64):i64):i64, as kelvinc says it (#764), where it was C's error
         if failed { return false }
         if y < 0 { return true }
         let k0:ykind = types[y].kind
         if k0 == Y_C || k0 == Y_VOID || k0 == Y_TYPEOF || k0 == Y_PARAM { return true }
-        if k0 == Y_STRUCT && (tagged_of(y) >= 0 || (struct_of(y) < 0 && !enum_int(y))) { return true }
+        if k0 == Y_STRUCT && !(plain_want && tagged_of(y) >= 0 && some_type(y) < 0) && (tagged_of(y) >= 0 || (struct_of(y) < 0 && !enum_int(y))) { return true }   // an enum with values where a plain enum goes is said (#897)
     }
     let yk:ykind = y >= 0 ? types[y].kind : Y_C
     let number = number_lit || truth || arith || (y >= 0 && (is_number_kind(yk) || yk == Y_BOOL || enum_int(y)))
@@ -4966,7 +4996,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
         value_error(v, m.cstr)
         return false
     }
-    if is_number_kind(wk) || wk == Y_BOOL {
+    if is_number_kind(wk) || wk == Y_BOOL || plain_want {   // a plain enum's (#897)
         ok = number
     } else if wk == Y_STRING {
         ok = text_lit || yk == Y_STRING                  // text written, or a String: a cstr variable is 't' is a String, and this is cstr, as kelvinc says it (#749)
@@ -4990,6 +5020,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
     if ok { return true }
     var m = lead^.copy()
     var w:String = kelvin_type_text(want)
+    let at:int64 = plain_want && k == N_METHOD && tagged_named(nodes[v].a) >= 0 ? nodes[v].a : v   // fig.circle(1.0) at fig, as kelvinc says it (#897)
     if c_tag {                                           // struct nope, as written (#689)
         var tw = types[want].elem == 0 - 2 ? $"struct " : $"union "
         tw += &w
@@ -5017,7 +5048,7 @@ let typed_value_ok(v:int64, want:int64, lead:const String^):bool {
         m += k == N_ID ? tok_text(nodes[v].t) : $"x"
         m += "'"
     }
-    value_error(v, m.cstr)
+    value_error(at, m.cstr)
     return false
 }
 
@@ -6820,6 +6851,7 @@ let f128_typable(v:int64):bool {
     return !(k == N_ID && var_type(nodes[v].t) < 0)
 }
 
+let choice_number_type(v:int64):int64                // a prototype: f128_side_type asks it (#897)
 // the type of v where y goes, as kelvinc's f128_converted sees it (#844):
 // an operator of a struct settled first; arithmetic C reckons of the one
 // type it is of, where an f128 goes, and none of literals alone, 0.1 +
@@ -6829,11 +6861,27 @@ let f128_side_type(v:int64, y:int64):int64 {
     if failed { return 0 - 1 }
     if is_f128(y) && bool_shape(v) { return base_type(Y_BOOL) }   // a < b, !b (#846): a bool by its shape, f128(b), as kelvinc's
     if untyped_arith(v) {
-        if nodes[v].kind == N_COND { return 0 - 1 }      // c ? q : 1.0, a choice kelvinc types not: no type, a number, as kelvinc's arithmetic_type has it (#881), where kc took q's
+        if nodes[v].kind == N_COND { return is_f128(y) ? choice_number_type(v) : 0 - 1 }   // c ? q : 1.0, a choice kelvinc types not: no type, a number, as kelvinc's arithmetic_type has it (#881), where kc took q's; where an f128 goes C's type of its arms, f128(c ? 1.0 : q), as h(q) (#897)
         if !is_f128(y) || literal_arith(v) != 0 { return 0 - 1 }
         return arith_one_type(v)
     }
     return type_of(v)
+}
+
+// C's type of the arms of the choice v, c ? 1.0 : q an f64, c ? 1 : n of
+// an i64 an i64, as kelvinc's arg_type has it (#897); -1 where an arm is
+// no number or a clongdouble, whose choice is said as before
+let choice_number_type(v:int64):int64 {
+    let a:int64 = c_number_type(nodes[v].b)
+    let b:int64 = c_number_type(nodes[v].c)
+    if failed || a < 0 || b < 0 { return 0 - 1 }
+    let ak:ykind = types[a].kind
+    let bk:ykind = types[b].kind
+    if ak == Y_CLD || bk == Y_CLD { return 0 - 1 }
+    if ak == Y_F64 || bk == Y_F64 { return base_type(Y_F64) }
+    if ak == Y_F32 || bk == Y_F32 { return base_type(Y_F32) }
+    if !is_int_kind(ak) || !is_int_kind(bk) { return 0 - 1 }
+    return usual_int(promoted_int(a), promoted_int(b))
 }
 
 // whether v and y are an f128 and a clongdouble, one each way (#844), and
@@ -17219,7 +17267,8 @@ let inferred(n:int64):int64 {
         }
         if failed { return -1 }
     }
-    if k == N_UNARY && !tok_is(nodes[v].t, "!") && unary_promoted(v) {   // -x of an i8, a bool or a character, C's int, and ~d of an f64: no type, as kelvinc says it (#877)
+    if k == N_UNARY && size_unary(v) { return size_t_type() }   // -(sizeof(n)), a size_t, as kelvinc infers it (#897)
+    if k == N_UNARY && !tok_is(nodes[v].t, "!") && (unseen_arith(nodes[v].a) || unary_promoted(v)) {   // -(-'a'), -('a' + 1): no type, as kelvinc says it (#897)   // -x of an i8, a bool or a character, C's int, and ~d of an f64: no type, as kelvinc says it (#877)
         needs_type(n)
         return -1
     }
