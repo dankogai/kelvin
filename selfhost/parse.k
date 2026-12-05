@@ -180,6 +180,7 @@ var sets:$[int64]          // every Set type, so (#274)
 var fn_types:$[int64]      // every function type, so (#428)
 var pos:int64              // the next token
 var c_headers:bool         // whether a C header is imported: then a name kc does not know is C's (#207)
+var own_c_at:int64 = 0 - 1    // the token of the first C header or C of the program's own files, as kelvinc's c_before (#890)
 var self_name:int64 = 0 - 1    // the token of the type whose method is being read, for Self (#213)
 var nested_of:Dictionary<String, int64>    // a type defined in a struct (#389), by its C name, point__kind: its token, of that name
 var outer_of:Dictionary<String, int64>     // and the token of the struct it is defined in
@@ -908,6 +909,20 @@ let literal_goes_on():bool {
     let p:int64 = binding_power()                        // a binary operator after it goes on too
     pos = back
     return p > 0
+}
+
+// C at token t, a header imported or #inline C, where of_inline: the first of
+// the program's own files is kept, and of a module's #inline C, which comes
+// with it, its #import's, as kelvinc's c_before reads it (#890)
+let own_c(t:int64, of_inline:bool) {
+    var f:int64 = toks[t].file
+    var at:int64 = t
+    if prelude_file(f) || (!of_inline && file_by[f] >= 0) { return }
+    while file_by[f] >= 0 {
+        at = file_by[f]
+        f = toks[at].file
+    }
+    if !prelude_file(f) && (own_c_at < 0 || at < own_c_at) { own_c_at = at }
 }
 
 // whether (T){ at the cursor names in T no type (#887), as kelvinc's
@@ -2450,6 +2465,7 @@ let parse_listed():int64 {
         return make_node(S_BLOCK, pos)
     }
     c_headers = true
+    own_c(pos, true)                                     // (#890)
     return make_node(S_INLINE, advance())
 }
 let parse_typed(is_let:int64):int64
@@ -6718,6 +6734,7 @@ let parse_program() {
         if at_word("static_assert") || at_word("_Static_assert") {
             decls += parse_assert(D_ASSERT)             // (#394)
         } else if at_kind(T_INLINE) {                    // C of the program's own, written where it stands (#727)
+            own_c(pos, true)                             // (#890)
             decls += make_node(D_INLINE, advance())
             c_headers = true                             // what it declares is C's, as a header's (#207)
         } else if at_kind(T_IMPORT) {
@@ -6725,6 +6742,7 @@ let parse_program() {
             if tok_is(nodes[n].t, "<IO>") { nodes[n].flag = 1 }
             if is_header(nodes[n].t) {
                 nodes[n].flag = 2                   // a C header, as C (#207)
+                own_c(nodes[n].t, false)            // (#890)
                 c_headers = true
             }
             decls += n

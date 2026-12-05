@@ -1141,6 +1141,70 @@ let name_known_text(s:const String^):bool {
     return fn_names.get(name, -1) >= 0 || global_names.get(name, -1) >= 0 || struct_names.get(name, -1) >= 0 || enum_names.get(name, -1) >= 0 || enumerators.get(name, -1) >= 0
 }
 
+// whether the name at token t, where a value is read, is declared nowhere
+// (#890), as kelvinc's declared_nowhere: no variable, function or type kc
+// knows, no C before it in the program's own files, and no let, var or
+// parameter of it anywhere in its function, out of scope or later, where
+// C's error stays; nor C's own __FILE__, a
+// call, which may be of C's function, a place set, an argument's label,
+// (size_t)n, C's cast, b.toBase64(w)'s word, a for's binding, none, print
+// or println
+let nowhere_name(t:int64):bool {
+    let f:int64 = toks[t].file
+    if toks[t].kind != T_ID || file_by[f] >= 0 || prelude_file(f) || (own_c_at >= 0 && own_c_at < t) || tok_is(t, "_") || kept_word(t) || number_word(t) >= 0 { return false }   // i64.max, a keyword, as kelvinc's
+    if tok_is(t + 1, "(") || tok_is(t + 1, "=") || (tok_is(t + 1, ":") && (tok_is(t - 1, "(") || tok_is(t - 1, ","))) { return false }
+    if tok_is(t - 1, "(") && tok_is(t + 1, ")") && (toks[t + 2].kind == T_ID || toks[t + 2].kind == T_NUM) { return false }
+    if tok_is(t - 1, "(") && tok_is(t - 2, "toBase64") { return false }
+    var b:int64 = t - 1
+    while b > 0 && ((toks[b].kind == T_ID && !tok_is(b, "in")) || tok_is(b, ",") || tok_is(b, "(")) { b -= 1 }
+    if tok_is(b, "for") { return false }
+    if tok_is(t, "none") || tok_is(t, "url") || tok_is(t, "nopad") || tok_is(t, "print") || tok_is(t, "println") { return false }
+    if toks[t].len > 1 && codes[toks[t].at] == '_' && codes[toks[t].at + 1] == '_' { return false }
+    let name:String = tok_text(t)
+    if name_known_text(&name) || fn_aliases.get(name, -1) >= 0 { return false }
+    var start:int64 = t                                  // the top-level let or var its function or global starts with
+    var depth = 0
+    for k in 0..<t {
+        if toks[k].file != f { continue }
+        if depth == 0 && (tok_is(k, "let") || tok_is(k, "var")) { start = k }
+        if tok_is(k, "{") || tok_is(k, "${") { depth += 1 }
+        if tok_is(k, "}") { depth -= 1 }
+    }
+    depth = 0
+    var k:int64 = start
+    while k < eof_pos && toks[k].file == f && (k <= t || depth > 0 || !tok_is(k - 1, "}")) {
+        if tok_is(k, "{") || tok_is(k, "${") { depth += 1 }
+        if tok_is(k, "}") { depth -= 1 }
+        if same_text(k + 1, t) && (tok_is(k, "let") || tok_is(k, "var") || ((tok_is(k, "(") || tok_is(k, ",")) && tok_is(k + 2, ":"))) { return false }   // a let, a var or a parameter of the name anywhere in it
+        k += 1
+    }
+    return true
+}
+
+// the error of a name declared nowhere (#890), at the name
+let nowhere_error(n:int64, t:int64) {
+    var m = $"'"
+    m += tok_text(t)
+    m += "' is declared nowhere"
+    gen_error(n, m.cstr)
+}
+
+// whether v is a name declared nowhere (#890), or a list that holds one
+// where said, its error said, as kelvinc says it first
+let nowhere_said(v:int64, said:bool):bool {
+    if nodes[v].kind == N_LIST {
+        var x = nodes[v].b
+        while x >= 0 {
+            if nowhere_said(x, said) { return true }
+            x = nodes[x].next
+        }
+        return false
+    }
+    if nodes[v].kind != N_ID || var_type(nodes[v].t) >= 0 || !nowhere_name(nodes[v].t) { return false }
+    if said { nowhere_error(v, nodes[v].t) }
+    return true
+}
+
 // a name past ASCII not declared where it is used (#385), in kelvinc's
 // words, with the one that differs by a variation selector, U+FE0F
 let unknown_wide(n:int64, t:int64) {
@@ -3285,6 +3349,7 @@ let said_before_type(v:int64):bool {
 
 // kelvinc's words of a variable whose type is not seen: 'x' needs a type
 let needs_type(n:int64) {
+    if nodes[n].a >= 0 && nodes[nodes[n].a].kind == N_LIST && nowhere_said(nodes[n].a, true) { return }   // let a = [nope], as kelvinc says it first (#890)
     if nodes[n].a >= 0 && list_type_called(nodes[n].a) { return }   // let a = [P(1.0)]: the type's name called, as kelvinc says it first (#865)
     if nodes[n].a >= 0 && said_before_type(nodes[n].a) { return }   // let y = v(1), let q = b.flip(2), let m = s.map(f): kelvinc's sentence first (#881)
     if nodes[n].kind == S_VAR && nodes[n].a >= 0 && owner_method_missing(nodes[n].a) { return }
@@ -4013,6 +4078,10 @@ let type_of(n:int64):int64 {
         if y < 0 && anon_name_error(n) { return -1 }     // $1 past the parameters, k of the function around (#612)
         if y < 0 && fn_named(t) >= 0 { return named_fn_type(n) }   // a function's name, a value of its type (#428)
         if y < 0 && (tok_is(t, "OS") || tok_is(t, "SYS")) { return -1 }   // of OS.name, whose type os_type tells (#463)
+        if y < 0 && nowhere_name(t) {                    // where no C may declare it (#890)
+            nowhere_error(n, t)
+            return -1
+        }
         if y < 0 && c_headers { return base_type(Y_C) }      // a C header's (#207)
         if y < 0 { gen_error(n, "this name is not known") }
         return seen_through(y)                               // a w:v.type of a [i64](n) is read as the array, walked and shown too (#756)
@@ -4339,6 +4408,7 @@ let type_of(n:int64):int64 {
         return base_type(Y_VOID)
     }
     if k == N_INDEX && int_bit_index(n) { return base_type(Y_BOOL) }   // x.bits[k], a bit of an integer (#530)
+    if k == N_INDEX && nodes[nodes[n].a].kind == N_LIST && nodes[nodes[n].a].ty < 0 && nodes[n].b >= 0 && nowhere_said(nodes[n].b, false) { return -1 }   // [1, 2][nope]: the array's sentence first, as kelvinc's (#890)
     if k == N_INDEX {
         let y:int64 = seen_through(type_of(nodes[n].a))  // u[0] of a u:r.type, a row of r's (#747)
         if y < 0 { return -1 }
@@ -15254,7 +15324,7 @@ let gen_moved(n:int64, y:int64) {
 // whether n is xs[r], a slice of an Array or a String by a Range, written
 // or a value (#377)
 let is_slice(n:int64):bool {
-    if nodes[n].kind != N_INDEX || nodes[n].b < 0 { return false }
+    if nodes[n].kind != N_INDEX || nodes[n].b < 0 || nowhere_said(nodes[n].b, false) { return false }   // [1, 2][nope]: the array's sentence first, as kelvinc's (#890)
     let iy:int64 = type_of(nodes[n].b)
     return iy >= 0 && types[iy].kind == Y_RANGE
 }
@@ -16235,6 +16305,7 @@ let gen_sizeof(n:int64):bool {
         tok_error(nodes[n].t + 1, m.cstr)                // at the type, as kelvinc's (#685)
         return true
     }
+    if a >= 0 && nowhere_said(a, true) { return true }   // sizeof(nope), as kelvinc's (#890)
     if y < 0 && nodes[n].flag == 2 {                     // sizeof(x.type) (#421): x's size, of x.type^ a pointer's
         var f:int64 = a
         var stars = 0
@@ -16660,6 +16731,8 @@ let gen_expr_of(n:int64) {
     } else if k == N_ID && var_type(t) < 0 && fn_named(t) >= 0 {
         let y:int64 = named_fn_type(n)                   // a function's name, a value (#428)
         if y >= 0 { gen_fn_value(n, y) }
+    } else if k == N_ID && var_type(t) < 0 && nowhere_name(t) {
+        nowhere_error(n, t)                              // (#890)
     } else if k == N_ID && var_type(t) < 0 && !c_headers {
         gen_error(n, "this name is not known")
     } else if k == N_NULL && held_dollars.has(n) {      // (#689)
@@ -23843,6 +23916,7 @@ let value_mismatch_text(v:int64, vy:int64):String {
     let vk:ykind = types[vy].kind
     let number = k == N_NUM || k == N_CHAR || k == N_BOOL || (k == N_UNARY && tok_is(nodes[v].t, "-") && nodes[nodes[v].a].kind == N_NUM)
     if cstr_math_said(v) { return $"" }                 // s + 1 of a cstr: its own sentence, said, as kelvinc says it first (#796)
+    if nowhere_said(v, true) { return $"" }             // a name declared nowhere: its own sentence, said, as kelvinc says it first (#890)
     if is_case_word(v) { return $"" }                   // none, ok(v), err(e): gen_value reads them by the type (#343)
     if k == N_NULL && (vk == Y_PTR || vk == Y_CSTR || vk == Y_FN) { return $"" }   // nowhere where a pointer goes, an i64^?'s some too (#729)
     if k == N_NULL && tok_is(nodes[v].t, "nowhere") && wrap_type(vy) < 0 { return $"any^" }   // nowhere where no pointer goes, as kelvinc names it (#764)

@@ -16671,3 +16671,15 @@ both; a type in parentheses not called is C casts are not Kelvin.
 Details are provisional P894.
 
 There are 2090 tests, and all pass with clang and with gcc 15.
+
+### 937. a name declared nowhere
+
+**User** answered, of a name declared nowhere: both compilers say
+'nope' is declared nowhere, where no C is imported.
+
+**Claude** made #890 so; a call, a name read before its let and a
+name where C is imported are left to C.
+
+Details are provisional P895.
+
+There are 2094 tests, and all pass with clang and with gcc 15.

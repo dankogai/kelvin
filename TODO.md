@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #889.
+What is left, checked against the code after #890.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -60,11 +60,9 @@ What is left, checked against the code after #889.
     kelvinc's C, kc's `kc reads (T){...} ...`; `(Array){1}` and
     `(Set){1}` kelvinc's missing parameter, kc's C's error or `expected
     '<'` (#889 found).
-- Both: `if (Nope) {...}`, a name declared nowhere in a condition:
-  C's error of each, at another column, each compiler writing the
-  condition's check another way; neither has a sentence of its own of
-  a name declared nowhere, `println(nope)` C's error of both (#887
-  found).
+- `println(P{x:1.0}.m())`, a struct's value written with a field's
+  name and a colon: kelvinc's `expected ')'`, kc's `'x' is declared
+  nowhere`, where kc's was `a list is not a value here` (#890 found).
 
 ## Not ordered
 
@@ -85,6 +83,15 @@ Larger than a fix, each waiting for the user's word.
 ## Left as it is
 
 Looked at and decided, or the same in both compilers: no item to do.
+
+- A name declared nowhere is left to C where a C header is imported or
+  `#inline C` comes before it, a module's too: it may be C's. So are
+  a call, `nope()`, a C function called with no import, `strlen(s)`,
+  being sound; a name read before its own `let` in the function; and
+  a name beginning `__`, C's `__LINE__` (#890).
+- `println(stdout)` and `println(EOF)` with no C header imported are
+  `'stdout' is declared nowhere`, where the prelude's own headers had
+  them built: a program names its C (#890).
 
 - A `BigFloat` has no -0.0, as a rational has no negative zero:
   `atan2` of a `y` of -0.0 is a `y` of 0, where C's keeps the sign
@@ -124,14 +131,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #889 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #890 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 to P894, the details of #877 to #889, until reviewed; the
+- P882 to P895, the details of #877 to #890, until reviewed; the
   reviews confirmed every row to P881, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -139,9 +146,9 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 619 programs of tests/run and examples, and
+- kc builds each of the 620 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1443 programs of tests/error in kelvinc's words
+- kc says each of the 1446 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -315,7 +322,10 @@ The numbers:
   both: a property read where a cstr goes at the member's name,
   `x.exponent += 2.0` at the `+=`, `q^.count` of an `i64^` kelvinc's
   sentence, a type in parentheses not called, `(Array)`, `C casts are
-  not Kelvin`, and kc's underscored literal at its column (#889).
+  not Kelvin`, and kc's underscored literal at its column (#889); a
+  name declared nowhere, `println(nope)`, `if (nope)`, `let x = nope +
+  1`, `'nope' is declared nowhere` at the name in both, where no C is
+  imported, the user's answer (#890).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

@@ -4541,14 +4541,63 @@ static void ns_mark(Expr *e, const char *text);
    or function of the program's, and no C header imported nor C of the
    program's own written before it, where a name kelvinc does not know is
    C's, as kc's #207 has it */
+static bool c_before(Token *t);
+static bool prelude_token(Token *t);
 static bool no_type_named(Token *t) {
     if (t->kind != TK_IDENT || !strcmp(t->text, "Self") || record_spelled(t->text) || binding_index(t->text) >= 0 ||
         function_named(t->text) || fn_alias(t->text))
         return false;
+    return !c_before(t);
+}
+
+/* whether a C header is imported, or C of the program's own written,
+   before token t (#887), or a module imported whose own C, its #inline C,
+   comes with it (#890): then a name kelvinc does not know may be C's */
+static bool c_before(Token *t) {
     for (Token *k = toks; k < t; k++) {
         size_t n = k->kind == TK_IMPORT && k->text ? strlen(k->text) : 0;
-        if (!k->imported && (k->kind == TK_INLINE_C || (n > 3 && k->text[n - 3] == '.' && k->text[n - 2] == 'h')))
+        if (k->kind == TK_INLINE_C ||
+            (!k->imported && n > 3 && k->text[n - 3] == '.' && k->text[n - 2] == 'h'))
+            return true;
+    }
+    return false;
+}
+
+/* whether the name at t, where a value is read, is declared nowhere (#890):
+   no variable, function or type kelvinc knows, no C before it, as
+   no_type_named has it, and no let, var or parameter of it anywhere in its
+   function, out of scope or later, where C's error stays */
+static bool declared_nowhere(Token *t) {
+    static const char *words[] = {"none", "url", "nopad", "print", "println", NULL}; /* none, b.toBase64(url, nopad) */
+    if (t->kind != TK_IDENT || t->imported || runtime_mode || prelude_token(t) || !strncmp(t->text, "__", 2) ||
+        is_p(&t[1], "(") || is_p(&t[1], "=") || (is_p(&t[1], ":") && (is_p(&t[-1], "(") || is_p(&t[-1], ","))) ||
+        (is_p(&t[-1], "(") && is_p(&t[1], ")") && (t[2].kind == TK_IDENT || t[2].kind == TK_NUMBER)) ||
+        (is_p(&t[-1], "(") && t[-2].kind == TK_IDENT && !strcmp(t[-2].text, "toBase64")) || name_known(t->text) ||
+        record_spelled(t->text) || fn_alias(t->text) || c_before(t))
+        return false; /* C's own __FILE__, a call, which may be of C's function, a place set, an argument's
+                         label, (size_t)n, C's cast, b.toBase64(w)'s word and a for's binding, each as before */
+    for (int i = 0; words[i]; i++)
+        if (!strcmp(t->text, words[i]))
             return false;
+    Token *b = t - 1; /* for i, for (i, v): a for's binding */
+    while (b > toks && ((b->kind == TK_IDENT && strcmp(b->text, "in")) || is_p(b, ",") || is_p(b, "(")))
+        b--;
+    if (is_kw(b, "for"))
+        return false;
+    Token *start = t; /* the top-level let or var its function or global starts with */
+    int depth = 0;
+    for (Token *k = toks; k < t; k++) {
+        if (!depth && (is_kw(k, "let") || is_kw(k, "var")))
+            start = k;
+        depth += k->kind == TK_FILE_END ? -depth : is_p(k, "{") ? 1 : is_p(k, "}") ? -1 : 0;
+    }
+    depth = 0;
+    for (Token *k = start; k->kind != TK_EOF && k->kind != TK_FILE_END && (k <= t || depth > 0 || !is_p(&k[-1], "}"));
+         k++) {
+        depth += is_p(k, "{") ? 1 : is_p(k, "}") ? -1 : 0;
+        if (k[1].kind == TK_IDENT && !strcmp(k[1].text, t->text) &&
+            (is_kw(k, "let") || is_kw(k, "var") || ((is_p(k, "(") || is_p(k, ",")) && is_p(&k[2], ":"))))
+            return false; /* a let, a var or a parameter of the name anywhere in it, where C's error stays */
     }
     return true;
 }
@@ -4854,6 +4903,8 @@ static Expr *parse_primary(void) {
         if (t->kind == TK_IDENT && !strcmp(t->text, "_") && binding_index("_") < 0 && !function_named("_"))
             error_at(t->pos, "'_' names nothing to read: it leaves out a name, as of an unnamed parameter or of "
                              "'for _ in'"); /* (#388) */
+        if (declared_nowhere(t)) /* where no C may declare it (#890) */
+            error_at(t->pos, "'%s' is declared nowhere", t->text);
         /* an owner moved out is dead until assigned anew (#54) */
         if (t->kind == TK_IDENT && is_moved(t->text) && !is_p(peek(), "="))
             error_at(t->pos, "'%s' was moved out and holds nothing now: assign it anew before using it", t->text);
