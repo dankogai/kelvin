@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #897.
+What is left, checked against the code after #898.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -59,15 +59,7 @@ What is left, checked against the code after #897.
   - `P{x:1.0}` as a statement: kelvinc's `declarations are written 'var
     name:type'` at 5:5, kc's `expected ';'` at 5:6.
 
-- kc, where it differs from kelvinc, found by #893:
-  - `q.count` of a `const P^`: kelvinc's arrays' sentence, kc's `its
-    member is 'q^.count'`.
-  - `q.size` of a `[f64](2)^`: kelvinc prints 8, kc refuses with the
-    array parameter's sentence.
 - kc, where it differs from kelvinc, found by #894:
-  - A `Bytes`: `b.bool()` kelvinc's `read text in a base`, kc's `a
-    Bytes has no method 'bool'`; `b.i64` and `b.f64` built by kelvinc,
-    kc's `a Bytes has no member 'i64'`.
   - A global `var xs:[i64] = $[]` or `= $[1, 2]`: each compiler's own
     sentence.
   - Written after main: `sizeof(Late.inner)` of a nested type, kelvinc's
@@ -79,22 +71,11 @@ What is left, checked against the code after #897.
   - `let size_t = 3; (size_t){1}`: `expected ')'` in both, at another
     column.
 - kc, where it differs from kelvinc, found by #895:
-  - `(shape.nosuch){1.0}`, a member a type has not in parentheses before
-    braces: kelvinc's `'shape' is a type, and has no member`, kc's
-    `expected ';'`.
   - `return sizeof(P)` and `{ sizeof(P) }` where a `cstr` goes:
     kelvinc's `this is a number`, C's error of kc's C.
   - An anonymous function with two errors, `let q = {(a:i64):i64 in
     var a = 2; return a }`: each compiler says another first, as of any
     error in such a body.
-- kc, where it differs from kelvinc, found by #896:
-  - `.bool` of a choice of text: kelvinc's `never nowhere` sentence of
-    `(c ? s : t).bool()` of cstr variables and of `(c ? "a" :
-    nowhere)`, which can be nowhere, and it refuses `(c ? "a" :
-    "b").bool`, which kc builds; kc's `.bool` sentence of the called
-    ones.
-  - A let's reference's type in a sentence, `let r := &p`: kelvinc's
-    `P^ const`, kc's `P^`.
 - kc, where it differs from kelvinc, found by #897:
   - `h(c ? q : p)` of an `f64` q and a struct p where an `f128` goes:
     C's error of kelvinc's C, kc's `'x' of 'h' is an f128, and this is a
@@ -105,6 +86,17 @@ What is left, checked against the code after #897.
     (300)`: kelvinc builds them, kc refuses them at the 300.
   - `var c:color = x` of an `i64?`: kelvinc's Optional sentence `where
     enum color goes`, kc's `where color goes`.
+- kc, where it differs from kelvinc, found by #898:
+  - `q.isEmpty` of a `P^`: kelvinc's `this is struct P^`, kc's `P^`.
+  - `q.count` of an `i64^`: kelvinc's arrays' sentence, kc's `i64^ has
+    no member 'count'`.
+  - `var shape = 1; (shape.nosuch){1.0}`, a local named as a type:
+    kelvinc's `i64 has no member 'nosuch'`, kc's `expected ')', found
+    '{'`.
+  - `(shape.nosuch)` with its braces on the next line: kelvinc's member
+    sentence, kc's `expected ')', found '{'`.
+  - `(P.zero){...}`, a type's own static attribute in parentheses before
+    braces: kc's `expected ')', found '{'`, kelvinc's not compared.
 
 ## Not ordered
 
@@ -179,14 +171,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #897 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #898 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P896 and P898 to P902, the details of #891 and #893 to #897, until
+- P896 and P898 to P903, the details of #891 and #893 to #898, until
   reviewed; the reviews confirmed every row to P895 and P897, a review's
   own detail row being confirmed by that review (#675).
 
@@ -194,9 +186,9 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 631 programs of tests/run and examples, and
+- kc builds each of the 632 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1498 programs of tests/error in kelvinc's words
+- kc says each of the 1504 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -416,7 +408,13 @@ The numbers:
   an `f64` q where an `f128` goes built as `h(q)`, `h(c ? q : p)` of a
   `clongdouble` kc's #223 sentence, `n += 300` of an `i8` `300 does not
   fit i8`, the user's answer, `let gx:f128 = 'a'` built, and `var
-  c:color = fig.circle(1.0)` kelvinc's (#897).
+  c:color = fig.circle(1.0)` kelvinc's (#897); the members #893 to #896
+  found, each the same of both: `.count` of a pointer to a struct the
+  pointer's sentence, `q.size` of a pointer to an array the arrays'
+  sentence, a let's pointer `P^ const` in kc, a `Bytes`'s `.i64`, `.f64`
+  and `.u8` built and its `.bool()` `never nowhere`, `.bool` of a choice
+  of text built where it may be nowhere and `never nowhere` where it is
+  never, and `(shape.nosuch){1.0}` kelvinc's member sentence (#898).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

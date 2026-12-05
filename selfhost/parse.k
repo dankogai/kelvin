@@ -843,6 +843,17 @@ let record_word(t:int64):bool {
     return far_record(t, true)
 }
 
+var paren_braces:Dictionary<int64, int64>    // (shape.nosuch) before braces, which kc skips, and the brace, by the node (#898)
+
+// whether e is a member read of a type's name, shape.nosuch or P.x, the
+// type's name no local's (#898)
+let type_member_path(e:int64):bool {
+    if nodes[e].kind != N_FIELD { return false }
+    var r:int64 = nodes[e].a
+    while r >= 0 && nodes[r].kind == N_FIELD { r = nodes[r].a }
+    return r >= 0 && nodes[r].kind == N_ID && record_word(nodes[r].t) && !local_named(nodes[r].t)
+}
+
 // whether token t names C's enum of the program, a block's too, and the
 // name after its dot one of its enumerators, color.green, as kelvinc
 // reads it (#886): its enumerators are bare
@@ -3315,6 +3326,16 @@ let parse_primary():int64 {
         name_annotation = saved
         brace_ends = saved_ends
         expect(")")
+        if !failed && !brace_ends && at_word("{") && toks[pos].line == toks[pos - 1].line && type_member_path(e) {   // (shape.nosuch){1.0}: the member's sentence, as kelvinc reads the member first and says it (#898), where kc said expected ')'
+            paren_braces[e] = pos
+            var depth:int64 = 0
+            while pos < eof_pos {
+                if at_word("{") { depth += 1 }
+                if at_word("}") { depth -= 1 }
+                advance()
+                if depth == 0 { break }
+            }
+        }
         return e
     }
     if at_word("$[") {

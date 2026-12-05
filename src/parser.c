@@ -1259,6 +1259,7 @@ static Type *element_type(Expr *e, Pos pos);
 static Expr *property(Expr *e, Token *name, char *member);
 static bool is_text_type(Type *t);
 static bool is_text_expr(Expr *e);
+static bool text_never_nowhere(Expr *e);
 static Type *array_type(Token *at, Type *elem);
 static Decl *anon_record_of(Type *t);
 static void reject_kv_name(Token *t);
@@ -2973,18 +2974,24 @@ static Expr *parse_postfix_steps(Expr *e) {
             Type *cvt = value_type(e) ? unqualified(value_type(e)) : NULL; /* the value's own type's attribute */
             bool own_attr = conv_attr && conv_attr->attribute && conv_attr->recv && cvt && cvt->kind == T_BASE &&
                             !strcmp(cvt->name, conv_attr->recv->name);
+            if (!strcmp(member, "bool") && e->kind == E_TERNARY && text_never_nowhere(e) && !own_attr)
+                /* (c ? $"a" : "b").bool and .bool(), a choice of a String and text kelvinc cannot type, as kc says
+                   it, where C's error came (#898) */
+                error_at(name->pos, "bool(...) reads no text, and this text is never nowhere, so it would always be "
+                                    "true");
             if (call && is_converter(name) && !converter_is_field(e, member) && !own_attr) {
-                if (!strcmp(member, "bool") && is_text_expr(e) && !is_text_type(value_type(e))) /* "1".bool(), as
-                                                                                  "1".bool says it (#887) */
+                if (!strcmp(member, "bool") && text_never_nowhere(e)) /* "1".bool(), as "1".bool says it (#887);
+                                                                 a choice of such text (#898) */
                     error_at(name->pos, "bool(...) reads no text, and this text is never nowhere, so it would always be "
                                         "true");
-                if (!strcmp(member, "bool") && is_string(value_type(e))) /* s.bool() of a String and $"1".bool(),
-                                                                              as "1".bool() (#896) */
+                if (!strcmp(member, "bool") && (is_string(value_type(e)) || is_bytes(value_type(e)))) /* s.bool()
+                                       of a String and $"1".bool(), as "1".bool() (#896); b.bool() of a Bytes (#898) */
                     error_at(name->pos, "bool(...) reads no text, and this text is never nowhere, so it would always be "
                                         "true");
-                if (is_float_name(member) || (!strcmp(member, "bool") && is_cstr(value_type(e)))) /* a float is read
-                                                                  with no base: its attribute (#886); s.bool() of a
-                                                                  cstr, whose s.bool is true where s is not nowhere (#896) */
+                /* a float is read with no base: its attribute (#886); s.bool() of a cstr, whose s.bool is true
+                   where s is not nowhere (#896), and of a choice of text that may be nowhere, (c ? s : t) (#898) */
+                if (is_float_name(member) || (!strcmp(member, "bool") && (is_cstr(value_type(e)) ||
+                                                                           (e->kind == E_TERNARY && is_text_expr(e)))))
                     error_at(name->pos, "'.%s' takes no arguments: read it as '.%s', with no parentheses", member,
                              member);
                 error_at(name->pos, "'.%s' takes no arguments: read text in a base with %s(text, base)", member,
@@ -7777,6 +7784,16 @@ static bool record_has_field(Decl *r, const char *name) {
     return false;
 }
 
+/* Is t a pointer to what has members, a struct's, a union's, a C
+   typedef's or an owner's, whose member is read as p^.m? */
+static bool pointer_to_members(Type *t) {
+    Type *el = t->elem && t->elem->kind == T_TYPEOF ? t->elem->elem : t->elem;
+    Decl *r;
+    return t->kind == T_PTR && !t->cstr && el && el->kind == T_BASE && !is_text_type(t) &&
+           (strchr("scu", type_class(el, &r)) /* a C typedef's, div_t^, as kc says it (#895) */ || is_string(el) ||
+            is_bytes(el) || is_array_owner(el) || is_dict_owner(el) || is_set_owner(el) || is_io(el));
+}
+
 /* r.name of a member kelvinc does not know went to C as a field, C's
    error, and a built-in type's own C fields compiled (#497): of a type
    kelvinc sees, it is an error in words; a C struct's, a C typedef's or
@@ -7796,12 +7813,8 @@ static void reject_unknown_member(Expr *e, Token *name, const char *member) {
     const char *what = kelvin_type(t);
     bare_tags = false;
     if (t->kind == T_PTR || t->kind == T_ARRAY) {
-        Type *el = t->elem && t->elem->kind == T_TYPEOF ? t->elem->elem : t->elem;
-        Decl *r;
-        bool record = t->kind == T_PTR && !t->cstr && el && el->kind == T_BASE && !is_text_type(t) &&
-                      (strchr("scu", type_class(el, &r)) /* a C typedef's, div_t^, as kc says it (#895) */ || is_string(el) || is_bytes(el) || is_array_owner(el) ||
-                       is_dict_owner(el) || is_set_owner(el) || is_io(el));
-        if (record) /* rr^.norm() of a P^^ is rr^^.norm, the receiver as written (#896), where it said p^ */
+        if (pointer_to_members(t)) /* rr^.norm() of a P^^ is rr^^.norm, the receiver as written (#896), where it
+                                      said p^ */
             error_at(name->pos, "'.%s' of %s, a pointer: its member is '%s^.%s'", member, what,
                      receiver_text(e) ? receiver_text(e) : "p", member);
         error_at(name->pos, "%s has no member '%s'", what, member);
@@ -7891,6 +7904,19 @@ static bool is_text_expr(Expr *e) {
         return (is_text_expr(e->b) || (e->b->kind == E_LITERAL && !strcmp(e->b->text, "nowhere"))) &&
                (is_text_expr(e->c) || (e->c->kind == E_LITERAL && !strcmp(e->c->text, "nowhere")));
     return false;
+}
+
+/* Is e text that is never nowhere: a string, a text property not of a
+   text type, a String, a Bytes, or a ?: of two such (c ? "a" : "b",
+   c ? $"a" : "b"); a choice with a cstr or nowhere may be nowhere (#898) */
+static bool text_never_nowhere(Expr *e) {
+    if (e && e->kind == E_TEMP)
+        return e->b && text_never_nowhere(e->b);
+    if (is_string(value_type(e)) || is_bytes(value_type(e)))
+        return true;
+    if (e->kind == E_TERNARY)
+        return text_never_nowhere(e->b) && text_never_nowhere(e->c);
+    return is_text_expr(e) && !is_text_type(value_type(e));
 }
 
 /* Does kelvinc see that e is a number, or a bool: a literal, sizeof,
@@ -8075,7 +8101,7 @@ static Expr *convert(Token *t, const char *name, Expr *v, Expr *base) {
     bool text = is_text_expr(v);
     bool is_bool = !strcmp(name, "bool");
     bool floating = is_float_name(name);
-    if (is_bool && text && !is_text_type(value_type(v)))
+    if (is_bool && text_never_nowhere(v)) /* a choice of text that may be nowhere is not refused (#898) */
         error_at(t->pos, "bool(...) reads no text, and this text is never nowhere, so it would always be true");
     if (base && (floating || is_bool))
         error_at(base->pos, "a base is for reading an integer from text; %s",
@@ -11286,6 +11312,9 @@ static Expr *property(Expr *e, Token *name, char *member) {
             return x;
         }
         if (!t || t->kind != T_ARRAY) {
+            if (t && pointer_to_members(t)) /* q.count of a P^, its member's sentence, 'q^.count', as kc says it
+                                                   and as q.nosuch is (#898) */
+                reject_unknown_member(e, name, member);
             bare_tags = true; /* P^ of a:[P](2), Kelvin's spelling, as kc says it (#893) */
             if (t && t->kind == T_PTR)
                 error_at(name->pos, "'.count' is a property of arrays, and this is %s, a pointer: an array passed to "
@@ -11410,7 +11439,8 @@ static Expr *property(Expr *e, Token *name, char *member) {
                                       says it (#893), the user's answer */
         Type *t = value_type(e);
         bare_tags = true; /* P^, Kelvin's spelling */
-        if (t && t->kind == T_PTR && t->decayed)
+        if (t && t->kind == T_PTR && (t->decayed || (t->elem && t->elem->kind == T_ARRAY))) /* q.size of a
+                                                     [f64](2)^ so, as kc says it, as q.count is (#898) */
             error_at(name->pos, "'.size' is a property of arrays, and this is %s, a pointer: an array passed to a "
                                 "function is one, so its count is passed beside it",
                      kelvin_type(t));

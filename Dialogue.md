@@ -16772,3 +16772,13 @@ size_t, h(c ? 1.0 : q) built where an f128 goes, and let gx:f128 =
 Details are provisional P902.
 
 There are 2157 tests, and all pass with clang and with gcc 15.
+
+### 945. the members #893 to #896 found
+
+**Claude** made #898, the members #893 to #896 found: .count of a
+pointer to a struct the pointer's sentence, a Bytes's .i64 built,
+and .bool of a choice of text built where it may be nowhere.
+
+Details are provisional P903.
+
+There are 2164 tests, and all pass with clang and with gcc 15.

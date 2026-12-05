@@ -2811,11 +2811,23 @@ let word_misused(n:int64, written:bool):bool {
     return true
 }
 
-// "1".bool(), as "1".bool says it, as kelvinc's (#887): bool reads no text
+// whether v is text that is never nowhere, as kelvinc's text_never_nowhere
+// (#898): a literal, a String, a Bytes, or a choice of two such, c ? "a" :
+// "b"; a choice with a cstr or nowhere may be nowhere
+let text_never_nowhere(v:int64):bool {
+    if nodes[v].kind == N_STR || nodes[v].kind == N_TPL { return true }
+    if nodes[v].kind == N_COND { return text_never_nowhere(nodes[v].b) && text_never_nowhere(nodes[v].c) }
+    if nodes[v].kind == N_NULL || nodes[v].kind == N_NUM || nodes[v].kind == N_BOOL { return false }
+    let y:int64 = type_of(v)
+    return !failed && y >= 0 && (types[y].kind == Y_STRING || types[y].kind == Y_BYTES)
+}
+
+// "1".bool(), as "1".bool says it, as kelvinc's (#887): bool reads no text;
+// of a choice of such text too, (c ? "a" : "b").bool() (#898)
 let text_bool_said(n:int64):bool {
     if failed || nodes[n].kind != N_METHOD || !tok_is(nodes[n].t, "bool") { return false }
     let a:int64 = nodes[n].a
-    if a < 0 || (nodes[a].kind != N_STR && nodes[a].kind != N_TPL) { return false }
+    if a < 0 || (nodes[a].kind != N_STR && nodes[a].kind != N_TPL && !(nodes[a].kind == N_COND && text_never_nowhere(a))) { return false }
     gen_error(n, "bool(...) reads no text, and this text is never nowhere, so it would always be true")
     return true
 }
@@ -3331,11 +3343,13 @@ let converter_called_error(n:int64) {
     if tok_is(t, "bool") && nodes[n].a >= 0 {           // s.bool() of a String and $"1".bool(), as "1".bool(); of a cstr, whose s.bool is true where s is not nowhere, its attribute's (#896)
         let ry:int64 = type_of(nodes[n].a)
         if failed { return }
-        if ry >= 0 && types[ry].kind == Y_STRING {
+        if ry >= 0 && (types[ry].kind == Y_STRING || types[ry].kind == Y_BYTES) {   // b.bool() of a Bytes so (#898)
             gen_error(n, "bool(...) reads no text, and this text is never nowhere, so it would always be true")
             return
         }
-        if ry >= 0 && types[ry].kind == Y_CSTR {
+        let a:int64 = nodes[n].a
+        let maybe_nowhere:bool = nodes[a].kind == N_COND && (nodes[nodes[a].b].kind == N_NULL || converter_text(nodes[a].b)) && (nodes[nodes[a].c].kind == N_NULL || converter_text(nodes[a].c))   // (c ? nowhere : "a").bool(), a choice of text that may be nowhere, as kelvinc says it (#898)
+        if ry >= 0 && (types[ry].kind == Y_CSTR || maybe_nowhere) {
             gen_error(n, "'.bool' takes no arguments: read it as '.bool', with no parentheses")
             return
         }
@@ -3977,6 +3991,10 @@ let type_of(n:int64):int64 {
     resolve_f128_literal(n)                              // f128(0.1), c ? x : 0.5 (#813)
     if nodes[n].kind == N_CALL && (word_misused(n, false) || type_called(n)) { return 0 - 1 }   // int(x), cstr(p) (#612); P(1.0) (#859); a bare i32 where it is written
     if type_member_said(n) || text_bool_said(n) { return 0 - 1 }   // P.size, P.nosuch, "1".bool() (#887), as kelvinc says it
+    if paren_braces.has(n) && !failed {                  // (P.zero){1.0} of no member's sentence: the braces kc skipped are no compound literal (#898)
+        tok_error(paren_braces.get(n, nodes[n].t), "expected ')', found '{'")
+        return 0 - 1
+    }
     resolve_op(n)                                        // a + b, a struct's operator, is the call of it (#471)
     resolve_bigbits(n)                                   // b.bits[k] of a BigInt, BigInt([b, ...]) (#531)
     resolve_string_attr(n)                               // String(x) of an f128, "1.5".f128 (#844)
@@ -5402,6 +5420,7 @@ let member_unknown(n:int64, y:int64) {
             m += tok_text(t)
             m += "' of "
             m += &w                                      // P^ and const P^ by Kelvin's names, as kelvinc spells it now (#879), where kc said struct const P^
+            if read_through_const(n) { m += " const" }   // rr^.nosuch of let rr := &r, r a let's P^: P^ const, as kelvinc spells it (#898)
             m += ", a pointer: its member is '"
             let rt:String = receiver_text(nodes[n].a)      // rr^.norm() of a P^^ is rr^^.norm, the receiver as written, as kelvinc's (#896), where it said p^
             if rt.count > 0 { m += &rt } else { m += "p" }
@@ -7343,7 +7362,7 @@ let resolve_convert(n:int64) {
     let y:int64 = type_of(a)
     if failed || y < 0 { return }
     let k:ykind = types[y].kind
-    let text = k == Y_CSTR || k == Y_STRING || (k == Y_PTR && types[y].elem >= 0 && types[types[y].elem].kind == Y_STRING) || (k == Y_BYTES && tok_is(t, "bool"))   // b.bool of a Bytes, bool(b)'s sentence, as kelvinc's (#894)
+    let text = k == Y_CSTR || k == Y_STRING || (k == Y_PTR && types[y].elem >= 0 && types[types[y].elem].kind == Y_STRING) || k == Y_BYTES   // b.bool of a Bytes, bool(b)'s sentence, as kelvinc's (#894); b.i64 i64(b), as kelvinc's (#898)
     if !is_number_kind(k) && k != Y_BOOL && !enum_int(y) && !text && k != Y_PTR && k != Y_FIXED { return }
     nodes[n].kind = N_CALL
     nodes[n].a = make_node(N_ID, t)
@@ -11102,7 +11121,7 @@ let gen_converter(n:int64) {
         return
     }
     let text:bool = converter_text(v)
-    if k == Y_BOOL && text && (nodes[v].kind == N_STR || nodes[v].kind == N_TPL || (vy >= 0 && (types[vy].kind == Y_STRING || types[vy].kind == Y_BYTES))) {   // as kelvinc says it (#611); a String's and a Bytes' too, never nowhere (#894)
+    if k == Y_BOOL && text && (nodes[v].kind == N_STR || nodes[v].kind == N_TPL || (vy >= 0 && (types[vy].kind == Y_STRING || types[vy].kind == Y_BYTES)) || (nodes[v].kind == N_COND && text_never_nowhere(v))) {   // as kelvinc says it (#611); a String's and a Bytes' too, never nowhere (#894); a choice of such, c ? "a" : "b" (#898)
         callee_error(n, "bool(...) reads no text, and this text is never nowhere, so it would always be true")
         return
     }
@@ -12189,6 +12208,10 @@ let bytes_method_type(n:int64, y:int64):int64 {
         w = nodes[w].next
     }
     if tok_is(t, "toBase64") { return base_type(Y_STRING) }   // its text in Base64, a new String, as kelvinc's #155 (#713)
+    if number_word(t) >= 0 || tok_is(t, "bool") {         // b.i64() and b.bool() a converter called, as a String's, as kelvinc says it (#898)
+        converter_called_error(n)
+        return -1
+    }
     var m = $"a Bytes has no method '"
     m += tok_text(t)
     m += "': append, insert, remove, clear, reserve, escape, compact, copy, string and toBase64, and the properties count, isEmpty, capacity, at, cstr and isUTF8"
