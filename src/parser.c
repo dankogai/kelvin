@@ -5831,6 +5831,14 @@ static Expr *parse_primary(void) {
              (w->kind == TK_IDENT && (binding_index(w->text) < 0 || function_named(w->text)) && record_spelled(w->text) &&
               record_spelled(w->text)->has_body)))
             error_at(t->pos, CAST_HINT);
+        /* (String){1}, (Array){1}, (Set){1}: a built-in type that is no
+           number in parentheses before braces on its line is C's cast too, as
+           kc says it, where kelvinc's C refused it or kelvinc named its
+           missing parameter (#891); (i64){1} is a number's compound literal
+           (#524), (IO){...} a module's sentence, and (P){...} a struct's */
+        if (is_p(peek_at(2), ")") && is_p(peek_at(3), "{") && !line_break(peek_at(2), peek_at(3)) &&
+            is_base_word(w) && !is_converter(w) && !is_kw(w, "IO"))
+            error_at(t->pos, CAST_HINT);
         /* `(...)` followed by `{` is a compound literal; its type may be a C
            typedef with suffixes, e.g. (size_t[2]){1, 2}, because an
            expression is never followed by `{` */
@@ -11191,9 +11199,11 @@ static Expr *property(Expr *e, Token *name, char *member) {
                                     "a function is one, so its count is passed beside it",
                          kelvin_type(t));
             bare_tags = true; /* P, not struct P: Kelvin's spelling, as kc says it (#884) */
-            const char *what = t ? kelvin_type(t) : "";
+            /* 3.count and 2.5.count: the literal's i64 or f64, as a let infers it
+               and kc says it, where kelvinc named no type (#891) */
+            const char *what = t ? kelvin_type(t) : literal_type(e) ? literal_type(e) : "";
             bare_tags = false;
-            error_at(name->pos, "'.count' is a property of arrays%s%s", t ? ", and this is " : "", what);
+            error_at(name->pos, "'.count' is a property of arrays%s%s", *what ? ", and this is " : "", what);
         }
         Expr *x = new_expr(E_PROPERTY, name->pos);
         x->a = e;
@@ -11880,6 +11890,7 @@ static Expr *assign_to(Expr *lhs, bool ok) {
                     lhs->a->kind != E_DEREF)
                     error_at(t->pos, "'.%s' changes the number it is of, so that number is a variable", lhs->text);
                 Expr *v = parse_assign();
+                Expr *given = v; /* the value written after the operator, whose words a message says (#891) */
                 assign_ok = ok;
                 if (strcmp(t->text, "=")) {
                     if (!repeatable(lhs->a))
@@ -11895,9 +11906,13 @@ static Expr *assign_to(Expr *lhs, bool ok) {
                 if (sign && (v->is_bool || seen_bool(v) || bool_shape(v) || power_class(v) != 'i'))
                     error_at(v->pos, "'.sign' of a floating-point number is set with -1 or 1, an integer: -1 for "
                                      "negative, 1 for positive (#597)");
+                /* x.exponent += true: the value given is a bool, as kc says it, where
+                   kelvinc said of x.exponent + true a value kelvinc cannot see (#891) */
                 if (!sign && power_class(v) != 'i')
                     error_at(v->pos, "'.%s' is set with an integer, and this is %s", lhs->text,
-                             power_class(v) == 'f' ? "a floating-point number" : power_operand_text(v));
+                             power_class(v) == 'f' ? "a floating-point number"
+                             : v != given && power_class(given) != 'i' && power_class(given) != 'f' ? power_operand_text(given)
+                                                                                                      : power_operand_text(v));
                 unsigned long long mag;
                 bool neg;
                 if (sign && int_literal_value(v, &mag, &neg) && mag != 1)

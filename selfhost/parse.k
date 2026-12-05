@@ -2382,7 +2382,12 @@ let parse_args():int64 {
             nodes[last].next = e
         }
         last = e
-        if at_word(",") { advance() }
+        if at_word(",") {
+            advance()
+        } else if !at_word(")") {                        // println(P{x:1.0}), f(1 2): an argument ends at ',' or ')', as kelvinc's expect_p says it (#891), where kc read another argument
+            expect(")")
+            break
+        }
     }
     name_annotation = saved
     brace_ends = saved_ends

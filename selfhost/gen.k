@@ -5327,7 +5327,7 @@ let member_unknown(n:int64, y:int64) {
         }
     }
     let kind = k == Y_STRING ? $"a String" : k == Y_BYTES ? $"a Bytes" : k == Y_ARRAY ? $"an Array" : k == Y_DICT ? $"a Dictionary" : k == Y_SET ? $"a Set" : k == Y_IO ? $"an IO" : k == Y_TASK ? $"a Task" : k == Y_ITER ? $"an Iterator" : $""   // a Task's and an Iterator's, as kelvinc's (#862)
-    if (k == Y_TASK || k == Y_ITER || (is_number_kind(k) && !enum_int(y))) && tok_is(t, "count") && nodes[n].kind == N_FIELD {   // read, as kelvinc says it (#862); t.count() the member's sentence; q^.count of an i64^ and a.count of a number or a bool so (#889)
+    if (k == Y_TASK || k == Y_ITER || k == Y_FN || (is_number_kind(k) && !enum_int(y))) && tok_is(t, "count") && nodes[n].kind == N_FIELD {   // read, as kelvinc says it (#862); t.count() the member's sentence; q^.count of an i64^ and a.count of a number or a bool so (#889); f.count of a function so (#891)
         var e = $"'.count' is a property of arrays, and this is "
         let w:String = kelvin_type_text(y)
         e += &w
@@ -18348,8 +18348,11 @@ let gen_var_of(n:int64) {
     }
     if thread_decls.contains(n) { put("_Thread_local ") }   // each thread's own (#641)
     put_alignas(n)                                       // (#396)
-    if nodes[n].flag == 1 && (types[y].kind == Y_C || (types[y].kind == Y_STRUCT && struct_of(y) < 0 && tagged_of(y) < 0 && !enum_int(y))) { put("const ") }   // a let of what only C sees, const Nope q, as kelvinc writes it, so that C's words of it are kelvinc's (#888)
+    let pointer_like = types[y].kind == Y_PTR || types[y].kind == Y_CSTR || types[y].kind == Y_FN || types[y].kind == Y_ARGV
+    let konst = nodes[n].flag == 1 && !is_owner(y) && types[y].konst != 1 && types[y].konst != 5 && !(types[y].kind == Y_TYPEOF && types[y].elem == 1)
+    if konst && !pointer_like { put("const ") }         // a let, not an owner, const as kelvinc's const_type writes it (#888), every one's so that C's words of it are kelvinc's (#891)
     put_ctype(y)
+    if konst && pointer_like { put(" const") }          // a let's pointer a const pointer, T * const p, as kelvinc's (#891)
     put(" ")
     put_tok(nodes[n].t)
     if nodes[n].a < 0 && types[y].kind == Y_TYPEOF {      // what only C sees, an array maybe: zeroed whole (#696)

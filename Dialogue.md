@@ -16683,3 +16683,14 @@ name where C is imported are left to C.
 Details are provisional P895.
 
 There are 2094 tests, and all pass with clang and with gcc 15.
+
+### 938. the differences left after #890
+
+**User** ordered the differences left in TODO.md as #891.
+
+**Claude** made #891: each the same of both; kc's C writes a let
+const where kelvinc's does.
+
+Details are provisional P896.
+
+There are 2100 tests, and all pass with clang and with gcc 15.

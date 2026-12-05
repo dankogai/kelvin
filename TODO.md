@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #890.
+What is left, checked against the code after #891.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -42,27 +42,22 @@ What is left, checked against the code after #890.
     right, and slow (#830).
   - A `CBI` has no `abs` and no `arg`, a `CBR`'s: `abs(CBR(z))`; and
     there is no `CBI` of a `CBR`, a `CBF` or a `cf64`.
-- kc, where it differs from kelvinc (#810 found):
-  - A value C refuses in a designator of a struct's member, `{.d.quot
-    = "a"}` of a `div_t` field: C's error of each, at another column,
-    kelvinc's C writing each let `const`, kc's writing none so (#877
-    found, #888, #889).
-  - `let x:i8 = 0o777` and `0o7_77`, an octal literal that does not
-    fit: kc's error with no column, its token made apart (#889 found).
-  - `x.exponent += true` and `x.exponent += "a"`: kelvinc's `this is a
-    value kelvinc cannot see`, kc's `a bool` and `text` (#889 found).
-  - `let t = f.count` of a function: kelvinc's `'.count' is a property
-    of arrays, and this is (i64):i64`, kc's `this member is not known`
-    (#889 found).
-  - `let t = 3.count`: kelvinc's `'.count' is a property of arrays`
-    with no type, kc's `, and this is i64` (#889 found).
-  - A compound literal of a built-in type: `(String){1}` C's error of
-    kelvinc's C, kc's `kc reads (T){...} ...`; `(Array){1}` and
-    `(Set){1}` kelvinc's missing parameter, kc's C's error or `expected
-    '<'` (#889 found).
-- `println(P{x:1.0}.m())`, a struct's value written with a field's
-  name and a colon: kelvinc's `expected ')'`, kc's `'x' is declared
-  nowhere`, where kc's was `a list is not a value here` (#890 found).
+- kc, where it differs from kelvinc, found by #891:
+  - `.count` and `.isEmpty` of what is no array: `true.count` kelvinc's
+    with no type, kc's `bool`; `'a'.count` kc's `i64` of a `u8`; `(1 +
+    2).count` kelvinc's `i64 has no member 'count'`, kc's the arrays'
+    sentence; `nowhere.count` kc's `any^ has no member`; `3.isEmpty`
+    kelvinc's `a number`, kc's `i64`.
+  - `f.isEmpty`, `f.x` and `f.count()` of a function: kelvinc's `(i64):i64,
+    a function, has no member ...`, kc's `this member is not known` or
+    `'t' needs a type`.
+  - `println((-3).typename)`: kelvinc's `i32`, kc's `i64`.
+  - A compound literal of a type with parameters: `(Array<i64>){1}` C's
+    error of kelvinc's C, `(Set<i64>){1}` built by kelvinc,
+    `(Dictionary<i64,i64>){1}` kelvinc's `an entry of a Dictionary is
+    written key: value`; kc's `expected ';'` of each.
+  - `P{x:1.0}` as a statement: kelvinc's `declarations are written 'var
+    name:type'` at 5:5, kc's `expected ';'` at 5:6.
 
 ## Not ordered
 
@@ -83,6 +78,11 @@ Larger than a fix, each waiting for the user's word.
 ## Left as it is
 
 Looked at and decided, or the same in both compilers: no item to do.
+
+- `(RegExp){1}` and `(BigInt){1}` are C's error in both: they are the
+  prelude's structs, as `(cf64){...}` and `(f128){...}` are, which a
+  program writes as compound literals; a built-in type in parentheses
+  before braces, `(String){1}`, is `C casts are not Kelvin` (#891).
 
 - A name declared nowhere is left to C where a C header is imported or
   `#inline C` comes before it, a module's too: it may be C's. So are
@@ -131,14 +131,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #890 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #891 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P882 to P895, the details of #877 to #890, until reviewed; the
+- P882 to P896, the details of #877 to #891, until reviewed; the
   reviews confirmed every row to P881, and a review's own detail row is
   confirmed by that review (#675).
 
@@ -148,7 +148,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 620 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1446 programs of tests/error in kelvinc's words
+- kc says each of the 1452 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -325,7 +325,14 @@ The numbers:
   not Kelvin`, and kc's underscored literal at its column (#889); a
   name declared nowhere, `println(nope)`, `if (nope)`, `let x = nope +
   1`, `'nope' is declared nowhere` at the name in both, where no C is
-  imported, the user's answer (#890).
+  imported, the user's answer (#890); the differences left after
+  #890, each the same of both: kc's C writing `const` of each let as
+  kelvinc's does, so `{.d.quot = "a"}`'s C error is at one column, kc's
+  octal literal at its column, `x.exponent += true` `a bool`, `f.count`
+  of a function and `3.count` `this is i64`, `(String){1}` and its kin
+  `C casts are not Kelvin`, and an argument followed by neither `,` nor
+  `)` kelvinc's `expected ')'` in kc, which had built `println(1 2)`
+  (#891).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

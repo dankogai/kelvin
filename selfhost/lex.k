@@ -400,6 +400,7 @@ let octal_literal(s:int64, e:int64, ts:int64, te:int64, line:int64, file:int64) 
     codes += '0'
     for q in s + 2..<e { codes += codes[q] }
     add_tok(T_NUM, at, codes.count as int64 - at, line, file)
+    toks[toks.count as int64 - 1].src = ts                      // 0o777 at its place in the file, its text kc's 0777, as #889's number (#891)
 }
 
 // """text""" from i, at its first quote (#115, #118, #516), as kelvinc's
