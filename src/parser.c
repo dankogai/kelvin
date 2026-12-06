@@ -14499,12 +14499,14 @@ static Var *parse_param(int k) {
    except in an extern declaration. */
 static void parse_var_one(List *out, bool is_let, const char *storage) {
     Token *nm = peek(), *nx = peek2();
-    if (nm->kind == TK_IDENT && !(storage && !strcmp(storage, "extern")) &&
+    bool ext = storage && !strcmp(storage, "extern");
+    if (nm->kind == TK_IDENT &&
         (is_p(nx, ";") || is_p(nx, ",") || is_p(nx, "}") || is_p(nx, ")") || nx->kind == TK_EOF ||
          nx->kind == TK_FILE_END || line_break(nm, nx))) {
-        /* let g or var g, no type and no value (#899): kc's sentences at the name, where it said expected ':' */
+        /* let g or var g, no type and no value (#899): kc's sentences at the name, where it said expected ':';
+           extern var g and extern let g the variable's, kc's (#902) */
         reject_kv_name(nm);
-        if (is_let)
+        if (is_let && !ext)
             error_at(nm->pos, "a let needs a value: write 'let %s = ...', or 'var %s:T' if it changes later", nm->text,
                      nm->text);
         error_at(nm->pos, "a variable without a type has a value to infer it from: write name:T");

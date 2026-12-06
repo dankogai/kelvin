@@ -16562,6 +16562,7 @@ let gen_sizeof(n:int64):bool {
         return true
     }
     if a >= 0 && nowhere_said(a, true) { return true }   // sizeof(nope), as kelvinc's (#890)
+    if a >= 0 && type_member_said(a) { return true }     // sizeof(Late.nosuch), sizeof(Late.x), as kelvinc's (#902)
     if y < 0 && nodes[n].flag == 2 {                     // sizeof(x.type) (#421): x's size, of x.type^ a pointer's
         var f:int64 = a
         var stars = 0

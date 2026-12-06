@@ -3954,7 +3954,14 @@ let parse_unary():int64 {
             parse_error_at(pos + 1, m.cstr)
             return n
         }
-        if at_word("(") && !literal_ahead() && !array_literal_ahead() && sizeof_type_at(pos + 1) {
+        var member = false                       // sizeof(Late.nosuch), sizeof(Late.x): a member read of a type, the value's sentence, as kelvinc's (#902)
+        if at_word("(") && toks[pos + 1].kind == T_ID && tok_is(pos + 2, ".") && sizeof_type_at(pos + 1) {
+            let saved_end:int64 = path_end
+            type_path(pos + 1)
+            member = tok_is(path_end, ".") && toks[path_end + 1].kind == T_ID && !tok_is(path_end + 1, "type")
+            path_end = saved_end
+        }
+        if at_word("(") && !member && !literal_ahead() && !array_literal_ahead() && sizeof_type_at(pos + 1) {
             advance()                            // a compound literal's size is a value's, sizeof (T){...}
             set_ty(n, parse_type())
             expect(")")
@@ -4421,6 +4428,15 @@ let parse_var(is_let:int64):int64 {
         if held_ref_at < 0 && nodes[n].ty < 0 && nodes[n].c != 1 && v >= 0 && (nodes[v].kind == N_STR || (nodes[v].kind == N_TPL && nodes[v].flag == 0)) {   // let s = "a", held for an error after it (#895)
             held_ref_name = t
             held_ref_at = decl_ops.get(n, nodes[n].t)
+        }
+        if nodes[n].ty < 0 && nodes[n].c != 1 && v >= 0 && nodes[v].kind == N_ID && at_word("{") && far_fns.has(tok_text(nodes[v].t)) && !local_named(nodes[v].t) && !failed {   // let v = (Late){1.0} of a function: its braces passed, the binding's reference sentence gen's at the '=', as kelvinc says it before the '{' (#902), where kc said expected ';'
+            var depth:int64 = 0
+            while pos < eof_pos {
+                if at_word("{") { depth += 1 }
+                if at_word("}") { depth -= 1 }
+                advance()
+                if depth == 0 { break }
+            }
         }
         if nodes[n].ty < 0 && v >= 0 && nodes[v].kind == N_ID && at_word("{") && record_word(nodes[v].t) && !local_named(nodes[v].t) && !failed {   // let p = P{1.0}: a type's name is no value whose type kelvinc sees, which it says before the '{' (#880)
             var m = $"'"
@@ -4948,7 +4964,11 @@ let parse_statement():int64 {
     }
     if at_word("for") && tok_is(pos + 1, "(") { return parse_cfor() }   // C's for (init; cond; step) (#458)
     if at_word("for") {
-        advance()
+        let at_for:int64 = advance()
+        if at_word("var") || at_word("let") {            // for var i = 0; ...: kelvinc's expected '(' at the var (#902)
+            expect("(")
+            return make_node(S_BREAK, at_for)
+        }
         reject_kv_name(pos)                              // (#611)
         let v:int64 = advance()
         var second = -1

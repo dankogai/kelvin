@@ -16819,3 +16819,13 @@ and an attribute written with '=' write 'let P.zero:P { ... }'.
 Details are provisional P906.
 
 There are 2188 tests, and all pass with clang and with gcc 15.
+
+### 949. the declarations and places #899 found
+
+**Claude** made #902, the declarations and places #899 found:
+extern var g the var's sentence, for var expected '(', and
+sizeof(Late.nosuch) and let v = (Late){1.0} kelvinc's in kc.
+
+Details are provisional P907.
+
+There are 2192 tests, and all pass with clang and with gcc 15.

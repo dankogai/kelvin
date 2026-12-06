@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #901.
+What is left, checked against the code after #902.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -59,15 +59,6 @@ What is left, checked against the code after #901.
   - `P{x:1.0}` as a statement: kelvinc's `declarations are written 'var
     name:type'` at 5:5, kc's `expected ';'` at 5:6.
 
-- kc, where it differs from kelvinc, found by #899:
-  - `extern var g` with no type: kelvinc's `expected ':'` at the next
-    line, kc's the var's sentence.
-  - `for var i = 0; ...`: each compiler's own sentence.
-  - `sizeof(Late.nosuch)`: kelvinc's `'Late' is a type, and has no
-    member 'nosuch'`, kc's `expected ')'` of a type written after main
-    and `Late has no type 'nosuch' defined in it` of one before.
-  - `let v = (Late){1.0}` of a function: kelvinc's `'v' is a reference
-    ((f64):f64)`, kc's `expected ';' or a new line before '{'`.
 - kc, where it differs from kelvinc, found by #900:
   - `println(c ? true : q)` of an `f64` q: kelvinc prints `1.0`, kc
     `true`.
@@ -90,6 +81,16 @@ What is left, checked against the code after #901.
     compiler's own sentence; `let z:i64 = q.typename` kelvinc's `text`,
     kc's `cstr`.
   - `for x in (xs.count) { }`: C's error of kelvinc's C.
+- kc, where it differs from kelvinc, found by #902:
+  - `sizeof(Late.type)`: kelvinc's `'Late' is a type, and has no member
+    'type'`, kc's `'Late' is a type already: write 'Late', not
+    'Late.type'`.
+  - `sizeof Late.nosuch` with no parentheses: kelvinc's `sizeof a type
+    needs parentheses`, kc's `Late has no type 'nosuch' defined in it`.
+  - `for if` and `for 3`: kelvinc's `expected '(', found ...`, kc's
+    `expected 'in'` at the next line.
+  - A local `extern var g:i32` in a function: kelvinc builds it, kc's
+    `expected ';' or a new line before 'var'`.
 
 ## Not ordered
 
@@ -164,14 +165,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #901 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #902 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P896 and P898 to P906, the details of #891 and #893 to #901, until
+- P896 and P898 to P907, the details of #891 and #893 to #902, until
   reviewed; the reviews confirmed every row to P895 and P897, a review's
   own detail row being confirmed by that review (#675).
 
@@ -181,7 +182,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 634 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1526 programs of tests/error in kelvinc's words
+- kc says each of the 1530 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -425,7 +426,12 @@ The numbers:
   `.pretty`, `!` and `for` over it; `q.count` of an `i64^` the arrays'
   sentence; `(x.nosuch){1.0}` of a local the member's sentence;
   `(P.zero){1.0}` kelvinc's sentence by what holds the parentheses; and
-  `let P.zero:P = {0.0}` `write 'let P.zero:P { ... }'` (#901).
+  `let P.zero:P = {0.0}` `write 'let P.zero:P { ... }'` (#901); the
+  declarations and places #899 found, each the same of both: `extern var
+  g` with no type the var's sentence at the name, `for var i = 0`
+  kelvinc's `expected '('`, `sizeof(Late.nosuch)` kelvinc's member
+  sentence before or after main, and `let v = (Late){1.0}` of a function
+  kelvinc's reference sentence (#902).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).
