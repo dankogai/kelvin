@@ -2200,8 +2200,12 @@ static Expr *unwrapped(Expr *e, Token *t) {
     if (e->kind == E_INDEX && e->op && !strcmp(e->op, "dict"))
         return e; /* d[k]!, kept a place */
     Type *ty = value_type(e);
-    if (!is_optional_type(ty))
-        error_at(t->pos, "'!' unwraps an Optional, and this is %s: it is a value already", ty ? kelvin_type(ty) : "not one");
+    if (!is_optional_type(ty)) {
+        bare_tags = true; /* const P^, not const struct P^: Kelvin's spelling, as kc says it (#901) */
+        const char *what = ty ? kelvin_type(ty) : "not one";
+        bare_tags = false;
+        error_at(t->pos, "'!' unwraps an Optional, and this is %s: it is a value already", what);
+    }
     Decl *tr = variant_record(ty);
     Var *c = case_named(tr, "some", NULL);
     if (is_owner(ty) && !owner_place(e)) /* as x.some, held (#187) */
@@ -2910,14 +2914,18 @@ static Expr *parse_postfix_steps(Expr *e) {
                 if (!field) {
                     if (vt && (is_task(vt) || is_iter(vt)))
                         reject_unknown_member(e, name, member); /* none, as of any member they have not (#862) */
-                    if (!showable(vt))
+                    if (!showable(vt)) {
+                        bare_tags = true; /* const P^, not const struct P^: Kelvin's spelling, as kc says it (#901) */
+                        const char *what = vt ? kelvin_type(vt) : NULL;
+                        bare_tags = false;
                         error_at(name->pos, "'.pretty' is the text, indented, of a struct, an enum with values, an "
                                             "Optional, a Result, an Array, a Dictionary, a Set or a fixed array; this is "
                                             "%s, whose text is '.cstr'",
-                                 vt                ? kelvin_type(vt)
+                                 what              ? what
                                  : literal_type(e) ? literal_type(e) /* 1.pretty(2): a literal's i64, as kc says it (#884) */
                                  : seen_bool(e)    ? "bool" /* true.pretty(2): a bool by its shape, as kc says it (#895) */
                                                    : "a value kelvinc cannot see");
+                    }
                     if (is_owner(vt) && !owner_place(e)) /* held (#187) */
                         e = make_temp(e, "'.pretty' of an owner that an expression gives: bind it to a variable first");
                     Expr *x = new_expr(E_PROPERTY, name->pos);
@@ -11128,10 +11136,14 @@ static Expr *empty_property(Expr *e, Token *name) {
         op = "empty_array";
     else if (t && !kind && (iterator_next(t) || sequence_maker(t)))
         op = "empty_never";
-    if (!op && t && t->kind == T_PTR)
+    if (!op && t && t->kind == T_PTR) {
+        bare_tags = true; /* const P^, not const struct P^: Kelvin's spelling, as kc says it (#901) */
+        const char *what = kelvin_type(t);
+        bare_tags = false;
         error_at(name->pos, "'.isEmpty' is a property of collections and iterators, and this is %s, a pointer: write "
                             "'p^.isEmpty' of what it points to",
-                 kelvin_type(t));
+                 what);
+    }
     if (!op && (e->is_bool || seen_number_type(e) || (t && t->kind == T_BASE && !strcmp(t->name, "bool")))) {
         bare_tags = true; /* P, not struct P: Kelvin's spelling, as kc says it (#884) */
         const char *what = t ? kelvin_type(t) : "a number";
@@ -17161,10 +17173,14 @@ static Stmt *parse_for_each(Stmt *s, Type *written) {
                 if (!strcmp(m->name, "next"))
                     next = m;
             }
-            if (!next || next->type->kind != T_PTR)
+            if (!next || next->type->kind != T_PTR) {
+                bare_tags = true; /* const P^ and const P, Kelvin's spelling, as kc says it (#901), where it said const struct P^ */
+                char *tw = kelvin_type(t), *ew = kelvin_type(elem);
+                bare_tags = false;
                 error_at(seq->pos, "for over %s: a list is followed through a pointer field named next, and %s "
                                    "has none",
-                         kelvin_type(t), kelvin_type(elem));
+                         tw, ew);
+            }
             s->each = EACH_LIST;
             elem = t; /* the loop variable is the node's pointer */
             if (written && written->kind != T_PTR)
@@ -18220,9 +18236,12 @@ static Decl *parse_fn_tail(Decl *d, Token *name, Pos pos) {
         close_scope();
         return d;
     }
-    if (d->static_attr && !is_p(peek(), "{") && !name->ahead)
-        error_at(peek()->pos, "an attribute is computed by its body: write 'static let %s:%s { ... }'", d->name,
-                 d->ret ? kelvin_type(d->ret) : "R");
+    if (d->static_attr && !is_p(peek(), "{") && !name->ahead) {
+        bare_tags = true; /* P, not struct P: Kelvin's spelling (#901) */
+        const char *rt = d->ret ? kelvin_type(d->ret) : "R";
+        bare_tags = false;
+        error_at(peek()->pos, "an attribute is computed by its body: write 'static let %s:%s { ... }'", d->name, rt);
+    }
     /* a prototype ends with `;` or a new line (#35); a body is a block */
     if (!accept_p(";") && (is_p(peek(), "{") || !(newline_before() || peek()->kind == TK_EOF))) {
         Decl *outer = parsing_fn; /* NULL at the top level; the function around a nested one (#180) */
@@ -18495,9 +18514,13 @@ static Decl *parse_method_of(Pos pos, const char *storage) {
                                     "'.string' or by '.cstr()'",
                          kelvin_type(d->recv));
         }
-    if (d->attribute && !is_p(peek(), "{") && !in_kh(name->pos) && !name->ahead) /* a prototype in M.kh (#146), or kelvinc's own (#544) */
+    if (d->attribute && !is_p(peek(), "{") && !in_kh(name->pos) && !name->ahead) { /* a prototype in M.kh (#146), or kelvinc's own (#544) */
+        bare_tags = true; /* 'let P.zero:P { ... }', not struct P: Kelvin's spelling, as kc says it (#901) */
+        const char *rt = kelvin_type(d->ret);
+        bare_tags = false;
         error_at(peek()->pos, "an attribute is computed by its body: write 'let %s.%s:%s { ... }'", d->recv_name,
-                 d->name, kelvin_type(d->ret));
+                 d->name, rt);
+    }
     list_push(&functions, d);
     /* a prototype ends with `;` or a new line (#35); a body is a block */
     if (!accept_p(";") && (is_p(peek(), "{") || !(newline_before() || peek()->kind == TK_EOF))) {

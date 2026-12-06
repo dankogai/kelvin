@@ -16809,3 +16809,13 @@ refused as 300, and the Optional sentence in Kelvin's spelling.
 Details are provisional P905.
 
 There are 2181 tests, and all pass with clang and with gcc 15.
+
+### 948. the members #898 found
+
+**Claude** made #901, the members #898 found: a let's pointer
+const P^ with no struct, q.count of an i64^ the arrays' sentence,
+and an attribute written with '=' write 'let P.zero:P { ... }'.
+
+Details are provisional P906.
+
+There are 2188 tests, and all pass with clang and with gcc 15.

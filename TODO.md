@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #900.
+What is left, checked against the code after #901.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -59,17 +59,6 @@ What is left, checked against the code after #900.
   - `P{x:1.0}` as a statement: kelvinc's `declarations are written 'var
     name:type'` at 5:5, kc's `expected ';'` at 5:6.
 
-- kc, where it differs from kelvinc, found by #898:
-  - `q.isEmpty` of a `P^`: kelvinc's `this is struct P^`, kc's `P^`.
-  - `q.count` of an `i64^`: kelvinc's arrays' sentence, kc's `i64^ has
-    no member 'count'`.
-  - `var shape = 1; (shape.nosuch){1.0}`, a local named as a type:
-    kelvinc's `i64 has no member 'nosuch'`, kc's `expected ')', found
-    '{'`.
-  - `(shape.nosuch)` with its braces on the next line: kelvinc's member
-    sentence, kc's `expected ')', found '{'`.
-  - `(P.zero){...}`, a type's own static attribute in parentheses before
-    braces: kc's `expected ')', found '{'`, kelvinc's not compared.
 - kc, where it differs from kelvinc, found by #899:
   - `extern var g` with no type: kelvinc's `expected ':'` at the next
     line, kc's the var's sentence.
@@ -89,6 +78,18 @@ What is left, checked against the code after #900.
     C, where kelvinc builds them or refuses them in its own words.
   - Both: a character in the choice's sentence is spelled `i64`, `these
     are P and i64` of `c ? p : 'a'`, where 'a' is an `i32`.
+- kc, where it differs from kelvinc, found by #901:
+  - `var P.zero:P = {0.0}`: kelvinc's `expected '{', found '='`, kc's
+    assignment sentence.
+  - `let v = 1.0 + (P.zero){1.0}`: kelvinc's operator sentence first;
+    `let v = (1, (P.zero){1.0})`: kc's `'v' needs a type`.
+  - A let's pointer `let q := &p` of a let p: `h(q)` where a `P^` goes
+    and `var w:P^ := q` built by kelvinc, refused by kc as a const
+    borrow; `q^ = {2.0}` and `q[0] = {2.0}` kc's list sentence,
+    kelvinc's read-only borrow's; `-q` and `switch q { }` each
+    compiler's own sentence; `let z:i64 = q.typename` kelvinc's `text`,
+    kc's `cstr`.
+  - `for x in (xs.count) { }`: C's error of kelvinc's C.
 
 ## Not ordered
 
@@ -163,14 +164,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #900 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #901 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P896 and P898 to P905, the details of #891 and #893 to #900, until
+- P896 and P898 to P906, the details of #891 and #893 to #901, until
   reviewed; the reviews confirmed every row to P895 and P897, a review's
   own detail row being confirmed by that review (#675).
 
@@ -180,7 +181,7 @@ What this list held and is done, by its numbers. The state they leave:
 
 - kc builds each of the 634 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1519 programs of tests/error in kelvinc's words
+- kc says each of the 1526 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -419,7 +420,12 @@ The numbers:
   are of one type, and these are f64 and P` at the '?'; a bool beside a
   number where an `f128` goes built; `let x:i8 = (300)` refused as
   `300`; and the Optional sentence's `where color goes`, `where P goes`
-  and `where fig goes` (#900).
+  and `where fig goes` (#900); the members #898 found, each the same of
+  both: a let's pointer `const P^` with no `struct` in `.isEmpty`,
+  `.pretty`, `!` and `for` over it; `q.count` of an `i64^` the arrays'
+  sentence; `(x.nosuch){1.0}` of a local the member's sentence;
+  `(P.zero){1.0}` kelvinc's sentence by what holds the parentheses; and
+  `let P.zero:P = {0.0}` `write 'let P.zero:P { ... }'` (#901).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

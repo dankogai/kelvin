@@ -923,12 +923,18 @@ let record_word(t:int64):bool {
 var paren_braces:Dictionary<int64, int64>    // (shape.nosuch) before braces, which kc skips, and the brace, by the node (#898)
 
 // whether e is a member read of a type's name, shape.nosuch or P.x, the
-// type's name no local's (#898)
+// type's name no local's (#898), or of a local's, x.nosuch of var x, one
+// named as a type too, whose member kelvinc reads first (#901); a v.type
+// is a type, (p.type){1.0} a compound literal
 let type_member_path(e:int64):bool {
     if nodes[e].kind != N_FIELD { return false }
     var r:int64 = nodes[e].a
-    while r >= 0 && nodes[r].kind == N_FIELD { r = nodes[r].a }
-    return r >= 0 && nodes[r].kind == N_ID && record_word(nodes[r].t) && !local_named(nodes[r].t)
+    if tok_is(nodes[e].t, "type") { return false }
+    while r >= 0 && nodes[r].kind == N_FIELD {
+        if tok_is(nodes[r].t, "type") { return false }
+        r = nodes[r].a
+    }
+    return r >= 0 && nodes[r].kind == N_ID && (local_named(nodes[r].t) || record_word(nodes[r].t))
 }
 
 // whether token t names C's enum of the program, a block's too, and the
@@ -5549,6 +5555,18 @@ let parse_attribute(recv:int64, is_var:bool, inl:bool) {
     attribute_names[nm] = true
     expect(":")
     let ty:int64 = parse_type()
+    if !is_var && !in_kh(t) && !at_word("{") && !failed {   // let P.zero:P = {0.0}, as kelvinc says it (#901), where kc said an assignment is a statement
+        var m = $"an attribute is computed by its body: write 'let "
+        m += tok_text(recv)
+        m += "."
+        m += &nm
+        m += ":"
+        let w:String = kelvin_type_text(ty)
+        m += &w
+        m += " { ... }'"
+        parse_error(m.cstr)
+        return
+    }
     if !is_var {
         let g:int64 = attribute_fn(t, recv, ty, 1, inl)
         if !in_kh(t) || at_word("{") { set_b(g, parse_block()) }   // a module's header has none (#515)

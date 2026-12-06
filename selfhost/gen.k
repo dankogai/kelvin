@@ -4039,13 +4039,50 @@ let resolve_f128_literal(n:int64) {
     nodes[n].flag = 0
 }
 
+// the sentence kelvinc says at the '{' b after (P.zero), by what holds
+// the parentheses: a call's or a group's ')', a list's ']', a
+// Dictionary's '}', a choice's ':', else a statement's end (#901), where
+// kc said expected ')' of each
+let paren_brace_said(b:int64):String {
+    var i:int64 = b - 1
+    var depth:int64 = 0
+    var colons:int64 = 0
+    while i >= 0 {
+        if tok_is(i, ")") || tok_is(i, "]") || tok_is(i, "}") {
+            depth += 1
+        } else if tok_is(i, "(") || tok_is(i, "[") || tok_is(i, "$[") || tok_is(i, "{") || tok_is(i, "${") {
+            if depth == 0 {
+                if tok_is(i, "(") { return $"expected ')', found '{'" }
+                if tok_is(i, "[") || tok_is(i, "$[") { return $"expected ']', found '{'" }
+                if tok_is(i, "${") { return $"expected '}', found '{'" }
+                break
+            }
+            depth -= 1
+        } else if depth == 0 && tok_is(i, ";") {
+            break
+        } else if depth == 0 && tok_is(i, ":") {
+            colons += 1
+        } else if depth == 0 && tok_is(i, "?") && colons == 0 && toks[i].line == toks[b].line {
+            return $"expected ':', found '{'"
+        }
+        i -= 1
+    }
+    return $"expected ';' or a new line before '{'"
+}
+
 let type_of(n:int64):int64 {
     resolve_anon_word(n)                                 // red, rgb(v) (#694)
     resolve_f128_literal(n)                              // f128(0.1), c ? x : 0.5 (#813)
     if nodes[n].kind == N_CALL && (word_misused(n, false) || type_called(n)) { return 0 - 1 }   // int(x), cstr(p) (#612); P(1.0) (#859); a bare i32 where it is written
     if type_member_said(n) || text_bool_said(n) { return 0 - 1 }   // P.size, P.nosuch, "1".bool() (#887), as kelvinc says it
     if paren_braces.has(n) && !failed {                  // (P.zero){1.0} of no member's sentence: the braces kc skipped are no compound literal (#898)
-        tok_error(paren_braces.get(n, nodes[n].t), "expected ')', found '{'")
+        let b:int64 = paren_braces.get(n, nodes[n].t)
+        paren_braces.remove(n)                           // the member's own sentence first, x.nosuch of a local's (#901)
+        type_of(n)
+        if !failed {
+            let m:String = paren_brace_said(b)           // what kelvinc expects there, by what holds the parentheses (#901)
+            tok_error(b, m.cstr)
+        }
         return 0 - 1
     }
     resolve_op(n)                                        // a + b, a struct's operator, is the call of it (#471)
@@ -5484,6 +5521,14 @@ let member_unknown(n:int64, y:int64) {
             gen_error(n, m.cstr)
             return
         }
+    }
+    if k == Y_PTR && tok_is(t, "count") && nodes[n].kind == N_FIELD {   // q.count of an i64^, kelvinc's arrays' sentence (#901), where kc said i64^ has no member 'count'
+        var e = $"'.count' is a property of arrays, and this is "
+        let w:String = kelvin_type_text(y)
+        e += &w
+        e += ", a pointer: an array passed to a function is one, so its count is passed beside it"
+        gen_error(n, e.cstr)
+        return
     }
     let kind = k == Y_STRING ? $"a String" : k == Y_BYTES ? $"a Bytes" : k == Y_ARRAY ? $"an Array" : k == Y_DICT ? $"a Dictionary" : k == Y_SET ? $"a Set" : k == Y_IO ? $"an IO" : k == Y_TASK ? $"a Task" : k == Y_ITER ? $"an Iterator" : $""   // a Task's and an Iterator's, as kelvinc's (#862)
     if (k == Y_TASK || k == Y_ITER || k == Y_FN || (is_number_kind(k) && !enum_int(y))) && tok_is(t, "count") && nodes[n].kind == N_FIELD {   // read, as kelvinc says it (#862); t.count() the member's sentence; q^.count of an i64^ and a.count of a number or a bool so (#889); f.count of a function so (#891)
@@ -25313,11 +25358,16 @@ let gen_each(n:int64, depth:int64) {
             let w:String = kelvin_type_text(y)
             m += &w
             m += ": kelvinc cannot see its fields, so it cannot follow a next field"
-        } else {
-            m += "struct "
+        } else {                                         // P^ and P, no struct, Kelvin's spelling, as kelvinc says it (#901)
             let w:String = kelvin_type_text(y)
             m += &w
-            m += ": a list is followed through a pointer field named next, and struct "
+            let sq:int64 = nodes[n].a
+            if nodes[sq].kind == N_DEREF && nodes[sq].a >= 0 {   // rr^ of a P^ const^: P^ const, as kelvinc's (#901)
+                let py:int64 = type_of(nodes[sq].a)
+                if py >= 0 && types[py].kind == Y_PTR && ptr_const(py) { m += " const" }
+            }
+            m += ": a list is followed through a pointer field named next, and "
+            if ptr_const(y) { m += "const " }            // const P of a const P^, as kelvinc's (#901)
             let ew:String = kelvin_type_text(types[y].elem)
             m += &ew
             m += " has none"
