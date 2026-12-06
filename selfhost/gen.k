@@ -1327,6 +1327,8 @@ let value_mismatch_text(v:int64, vy:int64):String    // a prototype: ?? asks it 
 let f128_lit(v:int64, y:int64):bool                  // a prototype: resolve_op asks it (#813)
 let make_f128(x:int64)                               // a prototype: a choice's arm asks it (#844)
 let resolve_f128_literal(n:int64)                    // a prototype: choice_typed asks it (#844)
+let zero_literal(t:int64):bool                       // prototypes: choice_types_said asks them (#900)
+let is_word_value(x:int64):bool
 let f128_typable(v:int64):bool                       // a prototype: resolve_string_attr asks it (#844)
 let arith_one_type(e:int64):int64
 let literal_arith(v:int64):int64
@@ -3369,6 +3371,56 @@ let converter_called_error(n:int64) {
     gen_error(n, m.cstr)
 }
 
+// an arm of a choice beside the other, of type y (#900), as kelvinc's
+// choice_arm has it: 1 a number or a bool, 2 a struct, a union, an f128,
+// a String or a Bytes, 3 text, 4 another pointer or an array; 0 where kc
+// sees no type, and of an Optional or a Result, which the choice wraps
+// the other arm into
+let choice_arm_kind(y:int64):int64 {
+    if y < 0 { return 0 }
+    let k:ykind = types[y].kind
+    if is_number_kind(k) || enum_int(y) { return 1 }
+    if k == Y_STRUCT { return is_variant(y) ? 0 : 2 }
+    if k == Y_STRING || k == Y_BYTES { return 2 }
+    if k == Y_CSTR { return 3 }
+    if k == Y_PTR || k == Y_FIXED {
+        let e:int64 = types[y].elem
+        return e >= 0 && (types[e].kind == Y_U8 || types[e].kind == Y_I8) ? 3 : 4
+    }
+    return 0
+}
+
+// a choice's two values of no common type (#900), the user's answer, as
+// kelvinc's reject_choice_types says it at the '?': c ? q : p of an f64
+// and a struct, two structs, a String or text beside a number; text
+// beside 0 as before, and a number beside an f128, which is made one
+let choice_types_said(v:int64):bool {
+    if failed { return true }
+    if v < 0 || nodes[v].kind != N_COND || nodes[v].b < 0 || nodes[v].c < 0 { return false }
+    let b:int64 = nodes[v].b
+    let c:int64 = nodes[v].c
+    if is_word_value(b) || is_word_value(c) { return false }
+    let yb:int64 = type_of(b)
+    let yc:int64 = type_of(c)
+    if failed { return true }
+    let kb:int64 = choice_arm_kind(yb)
+    let kc:int64 = choice_arm_kind(yc)
+    if kb == 0 || kc == 0 { return false }
+    let fb = is_f128(yb) && kc == 1 && types[yc].kind != Y_CLD && types[yc].kind != Y_BOOL && !enum_int(yc)   // c ? x : n, n made an f128 (#844)
+    let fc = is_f128(yc) && kb == 1 && types[yb].kind != Y_CLD && types[yb].kind != Y_BOOL && !enum_int(yb)
+    if fb || fc { return false }
+    let nb:String = kelvin_type_text(yb)
+    let nc:String = kelvin_type_text(yc)
+    let zero = (kb == 1 && nodes[b].kind == N_NUM && zero_literal(nodes[b].t)) || (kc == 1 && nodes[c].kind == N_NUM && zero_literal(nodes[c].t))   // 0, C's null pointer
+    if !(((kb == 2 || kc == 2) && nb != nc) || (kb == 3 && kc == 1 && !zero) || (kb == 1 && kc == 3 && !zero)) { return false }
+    var m = $"a choice's two values are of one type, and these are "
+    m += &nb
+    m += " and "
+    m += &nc
+    gen_error(v, m.cstr)
+    return true
+}
+
 let said_before_type(v:int64):bool {
     if v < 0 || failed { return failed }
     let k:nkind = nodes[v].kind
@@ -3376,7 +3428,7 @@ let said_before_type(v:int64):bool {
     if k == N_UNARY { return said_before_type(nodes[v].a) }
     if k == N_FIELD && param_count_said(v) { return true }   // let b = a.size + 1 of an array parameter: its sentence first, as kelvinc's (#893)
     if k == N_COND && require_bool(nodes[v].a) < 0 { return true }   // let x = b ? 1 : 2 of a struct b: the condition's sentence, as kelvinc says it first (#884)
-    if k == N_COND { return said_before_type(nodes[v].a) || said_before_type(nodes[v].b) || said_before_type(nodes[v].c) }
+    if k == N_COND { return said_before_type(nodes[v].a) || said_before_type(nodes[v].b) || said_before_type(nodes[v].c) || choice_types_said(v) }   // its arms' types after them (#900)
     if k == N_FIELD && nodes[nodes[v].a].kind == N_ID && number_named(nodes[v].a) >= 0 {   // let y = i32.bits, an attribute the type has not: 'i32' is a type, as kelvinc says it (#884)
         let fy:int64 = type_of(v)
         if failed { return true }
@@ -3495,6 +3547,7 @@ let choice_arm_type(a:int64):int64 {
 // or ok(v), takes the other arm's, as it did (#232)
 let choice_typed(v:int64):bool {
     resolve_f128_literal(v)                              // c ? x : n, its number arm made an f128 first (#844)
+    if choice_types_said(v) { return true }              // two values of no common type (#900)
     let b:int64 = nodes[v].b
     let c:int64 = nodes[v].c
     if is_word_value(b) || is_word_value(c) { return true }
@@ -4064,6 +4117,7 @@ let type_of(n:int64):int64 {
         return ry >= 0 ? wrap_type(ry) : 0 - 1
     }
     if k == N_COND {                                  // c ? a : b: a's type, or b's where a is a word, as none (#232)
+        if choice_types_said(n) { return 0 - 1 }      // two values of no common type (#900)
         let cb:int64 = nodes[n].b
         if is_case_word(cb) && nodes[cb].ty < 0 { return type_of(nodes[n].c) }   // a word of its type written, Optional<T>(v), gives it (#711)
         return type_of(cb)
@@ -6871,6 +6925,7 @@ let f128_typable(v:int64):bool {
 }
 
 let choice_number_type(v:int64):int64                // a prototype: f128_side_type asks it (#897)
+let seen_bool(n:int64):bool                          // a prototype: choice_number_type asks it (#900)
 // the type of v where y goes, as kelvinc's f128_converted sees it (#844):
 // an operator of a struct settled first; arithmetic C reckons of the one
 // type it is of, where an f128 goes, and none of literals alone, 0.1 +
@@ -6891,8 +6946,8 @@ let f128_side_type(v:int64, y:int64):int64 {
 // an i64 an i64, as kelvinc's arg_type has it (#897); -1 where an arm is
 // no number or a clongdouble, whose choice is said as before
 let choice_number_type(v:int64):int64 {
-    let a:int64 = c_number_type(nodes[v].b)
-    let b:int64 = c_number_type(nodes[v].c)
+    let a:int64 = seen_bool(nodes[v].b) ? base_type(Y_I32) : c_number_type(nodes[v].b)   // c ? true : q, a bool an int in C's choice, as h(true) is (#900)
+    let b:int64 = seen_bool(nodes[v].c) ? base_type(Y_I32) : c_number_type(nodes[v].c)
     if failed || a < 0 || b < 0 { return 0 - 1 }
     let ak:ykind = types[a].kind
     let bk:ykind = types[b].kind
@@ -6944,6 +6999,11 @@ let f128_into(v:int64, y:int64):bool {
     if wf == is_f128(vy) { return false }
     let nk:ykind = wf ? types[vy].kind : types[y].kind
     if nk == Y_CLD || !(is_int_kind(nk) || is_float_kind(nk) || nk == Y_BOOL) { return false }
+    if wf && nodes[v].kind == N_COND && (seen_bool(nodes[v].b) || seen_bool(nodes[v].c)) {   // c ? true : q: each arm made one, f128(true) and f128(q), as C's choice of them is, where f128 of the choice took its first arm's bool (#900)
+        make_f128(nodes[v].b)
+        make_f128(nodes[v].c)
+        return true
+    }
     if wf { make_f128(v) } else { make_attr_of(v, y) }
     return true
 }
@@ -14896,6 +14956,7 @@ let gen_value_of(n:int64, y:int64) {
         return
     }
     if nodes[n].kind == N_COND {                         // each arm by the type that takes it (#232)
+        if choice_types_said(n) { return }               // two values of no common type (#900)
         if !owner_choice(n) { return }
         if is_owner(type_of(n)) && is_place(n) {
             owner_assign_error(n)
@@ -14917,7 +14978,7 @@ let gen_value_of(n:int64, y:int64) {
         return
     }
     let d = tagged_of(y)
-    if d < 0 && y >= 0 && !failed && some_type(type_of(n)) >= 0 {     // as kelvinc says it (#219)
+    if (d < 0 || !is_variant(y)) && y >= 0 && !failed && some_type(type_of(n)) >= 0 {     // as kelvinc says it (#219); where an enum with values goes too (#900)
         var m = $"this is "                              // as kelvinc says it
         let ow:String = kelvin_type_text(type_of(n))
         m += &ow
@@ -15430,6 +15491,7 @@ let owner_choice(n:int64):bool {
 
 // c ? a : b read (#232): two places are read where they are, as a place
 let gen_choice(n:int64) {
+    if choice_types_said(n) { return }                   // two values of no common type, before an owner's place (#900)
     if !owner_choice(n) { return }
     let y:int64 = type_of(n)
     let boolean = y >= 0 && types[y].kind == Y_BOOL

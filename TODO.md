@@ -1,6 +1,6 @@
 # TODO
 
-What is left, checked against the code after #899.
+What is left, checked against the code after #900.
 
 - Each item becomes a numbered change of Design.md when it is ordered;
   this list says what is known, not what is planned.
@@ -59,16 +59,6 @@ What is left, checked against the code after #899.
   - `P{x:1.0}` as a statement: kelvinc's `declarations are written 'var
     name:type'` at 5:5, kc's `expected ';'` at 5:6.
 
-- kc, where it differs from kelvinc, found by #897:
-  - `h(c ? q : p)` of an `f64` q and a struct p where an `f128` goes:
-    C's error of kelvinc's C, kc's `'x' of 'h' is an f128, and this is a
-    number`, its words by the order of the choice's values.
-  - `g(c ? true : q)`, a bool beside an `f64` where an `f128` goes:
-    kelvinc's #223 sentence, kc's `this is a number`; both refuse it.
-  - A literal in parentheses, `let x:i8 = (300)`, `x = (300)`, `n +=
-    (300)`: kelvinc builds them, kc refuses them at the 300.
-  - `var c:color = x` of an `i64?`: kelvinc's Optional sentence `where
-    enum color goes`, kc's `where color goes`.
 - kc, where it differs from kelvinc, found by #898:
   - `q.isEmpty` of a `P^`: kelvinc's `this is struct P^`, kc's `P^`.
   - `q.count` of an `i64^`: kelvinc's arrays' sentence, kc's `i64^ has
@@ -89,6 +79,16 @@ What is left, checked against the code after #899.
     and `Late has no type 'nosuch' defined in it` of one before.
   - `let v = (Late){1.0}` of a function: kelvinc's `'v' is a reference
     ((f64):f64)`, kc's `expected ';' or a new line before '{'`.
+- kc, where it differs from kelvinc, found by #900:
+  - `println(c ? true : q)` of an `f64` q: kelvinc prints `1.0`, kc
+    `true`.
+  - `let x = c ? o : 4` of an `i64?` o: kelvinc infers its type, kc's
+    `needs a type`.
+  - An Optional beside its T or `none` in a choice, `println(c ? o :
+    none)`, `println(c ? 4 : o)` and `(c ? o : p)!`: C's error of kc's
+    C, where kelvinc builds them or refuses them in its own words.
+  - Both: a character in the choice's sentence is spelled `i64`, `these
+    are P and i64` of `c ? p : 'a'`, where 'a' is an `i32`.
 
 ## Not ordered
 
@@ -163,14 +163,14 @@ Looked at and decided, or the same in both compilers: no item to do.
     - #834 is another, the user's order: a `BigFloat` of no written
       precision prints 77 digits where it printed 38.
 - Release chores are done only when ordered.
-  - The next CHANGELOG entry is from #751 on: #751 to #899 so far.
+  - The next CHANGELOG entry is from #751 on: #751 to #900 so far.
   - The version: kelvinc's KELVIN_VERSION and the VS Code package's.
   - The README's line of the release notes.
   - The tag and the release.
 
 ## Provisional rows
 
-- P896 and P898 to P904, the details of #891 and #893 to #899, until
+- P896 and P898 to P905, the details of #891 and #893 to #900, until
   reviewed; the reviews confirmed every row to P895 and P897, a review's
   own detail row being confirmed by that review (#675).
 
@@ -178,9 +178,9 @@ Looked at and decided, or the same in both compilers: no item to do.
 
 What this list held and is done, by its numbers. The state they leave:
 
-- kc builds each of the 633 programs of tests/run and examples, and
+- kc builds each of the 634 programs of tests/run and examples, and
   each prints what kelvinc's prints.
-- kc says each of the 1512 programs of tests/error in kelvinc's words
+- kc says each of the 1519 programs of tests/error in kelvinc's words
   and at kelvinc's line and column; selfhost/errors.txt lists none.
 
 The numbers:
@@ -413,7 +413,13 @@ The numbers:
   kelvinc's, `sizeof(Late.inner)` of a type written after main built by
   kc, `(x){1}` of a value or a function `expected ')', found '{'` at the
   `{`, `return sizeof(P)` where a `cstr` goes kelvinc's, and an
-  anonymous function's body's error before its binding's in kc (#899).
+  anonymous function's body's error before its binding's in kc (#899);
+  the types and values #897 found, each the same of both: a choice of
+  two values of no common type the user's answer, `a choice's two values
+  are of one type, and these are f64 and P` at the '?'; a bool beside a
+  number where an `f128` goes built; `let x:i8 = (300)` refused as
+  `300`; and the Optional sentence's `where color goes`, `where P goes`
+  and `where fig goes` (#900).
 - A test of `volatile` of a struct and of `const volatile` of what is
   no pointer, which kc read as kelvinc reads them and no test tried
   (#729 found, #806).

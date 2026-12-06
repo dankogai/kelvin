@@ -6930,6 +6930,62 @@ static Expr *parse_conditional(void) {
     return expr_end(parse_choice(), mark);
 }
 
+static bool numeric_type(Type *t);
+
+/* an arm of a choice beside the other (#900): 'n' a number or a bool, 'r' a struct, a union, an f128, a String
+   or a Bytes, 't' text, 'p' another pointer or an array; 0 where kelvinc sees no type, and of an Optional or a
+   Result, which the choice wraps the other arm into. Its type in Kelvin's spelling at *name */
+static char choice_arm(Expr *x, char **name) {
+    Decl *r;
+    Type *t = shown_type(x);
+    if (!t && x->kind == E_STRING) {
+        *name = "cstr";
+        return 't';
+    }
+    if (!t && x->kind == E_LITERAL && !strcmp(x->text, "nowhere")) { /* as kc names it */
+        *name = "any^";
+        return 'p';
+    }
+    Decl *en = !t && x->kind == E_IDENT ? enum_of(x->text) : NULL;
+    if (en && en->name) /* red, an enum's word, of its enum, as kc sees it */
+        t = base_type(strfmt("enum %s", en->name), x->pos);
+    if (!t || t->kind == T_TYPEOF)
+        return 0;
+    t = t->kind == T_ARRAY ? t : unqualified(t); /* an array as written (#772) */
+    if (t->kind == T_BASE && variant_record(t))
+        return 0;
+    bare_tags = true;
+    *name = kelvin_type(t);
+    bare_tags = false;
+    if (is_text_type(t))
+        return 't';
+    if (t->kind == T_PTR || t->kind == T_ARRAY)
+        return 'p';
+    if (t->kind != T_BASE)
+        return 0;
+    char c = type_class(t, &r);
+    if (numeric_type(t))
+        return 'n';
+    return c == 's' || c == 'c' || is_string(t) || is_bytes(t) ? 'r' : 0;
+}
+
+/* a choice's two values of no common type (#900), the user's answer: c ? q : p of an f64 and a struct, two
+   structs, a String or text beside a number, at the '?', where C's error of its arms came; text beside 0, C's
+   null pointer, as before */
+static void reject_choice_types(Expr *e) {
+    char *nb = NULL, *nc = NULL;
+    char kb = choice_arm(e->b, &nb), kc = choice_arm(e->c, &nc);
+    if (!kb || !kc)
+        return;
+    unsigned long long mag = 1;
+    bool neg;
+    bool zero = (kb == 'n' && int_literal_value(e->b, &mag, &neg) && !mag) ||
+                (kc == 'n' && int_literal_value(e->c, &mag, &neg) && !mag);
+    if (((kb == 'r' || kc == 'r') && strcmp(nb, nc)) || (kb == 't' && kc == 'n' && !zero) ||
+        (kb == 'n' && kc == 't' && !zero))
+        error_at(e->pos, "a choice's two values are of one type, and these are %s and %s", nb, nc);
+}
+
 static Expr *parse_choice(void) {
     Expr *c = parse_coalescing();
     Token *t = peek();
@@ -6956,6 +7012,7 @@ static Expr *parse_choice(void) {
             strcmp(number_beside_f128(value_type(e->b)), "clongdouble"))
             make_f128(e->b);
     }
+    reject_choice_types(e); /* (#900) */
     e->is_bool = seen_bool(e); /* C would promote two bools to int */
     if (is_owner(value_type(e->b)) && owner_place(e->b) != owner_place(e->c)) { /* an error unless it is returned (#203) */
         Expr *place = owner_place(e->b) ? e->b : e->c;
@@ -9813,8 +9870,9 @@ static bool f128_converted(Expr *v, Type *want, const char *lead, Pos pos) {
            both refused it; a clongdouble's arm as before */
         Type *ct = arg_type(v);
         const char *cn = number_beside_f128(ct), *bn = number_beside_f128(arg_type(v->b)),
-                   *nc = number_beside_f128(arg_type(v->c)); /* each arm a number, no bool, as kc's c_number_type */
-        vt = cn && bn && nc && strcmp(cn, "clongdouble") ? ct : NULL;
+                   *nc = number_beside_f128(arg_type(v->c)); /* each arm a number, as kc's c_number_type */
+        bool bb = seen_bool(v->b), bc = seen_bool(v->c); /* c ? true : q, a bool beside a number, C's choice of an int and a double, as h(true) is (#900) */
+        vt = cn && (bn || bb) && (nc || bc) && strcmp(cn, "clongdouble") ? ct : NULL;
     }
     if (!vt && want && is_f128(want) && !literal_arithmetic(v)) /* d * 2 of an f64, of the one type C would see; 0.1 + 0.2 of literals alone stays an error (#813) */
         vt = arithmetic_type(v);
@@ -13428,7 +13486,7 @@ static bool digits_above(const char *a, const char *b) {
    and a float with a fraction, or out of the range, written where an
    integer goes */
 static void reject_unfit_literal(Expr *x, Type *target) {
-    if (!x || !target || x->paren)
+    if (!x || !target) /* (300) in parentheses too, as kc refuses it (#900) */
         return;
     Type *t = target;
     while (t->kind == T_TYPEOF && t->elem)
@@ -13875,10 +13933,12 @@ static void reject_owner_copy(Expr *value, Type *target, Pos pos) {
 static void reject_record_mismatch(Expr *value, Type *target, Pos pos) {
     Decl *rt, *rv;
     Type *vt = value_type(value);
-    if (target && vt && is_optional_type(vt) && !is_optional_type(target)) /* d[k] is one since #218 */
+    if (target && vt && is_optional_type(vt) && !is_optional_type(target)) { /* d[k] is one since #218 */
+        bare_tags = true; /* Kelvin's spelling, color and P, as kc's (#900) */
         error_at(pos, "this is %s, an Optional, where %s goes: unwrap it with '!', or give a default with '?\?'",
                  kelvin_type(unqualified(vt)),
                  kelvin_type(target->kind == T_ARRAY ? target : unqualified(target))); /* an array as written (#772) */
+    }
     if (!target || target->kind != T_BASE || !vt || vt->kind != T_BASE)
         return;
     char ct = type_class(target, &rt), cv = type_class(vt, &rv);

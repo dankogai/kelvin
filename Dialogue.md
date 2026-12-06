@@ -16795,3 +16795,17 @@ anonymous function's body's error first in kc.
 Details are provisional P904.
 
 There are 2173 tests, and all pass with clang and with gcc 15.
+
+### 947. the types and values #897 found
+
+**User** answered: a choice of two values of no common type says
+a new sentence in both at the '?': a choice's two values are of
+one type, and these are f64 and P.
+
+**Claude** made #900, the types and values #897 found: that
+sentence, a bool beside a number where an f128 goes built, (300)
+refused as 300, and the Optional sentence in Kelvin's spelling.
+
+Details are provisional P905.
+
+There are 2181 tests, and all pass with clang and with gcc 15.
